@@ -204,8 +204,8 @@ window.MC = {
           code: "#171717",
           code2: "#F4F1E8",
           photos: [
-            "images/mc08/NOIR1.jpg",
             "images/mc08/NOIR2.jpg",
+            "images/mc08/NOIR1.jpg",
             "images/mc08/NOIR3.jpg",
             "images/mc08/NOIR4.jpg",
             "images/mc08/NOIR5.jpg",
@@ -271,9 +271,9 @@ window.MC = {
         }
       ],
       photosCommunes: [
+        "images/mc08/COMMUN3.jpg",
         "images/mc08/COMMUN1.jpg",
-        "images/mc08/COMMUN2.jpg",
-        "images/mc08/COMMUN3.jpg"
+        "images/mc08/COMMUN2.jpg"
       ]
     },
     {
