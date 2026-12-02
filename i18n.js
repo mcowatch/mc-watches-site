@@ -212,12 +212,14 @@
       "علبة مربعة ببراغٍ ظاهرة، وأرقام رومانية، وسوار أسود بملمس مخطط. نسخة الأسود والذهبي بإطار ذهبي، والنسخة السوداء بسيطة ورصينة. كلتاهما تُلبس من الصباح إلى المساء.",
     "Un boîtier carré aux angles adoucis, un cadran gris avec des chiffres romains et des aiguilles bleues, sur un bracelet noir. Une montre discrète, qui se remarque quand vous levez le bras.":
       "علبة مربعة بزوايا ناعمة، وميناء رمادي بأرقام رومانية وعقارب زرقاء، على سوار أسود. ساعة هادئة تُلاحظ حين ترفع ذراعك.",
-    "Un boîtier rond, un cadran clair à chiffres romains et aiguilles bleues, et une couronne protégée par un arceau sur le côté. Sur un bracelet effet croco, en gris, en marron ou en noir.":
-      "علبة دائرية، وميناء فاتح بأرقام رومانية وعقارب زرقاء، وتاج محمي بقوس على الجانب. على سوار بنقشة التمساح، بالرمادي أو البني أو الأسود.",
+    "Un boîtier rond, des chiffres romains, des aiguilles bleues et une couronne protégée par un arceau sur le côté. Sur un bracelet effet croco, en gris, en marron, en noir, en bleu ou en vert, avec un cadran clair, ou tout en noir avec un cadran noir.":
+      "علبة دائرية، وأرقام رومانية، وعقارب زرقاء، وتاج محمي بقوس على الجانب. على سوار بنقشة التمساح، بالرمادي أو البني أو الأسود أو الأزرق أو الأخضر مع ميناء فاتح، أو بالأسود الكامل مع ميناء أسود.",
     "Un boîtier carré aux vis apparentes, des chiffres romains et un bracelet argenté à maillons vissés. Une montre élégante qui se porte au bureau comme le week-end. En blanc, en noir ou en vert.":
       "علبة مربعة ببراغٍ ظاهرة، وأرقام رومانية، وسوار فضي اللون بحلقات مثبتة بالبراغي. ساعة أنيقة تُلبس في العمل كما في عطلة نهاية الأسبوع. متوفرة بالأبيض أو الأسود أو الأخضر.",
     "Bleu": "أزرق",
     "Bleu avec cadran blanc": "أزرق بميناء أبيض",
+    "Noir cadran noir": "أسود بميناء أسود",
+    "Noir cadran blanc": "أسود بميناء أبيض",
 
     /* --- fiche produit --- */
     "Ce modèle n'existe pas": "هذا الموديل غير موجود",
