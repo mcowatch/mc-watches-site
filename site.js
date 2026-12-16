@@ -95,6 +95,47 @@
 
   const economie = (p, qte) => p.prix * Math.max(1, Number(qte) || 1) - prixTotal(p, qte);
 
+  /* ---------- Photos légères ----------
+     _outils/photos.py crée à côté de chaque photo JPG deux copies WebP
+     (NOIR1-800.webp et NOIR1-1200.webp). On les propose au navigateur,
+     qui prend la plus petite suffisante pour l'écran : la largeur
+     affichée lui est donnée par l'attribut sizes de chaque image.
+     Si une copie manque (script oublié), on retombe sur la photo JPG.  */
+
+  const TAILLE = {
+    carte: "(max-width: 640px) calc(100vw - 32px), (max-width: 1000px) 50vw, 380px",
+    fiche: "(max-width: 820px) 100vw, 580px",
+    autre: "(max-width: 640px) 50vw, 280px",
+    mini: "120px"
+  };
+
+  const versionsWebp = (src) => {
+    const m = /^(images\/.+)\.jpe?g$/i.exec(src || "");
+    return m ? m[1] + "-800.webp 800w, " + m[1] + "-1200.webp 1200w" : "";
+  };
+
+  /* Pour les images écrites en HTML : srcset + sizes + src. */
+  const attrsPhoto = (src, taille) => {
+    const set = versionsWebp(src);
+    return (set ? 'srcset="' + esc(set) + '" sizes="' + taille + '" ' : "") + 'src="' + esc(src) + '"';
+  };
+
+  /* Pour une image déjà en place (carrousels) : srcset avant src,
+     sinon le navigateur télécharge la JPG pour rien.               */
+  const poserPhoto = (img, src) => {
+    const set = versionsWebp(src);
+    if (set) img.srcset = set;
+    else img.removeAttribute("srcset");
+    img.src = src;
+  };
+
+  /* Copie WebP introuvable : on retire srcset, le navigateur reprend
+     la photo JPG de src.                                             */
+  document.addEventListener("error", (e) => {
+    const img = e.target;
+    if (img && img.tagName === "IMG" && img.hasAttribute("srcset")) img.removeAttribute("srcset");
+  }, true);
+
   /* ---------- Outils ---------- */
 
   const esc = (s) =>
@@ -606,7 +647,7 @@
       const liste = photos();
       if (!liste.length) return;
       if (index >= liste.length) index = 0;
-      image.src = liste[index];
+      poserPhoto(image, liste[index]);
       image.alt = `${alt()} - photo ${index + 1} sur ${liste.length}`;
       compteur.textContent = `${index + 1} / ${liste.length}`;
       if (onChange) onChange(index);
@@ -688,7 +729,7 @@
     const carte = html(`
       <article class="card">
         <div class="card-media" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Photos : ${esc(p.nom)}">
-          <img class="card-img" width="1600" height="1200" loading="lazy" decoding="async" alt="">
+          <img class="card-img" width="1600" height="1200" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="">
           <button type="button" class="car-btn car-prev" aria-label="Photo précédente">${ICON_PREV}</button>
           <button type="button" class="car-btn car-next" aria-label="Photo suivante">${ICON_NEXT}</button>
           <span class="count" aria-live="polite"></span>
@@ -900,7 +941,7 @@
       .filter((x) => x.type === "montre" && x.reference !== p.reference)
       .map((x) => `
         <a class="mini" href="produit.html?ref=${encodeURIComponent(x.reference)}">
-          <img src="${esc(x.couleurs[0].photos[0])}" width="1600" height="1200" loading="lazy" decoding="async" alt="${esc(x.nom)}">
+          <img ${attrsPhoto(x.couleurs[0].photos[0], TAILLE.autre)} width="1600" height="1200" loading="lazy" decoding="async" alt="${esc(x.nom)}">
           <span class="mini-name">${esc(x.nom)}</span>
           <span class="mini-price">${prix(x.prix)}</span>
         </a>`)
@@ -918,7 +959,7 @@
       <div class="detail">
         <div class="detail-gallery">
           <div class="detail-media" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Photos : ${esc(p.nom)}">
-            <img class="detail-img" width="1600" height="1200" decoding="async" alt="">
+            <img class="detail-img" width="1600" height="1200" sizes="${TAILLE.fiche}" decoding="async" alt="">
             <button type="button" class="car-btn car-prev" aria-label="Photo précédente">${ICON_PREV}</button>
             <button type="button" class="car-btn car-next" aria-label="Photo suivante">${ICON_NEXT}</button>
             <span class="count" aria-live="polite"></span>
@@ -973,7 +1014,7 @@
       thumbs.innerHTML = "";
       photos().forEach((src, i) => {
         const b = html(
-          `<button type="button" class="thumb" aria-label="Voir la photo ${i + 1}"><img src="${esc(src)}" width="160" height="120" loading="lazy" decoding="async" alt="${esc(`Montre homme ${p.reference} ${p.couleurs[ci].nom.toLowerCase()} - photo ${i + 1}`)}"></button>`
+          `<button type="button" class="thumb" aria-label="Voir la photo ${i + 1}"><img ${attrsPhoto(src, TAILLE.mini)} width="160" height="120" loading="lazy" decoding="async" alt="${esc(`Montre homme ${p.reference} ${p.couleurs[ci].nom.toLowerCase()} - photo ${i + 1}`)}"></button>`
         );
         b.addEventListener("click", () => car.allerA(i));
         thumbs.appendChild(b);
@@ -1328,7 +1369,7 @@
       lignesEl.innerHTML = Panier.lignes.map(function (l, i) {
         var cols = couleursDe(l.ref), ph = photoDe(l.ref, l.couleur);
         return '<div class="pg-art">' +
-          (ph ? '<img class="pg-img" src="' + esc(ph) + '" alt="" loading="lazy">' : '<span class="pg-img"></span>') +
+          (ph ? '<img class="pg-img" ' + attrsPhoto(ph, TAILLE.mini) + ' alt="" loading="lazy">' : '<span class="pg-img"></span>') +
           '<div class="pg-info">' +
             "<h3>" + esc(l.nom) + "</h3>" +
             '<p class="pg-prix">' + prix(l.prix) + " l'unité</p>" +

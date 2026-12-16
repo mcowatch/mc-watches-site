@@ -53,7 +53,19 @@ AJOUTER UNE COLLECTION
 AJOUTER UNE COULEUR OU UNE PHOTO
   1. Déposez la photo dans le bon dossier : images/mc01, mc02, mc03...
   2. Ajoutez son chemin dans data.js, dans la liste "photos" de la couleur.
-  Conseil : photos en JPG, 1600 px de large maximum, moins de 250 Ko chacune.
+  3. Lancez une fois :   python _outils/photos.py
+     (la première fois seulement, avant : pip install pillow)
+     Le script remet droites les photos enregistrées couchées par le
+     téléphone et crée à côté deux copies WebP légères (NOIR1-800.webp et
+     NOIR1-1200.webp). Les téléphones chargent la petite, 4 fois plus
+     légère. Si vous oubliez cette étape, le site affiche la photo JPG :
+     rien ne casse, c'est juste plus lent. Envoyez les .webp sur GitHub
+     avec les photos.
+  Format des photos : JPG (sur iPhone : Réglages > Appareil photo >
+  Formats > « Le plus compatible », sinon le téléphone fait du HEIC que les
+  navigateurs n'affichent pas), en portrait 4:5 (1200 x 1500 px), montre
+  bien centrée : les cadres du site sont en 4:5, une photo en paysage
+  perd ses deux côtés.
 
 NUMÉRO WHATSAPP
   Il est dans data.js (boutons des cartes et des fiches produits) et aussi
