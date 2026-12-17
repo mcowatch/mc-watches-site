@@ -2026,3 +2026,96 @@ html.mc-ar .hero h1 { line-height: 1.3; }
    de photos « 1 / 14 » et les prix ne se retournent pas en arabe. */
 [dir="rtl"] .count,
 [dir="rtl"] .pan-qte > span { direction: ltr; unicode-bidi: isolate; }
+
+/* ------------------------------------------------------
+   Commande plus claire sur téléphone (déc. 2026)
+   ------------------------------------------------------ */
+
+/* Barre du bas : prix + « Commander », téléphone seulement.
+   Elle se cache quand les boutons de la fiche ou le pied de page
+   sont à l'écran, pour ne jamais faire doublon.                 */
+.barre-cmd { display: none; }
+@media (max-width: 820px) {
+  .barre-cmd {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 62;
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: var(--case); color: var(--bone);
+    box-shadow: 0 -6px 20px rgba(18, 18, 18, 0.25);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .barre-cmd[hidden] { display: none; }
+  .barre-cmd.is-cachee { transform: translateY(110%); opacity: 0; pointer-events: none; }
+  .barre-txt { display: grid; line-height: 1.25; min-width: 0; }
+  .barre-txt strong { font-family: var(--f-display); font-size: 1.3rem; font-weight: 700; }
+  .barre-txt span { font-size: 0.78rem; color: var(--bone); opacity: 0.85; }
+  .barre-cmd .btn { margin-left: auto; flex: none; min-height: 50px; padding-inline: 26px;
+    color: var(--case); background: var(--gold); border-color: var(--gold); font-size: 1rem; }
+  /* la barre prend la place du bas : les pastilles flottantes montent */
+  body.a-barre-cmd { padding-bottom: 76px; }
+  body.a-barre-cmd .wa-float { bottom: 88px; }
+  body.a-barre-cmd .pan-flot { bottom: 148px; }
+}
+[dir="rtl"] .barre-cmd .btn { margin-left: 0; margin-right: auto; }
+
+/* « Numéro étranger ? » : petit lien, la liste des pays reste cachée */
+.lien-pays {
+  padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--gold-ink); font: inherit; text-decoration: underline; text-underline-offset: 2px;
+}
+
+/* Confirmation après « Ajouter au panier » */
+.ajout-ok {
+  margin: 2px 0 0; padding: 10px 12px; font-size: 0.92rem;
+  background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--gold-ink);
+}
+.ajout-ok a { color: var(--gold-ink); font-weight: 600; }
+.ajout-flash { animation: ajout-flash 0.5s ease; }
+@keyframes ajout-flash { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* Couleur épuisée : visible mais grisée, impossible à choisir */
+.chip.is-epuise { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
+.chip.is-epuise small { text-decoration: none; font-size: 0.75rem; }
+.swatch.is-epuise { opacity: 0.35; cursor: not-allowed; }
+
+/* Choix de la couleur dans le formulaire */
+.order-coul { grid-template-columns: auto 1fr; margin-bottom: 4px; }
+.order-coul select { flex: 1 1 auto; min-width: 0; }
+.order-recap { margin: 6px 0 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .barre-cmd, .ajout-flash { transition: none; animation: none; }
+}
+/* la liste des pays reste cachée tant que « Numéro étranger ? » n'est pas touché */
+select[name="pays"][hidden] { display: none; }
+
+/* ------------------------------------------------------
+   Meilleure vente, garanties, vidéo (déc. 2026)
+   ------------------------------------------------------ */
+.card-media { position: relative; }
+.badge-vente {
+  display: inline-block; padding: 5px 10px;
+  background: var(--gold); color: var(--case);
+  font-family: var(--f-display); font-weight: 700; font-size: 0.8rem; line-height: 1.2;
+  border-radius: 3px;
+}
+.card-media > .badge-vente { position: absolute; top: 12px; left: 12px; z-index: 2; box-shadow: 0 2px 8px rgba(18,18,18,.3); }
+[dir="rtl"] .card-media > .badge-vente { left: auto; right: 12px; }
+.badge-fiche { margin: 0 0 10px; }
+
+/* Trois garanties sous le bouton Commander */
+.garanties {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  margin: 16px 0 0; padding: 0; list-style: none;
+}
+.garanties li {
+  display: grid; gap: 2px; padding: 10px 8px; text-align: center;
+  background: var(--card); border: 1px solid var(--line);
+}
+.garanties strong { font-family: var(--f-display); font-size: 0.86rem; line-height: 1.25; }
+.garanties span { color: var(--muted); font-size: 0.78rem; line-height: 1.3; }
+
+/* Vidéo : n'existe que si data.js donne video: "…" */
+.video-fiche { margin-top: clamp(40px, 6vw, 72px); }
+.video-fiche h2 { margin-bottom: 16px; font-size: clamp(1.4rem, 2.6vw, 1.9rem); }
+.video-fiche video { display: block; width: 100%; max-width: 760px; max-height: 80vh; background: var(--case); }

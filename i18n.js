@@ -272,6 +272,35 @@
     "L'envoi n'a pas abouti. Vérifiez votre connexion et réessayez.":
       "لم يتم الإرسال. تحقق من اتصالك وأعد المحاولة.",
 
+    /* --- commande plus claire (déc. 2026) --- */
+    "Meilleure vente": "الأكثر مبيعاً",
+    "Rien à payer en ligne": "لا دفع عبر الإنترنت",
+    "Vous payez au livreur": "تدفع لعامل التوصيل",
+    "Partout au Maroc": "في جميع أنحاء المغرب",
+    "Échange 7 jours": "تبديل خلال 7 أيام",
+    "Sans motif": "بدون سبب",
+    "La montre en vidéo": "الساعة بالفيديو",
+    "Nom et prénom": "الاسم الكامل",
+    "Indiquez votre nom et prénom.": "أدخل اسمك الكامل.",
+    "Exemple : 06 12 34 56 78": "مثال: 06 12 34 56 78",
+    "Numéro marocain : 10 chiffres, par exemple 06 12 34 56 78.": "رقم مغربي: 10 أرقام، مثلاً 06 12 34 56 78.",
+    "Numéro étranger ?": "رقم أجنبي؟",
+    "Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.": "الثمن نهائي، لا شيء تدفعه الآن. نرسل لك رسالة على واتساب للتأكيد، ثم تدفع لعامل التوصيل.",
+    "Merci, votre commande est enregistrée.": "شكراً، طلبك مسجّل.",
+    "Nous vous envoyons très vite un message WhatsApp pour la confirmer. Vous payez au livreur à la réception.": "سنرسل لك قريباً جداً رسالة على واتساب لتأكيده. تدفع لعامل التوصيل عند التسلّم.",
+    "Notre numéro WhatsApp :": "رقمنا على واتساب:",
+    "Nous vous envoyons un message WhatsApp pour confirmer. Vous payez au livreur.": "نرسل لك رسالة على واتساب للتأكيد. تدفع لعامل التوصيل.",
+    "Remplissez vos coordonnées et cliquez sur « Commander » : votre commande nous est envoyée directement. Nous vous envoyons un message WhatsApp pour la confirmer.": "املأ معلوماتك واضغط «اطلب الآن»: طلبك يصلنا مباشرة. نرسل لك رسالة على واتساب لتأكيده.",
+    "Choisissez une couleur": "اختر اللون",
+    "Choisissez une couleur.": "اختر اللون.",
+    "Choisissez d'abord une couleur.": "اختر اللون أولاً.",
+    "à choisir": "اختر",
+    "Ajouté au panier.": "أُضيف إلى السلة.",
+    "Voir le panier et commander": "عرض السلة وإتمام الطلب",
+    "Livraison gratuite partout au Maroc · Paiement à la livraison": "توصيل مجاني إلى جميع أنحاء المغرب · الدفع عند التسليم",
+    "Livraison gratuite · Paiement à la livraison": "توصيل مجاني · الدفع عند التسليم",
+    "épuisé": "نفد",
+
     /* --- la liste des pays du formulaire --- */
     "+212 Maroc": "⁦+212⁩ المغرب",
     "+33 France": "⁦+33⁩ فرنسا",
@@ -418,6 +447,7 @@
 
   var MOTIFS = [
     [/^(\d+) DH$/, "$1 درهم"],
+    [/^Meilleure vente : (MC-\d+) · (\d+) DH$/, "الأكثر مبيعاً: $1 · $2 درهم"],
     [/^(\d+) DH l'unité$/, "$1 درهم للوحدة"],
     [/^− (\d+) DH$/, "− $1 درهم"],
     [/^Offre lot · (\d+) montres$/, "عرض المجموعة · $1 ساعات"],

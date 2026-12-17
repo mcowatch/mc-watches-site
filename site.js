@@ -202,7 +202,7 @@
       TPL("Prix : {prix} DH (livraison gratuite)", { prix: p.prix }),
       TPL("Total : {total} DH", { total: prixTotal(p, qte) }),
       "",
-      TPL("Nom : {client}", { client: `${f.prenom} ${f.nom}` }),
+      TPL("Nom : {client}", { client: f.client }),
       TPL("Téléphone : {tel}", { tel: f.tel }),
       TPL("Ville : {ville}", { ville: f.ville }),
       TPL("Adresse : {adresse}", { adresse: f.adresse }),
@@ -253,15 +253,33 @@
 
 
   const CHAMPS = [
-    { id: "prenom", label: "Prénom", auto: "given-name", demi: true, erreur: "Indiquez votre prénom." },
-    { id: "nom", label: "Nom", auto: "family-name", demi: true, erreur: "Indiquez votre nom." },
+    /* Un seul champ pour le nom : moins à taper sur téléphone. Il est
+       coupé en prénom + nom au moment de l'envoi (separerNom), pour
+       remplir les deux questions du formulaire Google comme avant. */
+    { id: "client", label: "Nom et prénom", auto: "name", erreur: "Indiquez votre nom et prénom." },
     { id: "tel", label: "Téléphone", auto: "tel", type: "tel", pays: true,
-      aide: "Choisissez votre pays, puis tapez votre numéro sans l'indicatif.",
-      erreur: "Ce numéro ne correspond pas au pays choisi. Vérifiez le nombre de chiffres." },
+      aide: "Exemple : 06 12 34 56 78",
+      erreur: "Numéro marocain : 10 chiffres, par exemple 06 12 34 56 78." },
     { id: "ville", label: "Ville", auto: "address-level2", erreur: "Indiquez votre ville." },
     { id: "adresse", label: "Adresse de livraison", auto: "street-address", zone: true,
       aide: "Quartier, rue, numéro, repère.", erreur: "Indiquez votre adresse de livraison." }
   ];
+
+  /* Le nom complet coupé en deux pour le formulaire Google :
+     premier mot = prénom, le reste = nom ("-" si un seul mot).     */
+  const separerNom = (s) => {
+    const m = String(s || "").trim().split(/\s+/);
+    return { prenom: m[0] || "", nom: m.slice(1).join(" ") || "-" };
+  };
+
+  /* Erreur du téléphone : simple pour le Maroc, détaillée sinon. */
+  const erreurTel = (pays) => pays === "MA"
+    ? "Numéro marocain : 10 chiffres, par exemple 06 12 34 56 78."
+    : "Ce numéro ne correspond pas au pays choisi. Vérifiez le nombre de chiffres.";
+
+  /* Une couleur marquée epuise: true dans data.js ne peut plus être
+     commandée : grisée sur le site, absente des choix.               */
+  const dispo = (c) => !!c && !c.epuise;
 
   const ICON_CLOSE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
@@ -277,7 +295,7 @@
         <label for="${pfx}-${c.id}">${c.label}</label>
         ${c.pays
           ? `<div style="display:flex;gap:8px;align-items:stretch">
-               <select id="${pfx}-pays" name="pays" aria-label="Pays" style="flex:0 1 42%;min-width:0">
+               <select id="${pfx}-pays" name="pays" aria-label="Pays" style="flex:0 1 42%;min-width:0" hidden>
                  ${PAYS.map((p) => `<option value="${p.code}">${p.ind ? `+${p.ind} ` : ""}${esc(p.nom)}</option>`).join("")}
                </select>
                <input id="${pfx}-${c.id}" name="${c.id}" type="tel" autocomplete="${c.auto}" inputmode="tel" required style="flex:1 1 auto;min-width:0" aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">
@@ -285,7 +303,7 @@
           : c.zone
           ? `<textarea id="${pfx}-${c.id}" name="${c.id}" rows="2" autocomplete="${c.auto}" required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err"></textarea>`
           : `<input id="${pfx}-${c.id}" name="${c.id}" type="${c.type || "text"}" autocomplete="${c.auto}" ${c.type === "tel" ? 'inputmode="tel"' : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">`}
-        <p class="field-help" id="${pfx}-${c.id}-aide">${c.aide || ""}</p>
+        <p class="field-help" id="${pfx}-${c.id}-aide">${c.aide || ""}${c.pays ? ` <button type="button" class="lien-pays" data-autre-pays>Numéro étranger ?</button>` : ""}</p>
         <p class="field-error" id="${pfx}-${c.id}-err" role="alert"></p>
       </div>`).join("");
   }
@@ -307,7 +325,7 @@
 
           <p class="field-error order-send-error" role="alert"></p>
           <button type="submit" class="btn btn-solid order-submit">Commander</button>
-          <p class="order-fine">Prix final. Votre commande nous est envoyée directement. Nous vous appelons seulement pour confirmer l'adresse, puis vous payez au livreur.</p>
+          <p class="order-fine">Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.</p>
           <p class="order-alt" hidden><a data-alt-wa target="_blank" rel="noopener">Commander sur WhatsApp à la place</a></p>
         </form>
 
@@ -316,7 +334,10 @@
             <h2 id="order-done-title">Commande envoyée</h2>
             <button type="button" class="order-close" aria-label="Fermer">${ICON_CLOSE}</button>
           </div>
-          <p>Merci, votre commande est enregistrée. Nous vous appelons très vite pour confirmer l'adresse, puis vous payez au livreur à la réception.</p>
+          <div class="order-recap"></div>
+          <p>Merci, votre commande est enregistrée.</p>
+          <p>Nous vous envoyons très vite un message WhatsApp pour la confirmer. Vous payez au livreur à la réception.</p>
+          <p class="order-fine order-fine-tight">Notre numéro WhatsApp : <span dir="ltr" data-pas-de-traduction>${esc(MC.whatsappAffiche)}</span></p>
           <button type="button" class="btn btn-solid order-close-2">Fermer</button>
           <p class="order-fine order-fine-tight">Pas de nouvelles de notre part ?</p>
           <a class="btn btn-ghost" data-open-wa target="_blank" rel="noopener">Nous écrire sur WhatsApp</a>
@@ -351,8 +372,22 @@
       }
 
       const { p, couleur } = etat;
+      /* La couleur se choisit (ou se vérifie) ici, dans le formulaire :
+         si le client n'a touché à aucune couleur, rien n'est choisi
+         à sa place.                                                  */
+      const choixCouleur = p.couleurs && p.couleurs.length > 1
+        ? `<div class="order-line order-coul">
+             <label for="of-coul">Couleur</label>
+             <select id="of-coul" name="coul" required>
+               <option value=""${couleur ? "" : " selected"}>Choisissez une couleur</option>
+               ${p.couleurs.map((c) => `<option value="${esc(c.nom)}"${dispo(c) ? "" : " disabled"}${c.nom === couleur ? " selected" : ""}>${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}</option>`).join("")}
+             </select>
+           </div>
+           <p class="field-error" id="of-coul-err" role="alert"></p>`
+        : "";
       resume.innerHTML = `
-        <p class="order-product"><strong>${esc(p.nom)}</strong>${couleur ? `<span>${esc(couleur)}</span>` : ""}</p>
+        <p class="order-product"><strong>${esc(p.nom)}</strong>${couleur && !choixCouleur ? `<span>${esc(couleur)}</span>` : ""}</p>
+        ${choixCouleur}
         <div class="order-line">
           <label for="of-qte">Quantité</label>
           <select id="of-qte" name="qte">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n}</option>`).join("")}</select>
@@ -373,6 +408,13 @@
       };
 
       resume.querySelector("#of-qte").addEventListener("change", (e) => majTotal(Number(e.target.value)));
+      const selCoul = resume.querySelector("#of-coul");
+      if (selCoul) selCoul.addEventListener("change", () => {
+        etat.couleur = selCoul.value;
+        selCoul.removeAttribute("aria-invalid");
+        resume.querySelector("#of-coul-err").textContent = "";
+        if (etat.surCouleur) etat.surCouleur(selCoul.value);
+      });
       majTotal(1);
     };
 
@@ -380,8 +422,9 @@
     const saisie = () => {
       const v = (id) => (form.elements[id] ? form.elements[id].value.trim() : "");
       const pays = form.elements.pays ? form.elements.pays.value : "MA";
+      const n = separerNom(v("client"));
       return {
-        prenom: v("prenom"), nom: v("nom"),
+        client: v("client"), prenom: n.prenom, nom: n.nom,
         tel: numeroInternational(pays, v("tel")) || v("tel"),
         ville: v("ville"), adresse: v("adresse"),
         qte: Number(v("qte")) || 1
@@ -400,14 +443,14 @@
         return lienWhatsApp(
           T("Bonjour MC Watches, je commande :") + "\n" + lignes +
           "\n" + TPL("Total : {total} DH", { total: k.total }) +
-          (c.prenom
-            ? "\n\n" + TPL("Nom : {client}", { client: c.prenom + " " + c.nom }) +
+          (c.client
+            ? "\n\n" + TPL("Nom : {client}", { client: c.client }) +
               "\n" + TPL("Téléphone : {tel}", { tel: c.tel }) +
               "\n" + TPL("Ville : {ville}", { ville: c.ville }) +
               "\n" + TPL("Adresse : {adresse}", { adresse: c.adresse })
             : ""));
       }
-      const complet = c.prenom && c.nom && c.tel && c.ville && c.adresse;
+      const complet = c.client && c.tel && c.ville && c.adresse;
       return lienWhatsApp(complet ? messageDetaille(p, couleur, c.qte, c) : messageCommande(p, couleur));
     };
 
@@ -483,16 +526,32 @@
         const champ = form.elements[c.id];
         const v = champ.value.trim();
         valeurs[c.id] = v;
-        const ok = c.id === "tel"
-          ? telValide(form.elements.pays ? form.elements.pays.value : "MA", v)
-          : v.length > 1;
+        const pays = form.elements.pays ? form.elements.pays.value : "MA";
+        const ok = c.id === "tel" ? telValide(pays, v) : v.length > 1;
         champ.setAttribute("aria-invalid", String(!ok));
-        form.querySelector(`#of-${c.id}-err`).textContent = ok ? "" : c.erreur;
+        form.querySelector(`#of-${c.id}-err`).textContent = ok ? "" : (c.id === "tel" ? erreurTel(pays) : c.erreur);
         if (!ok && !premier) premier = champ;
       });
+      const selC = form.querySelector("#of-coul");
+      if (selC && !selC.value) {
+        selC.setAttribute("aria-invalid", "true");
+        form.querySelector("#of-coul-err").textContent = "Choisissez une couleur.";
+        premier = selC;
+      }
       if (premier) { premier.focus(); return; }
 
       const c = saisie();
+      valeurs.client = c.client;
+      const recap = done.querySelector(".order-recap");
+      if (etat.panier) {
+        const k = Panier.calcul();
+        recap.innerHTML = '<ul class="order-panier">' + Panier.lignes.map(function (l) {
+          return "<li><span>" + esc(l.nom) + (l.couleur ? " · " + esc(l.couleur) : "") + " <b>&times;" + l.qte + "</b></span></li>";
+        }).join("") + '</ul><div class="order-line order-line-tot"><span>Total</span><strong>' + prix(k.total) + "</strong></div>";
+      } else {
+        recap.innerHTML = `<ul class="order-panier"><li><span>${esc(etat.p.nom)}${etat.couleur ? " · " + esc(etat.couleur) : ""} <b>&times;${c.qte}</b></span></li></ul>
+          <div class="order-line order-line-tot"><span>Total</span><strong>${prix(prixTotal(etat.p, c.qte))}</strong></div>`;
+      }
       done.querySelector("[data-open-wa]").href = etat.panier
         ? lienWa()
         : lienWhatsApp(messageDetaille(etat.p, etat.couleur, c.qte, valeurs));
@@ -562,14 +621,20 @@
       const altReset = lienAlt.closest(".order-alt");
       if (altReset) altReset.hidden = true;
       el.showModal();
-      form.elements.prenom.focus();
+      /* Pas de curseur dans un champ à l'ouverture : sur téléphone le
+         clavier cacherait le prix et la couleur. */
+      const titre = el.querySelector("#order-title");
+      titre.setAttribute("tabindex", "-1");
+      titre.focus();
+      form.scrollTop = 0;
     };
 
     return {
-      ouvrir(p, couleur) {
+      ouvrir(p, couleur, surCouleur) {
         etat.panier = false;
         etat.p = p;
         etat.couleur = couleur || "";
+        etat.surCouleur = surCouleur || null;
         preparer();
         pixel("InitiateCheckout", {
           value: p.prix,
@@ -596,13 +661,39 @@
     };
   }
 
-  function ouvrirCommande(p, couleur) {
+  /* couleur = "" quand le client n'a choisi aucune couleur : il la
+     choisit alors dans le formulaire. surCouleur (facultatif) renvoie
+     la couleur choisie dans le formulaire à la page.               */
+  function ouvrirCommande(p, couleur, surCouleur) {
     if (!dlg) dlg = creerDialogue();
     if (!dlg.supporte) {
       window.open(lienWhatsApp(messageCommande(p, couleur)), "_blank", "noopener");
       return;
     }
-    dlg.ouvrir(p, couleur);
+    dlg.ouvrir(p, couleur, surCouleur);
+  }
+
+  /* "Numéro étranger ?" : affiche la liste des pays (Maroc par défaut). */
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-autre-pays]");
+    if (!b) return;
+    const champ = b.closest(".field");
+    const sel = champ && champ.querySelector('select[name="pays"]');
+    if (sel) { sel.hidden = false; sel.focus(); }
+    b.hidden = true;
+  });
+
+  /* Petit message sous les boutons après « Ajouter au panier » :
+     sans lui, seul le compteur du panier bougeait.                 */
+  function confirmerAjout(zone) {
+    let m = zone.querySelector(".ajout-ok");
+    if (!m) {
+      m = html('<p class="ajout-ok" role="status"><span>Ajouté au panier.</span> <a href="panier.html">Voir le panier et commander</a></p>');
+      zone.appendChild(m);
+    }
+    m.classList.remove("ajout-flash");
+    void m.offsetWidth;
+    m.classList.add("ajout-flash");
   }
 
   /* ---------- Menu ---------- */
@@ -729,6 +820,7 @@
     const carte = html(`
       <article class="card">
         <div class="card-media" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Photos : ${esc(p.nom)}">
+          ${p.meilleureVente ? '<span class="badge-vente">Meilleure vente</span>' : ""}
           <img class="card-img" width="1600" height="1200" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="">
           <button type="button" class="car-btn car-prev" aria-label="Photo précédente">${ICON_PREV}</button>
           <button type="button" class="car-btn car-next" aria-label="Photo suivante">${ICON_NEXT}</button>
@@ -758,12 +850,13 @@
 
     const cmdCarte = carte.querySelector("[data-order]");
     if (cmdCarte) cmdCarte.addEventListener("click", () =>
-      ouvrirCommande(p, avecCouleurs ? p.couleurs[ci].nom : p.couleur || "")
+      ouvrirCommande(p, avecCouleurs ? (couleurChoisie ? p.couleurs[ci].nom : "") : p.couleur || "")
     );
 
     carte.querySelector("[data-panier]").addEventListener("click", function () {
       const c = avecCouleurs ? p.couleurs[ci].nom : p.couleur || "";
       Panier.ajouter(p, c, 1);
+      confirmerAjout(carte.querySelector(".card-actions"));
       pixel("AddToCart", {
         value: p.prix, currency: "MAD",
         content_type: "product", content_ids: [refProduit(p)]
@@ -780,11 +873,12 @@
 
     if (avecCouleurs) {
       const zone = carte.querySelector(".swatches");
+      ci = Math.max(0, p.couleurs.findIndex(dispo));
       p.couleurs.forEach((c, i) => {
         const b = html(
-          `<button type="button" class="swatch" style="${style(c)}" aria-label="${esc(c.nom)}" title="${esc(c.nom)}" aria-pressed="${i === 0}"></button>`
+          `<button type="button" class="swatch${dispo(c) ? "" : " is-epuise"}" style="${style(c)}" aria-label="${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}" title="${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}" aria-pressed="${i === ci}"${dispo(c) ? "" : " disabled"}></button>`
         );
-        b.addEventListener("click", () => {
+        if (dispo(c)) b.addEventListener("click", () => {
           ci = i;
           couleurChoisie = true;
           zone.querySelectorAll(".swatch").forEach((s) => s.setAttribute("aria-pressed", "false"));
@@ -804,7 +898,11 @@
   function initCatalogue() {
     document.querySelectorAll("[data-produits]").forEach((zone) => {
       const type = zone.getAttribute("data-produits");
-      const liste = MC.produits.filter((p) => p.type === type);
+      /* Les meilleures ventes d'abord, puis l'ordre de data.js. */
+      const liste = MC.produits.filter((p) => p.type === type)
+        .map((p, i) => [p, i])
+        .sort((a, b) => (b[0].meilleureVente ? 1 : 0) - (a[0].meilleureVente ? 1 : 0) || a[1] - b[1])
+        .map((x) => x[0]);
       liste.forEach((p) => zone.appendChild(creerCarte(p)));
     });
   }
@@ -830,8 +928,9 @@
       return;
     }
 
-    const couleurDemandee = p.couleurs.findIndex((c) => c.nom === params.get("couleur"));
-    let ci = Math.max(0, couleurDemandee);
+    const couleurDemandee = p.couleurs.findIndex((c) => c.nom === params.get("couleur") && dispo(c));
+    const premiereDispo = Math.max(0, p.couleurs.findIndex(dispo));
+    let ci = couleurDemandee >= 0 ? couleurDemandee : premiereDispo;
     // Une couleur dans l'adresse = le client a deja choisi. Sinon, les deux d'abord.
     let couleurChoisie = couleurDemandee >= 0;
     const photos = () => (couleurChoisie
@@ -893,7 +992,7 @@
         priceCurrency: "MAD",
         price: String(p.prix),
         url: urlFiche,
-        availability: "https://schema.org/InStock",
+        availability: p.couleurs.some(dispo) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
         itemCondition: "https://schema.org/NewCondition",
         seller: { "@type": "Organization", name: "MC Watches" },
         shippingDetails: {
@@ -969,23 +1068,33 @@
         </div>
 
         <div class="detail-info">
+          ${p.meilleureVente ? '<p class="badge-vente badge-fiche">Meilleure vente</p>' : ""}
           <p class="card-ref">${esc(p.motcle || p.categorie || "")}</p>
           <h1>${esc(p.nom)}</h1>
           <p class="detail-price">${prix(p.prix)}</p>
-          <p class="card-delivery">Livraison gratuite partout au Maroc</p>
+          <p class="card-delivery">Livraison gratuite partout au Maroc · Paiement à la livraison</p>
           ${offreLot(p) ? `<p class="card-delivery" style="font-weight:600">2 montres : ${prix(prixTotal(p, 2))} au lieu de ${prix(p.prix * 2)}. Chaque montre en plus coûte ${REMISE_SUPP} DH de moins.</p>` : ""}
-          ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ""}
 
+          <!-- Prix, couleur et bouton d'abord : la description passe
+               dessous, pour que « Commander » se voie sans chercher. -->
           <div class="swatch-group">
             <p class="swatch-label">Couleur : <strong data-couleur></strong></p>
             <div class="chips" role="group" aria-label="Choisir une couleur"></div>
+            <p class="field-error" data-coul-err role="alert"></p>
           </div>
 
           <div class="detail-actions">
-            <button type="button" class="btn btn-solid" data-panier>Ajouter au panier</button>
-            <button type="button" class="btn btn-ghost" data-order>Commander</button>
+            <button type="button" class="btn btn-solid" data-order>Commander</button>
+            <button type="button" class="btn btn-ghost" data-panier>Ajouter au panier</button>
             <a class="btn btn-ghost btn-wa" data-wa target="_blank" rel="noopener">Poser une question sur WhatsApp</a>
           </div>
+
+          <!-- Les trois raisons de commander, juste sous le bouton. -->
+          <ul class="garanties">
+            <li><strong>Rien à payer en ligne</strong><span>Vous payez au livreur</span></li>
+            <li><strong>Livraison gratuite</strong><span>Partout au Maroc</span></li>
+            <li><strong>Échange 7 jours</strong><span>Sans motif</span></li>
+          </ul>
 
           <div class="service">
             <p class="service-title">Livraison et retours</p>
@@ -997,7 +1106,25 @@
             </dl>
             <p class="service-note">Prix final. Vous payez à la livraison, rien à l'avance. <a href="livraison.html">Voir toutes les conditions</a></p>
           </div>
+
+          ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ""}
         </div>
+      </div>
+
+      ${p.video ? `
+      <section class="video-fiche" aria-labelledby="video-titre">
+        <h2 id="video-titre">La montre en vidéo</h2>
+        <video controls playsinline muted preload="metadata" src="${esc(p.video)}"${p.videoImage ? ` poster="${esc(p.videoImage)}"` : ""}></video>
+      </section>` : ""}
+
+      <!-- Barre du bas, sur téléphone seulement : le prix et
+           « Commander » restent toujours à portée de pouce. -->
+      <div class="barre-cmd" data-barre hidden>
+        <div class="barre-txt">
+          <strong>${prix(p.prix)}</strong>
+          <span>Livraison gratuite · Paiement à la livraison</span>
+        </div>
+        <button type="button" class="btn btn-solid" data-order-barre>Commander</button>
       </div>
 
       <section class="others" aria-labelledby="autres-titre">
@@ -1035,31 +1162,70 @@
       }
     });
 
+    const erreurCoul = racine.querySelector("[data-coul-err]");
+
     const majCouleur = () => {
       const c = p.couleurs[ci].nom;
-      racine.querySelector("[data-couleur]").textContent = c;
-      wa.href = lienWhatsApp(messageQuestion(p, c));
-      zone.querySelectorAll(".chip").forEach((s, i) => s.setAttribute("aria-pressed", String(i === ci)));
-      const url = new URL(window.location.href);
-      url.searchParams.set("couleur", c);
-      window.history.replaceState(null, "", url);
+      /* Tant que le client n'a touché à aucune couleur, aucune n'est
+         marquée comme choisie : il la choisit ici ou dans le formulaire. */
+      racine.querySelector("[data-couleur]").textContent = couleurChoisie ? c : "à choisir";
+      wa.href = lienWhatsApp(messageQuestion(p, couleurChoisie ? c : ""));
+      zone.querySelectorAll(".chip").forEach((s, i) => s.setAttribute("aria-pressed", String(couleurChoisie && i === ci)));
+      if (couleurChoisie) {
+        erreurCoul.textContent = "";
+        const url = new URL(window.location.href);
+        url.searchParams.set("couleur", c);
+        window.history.replaceState(null, "", url);
+      }
       dessinerMiniatures();
       car.reset();
     };
 
     p.couleurs.forEach((c, i) => {
       const b = html(
-        `<button type="button" class="chip" aria-pressed="false"><span class="chip-dot" style="${style(c)}"></span><span>${esc(c.nom)}</span></button>`
+        `<button type="button" class="chip${dispo(c) ? "" : " is-epuise"}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><span class="chip-dot" style="${style(c)}"></span><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<small>épuisé</small>"}</button>`
       );
-      b.addEventListener("click", () => { ci = i; couleurChoisie = true; majCouleur(); });
+      if (dispo(c)) b.addEventListener("click", () => { ci = i; couleurChoisie = true; majCouleur(); });
       zone.appendChild(b);
     });
 
-    racine.querySelector("[data-order]").addEventListener("click", () => ouvrirCommande(p, p.couleurs[ci].nom));
+    /* Couleur choisie dans le formulaire : la page suit (photos, puces). */
+    const depuisFormulaire = (nom) => {
+      const i = p.couleurs.findIndex((c) => c.nom === nom);
+      if (i < 0 || (couleurChoisie && i === ci)) return;
+      ci = i; couleurChoisie = true; majCouleur();
+    };
+    const commander = () =>
+      ouvrirCommande(p, couleurChoisie ? p.couleurs[ci].nom : "", depuisFormulaire);
+    racine.querySelector("[data-order]").addEventListener("click", commander);
+
+    /* Barre du bas : visible quand les boutons de la fiche sont
+       hors de l'écran (et jamais en même temps qu'eux).            */
+    const barre = racine.querySelector("[data-barre]");
+    barre.querySelector("[data-order-barre]").addEventListener("click", commander);
+    barre.hidden = false;
+    document.body.classList.add("a-barre-cmd");
+    if ("IntersectionObserver" in window) {
+      const actions = racine.querySelector(".detail-actions");
+      const pied = document.querySelector(".site-footer");
+      const vus = new Set();
+      const obs = new IntersectionObserver((entrees) => {
+        entrees.forEach((e) => (e.isIntersecting ? vus.add(e.target) : vus.delete(e.target)));
+        barre.classList.toggle("is-cachee", vus.size > 0);
+      });
+      obs.observe(actions);
+      if (pied) obs.observe(pied);
+    }
 
     const btnPan = racine.querySelector("[data-panier]");
     if (btnPan) btnPan.addEventListener("click", function () {
+      if (!couleurChoisie) {
+        erreurCoul.textContent = "Choisissez d'abord une couleur.";
+        zone.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       Panier.ajouter(p, p.couleurs[ci].nom, 1);
+      confirmerAjout(racine.querySelector(".detail-actions"));
       pixel("AddToCart", {
         value: p.prix, currency: "MAD",
         content_type: "product", content_ids: [refProduit(p)]
@@ -1180,6 +1346,12 @@
   function couleursDe(ref) {
     var p = produitDe(ref);
     return (p && p.couleurs) ? p.couleurs.map(function (c) { return c.nom; }) : [];
+  }
+  function estEpuise(ref, couleur) {
+    var p = produitDe(ref);
+    if (!p || !p.couleurs) return false;
+    for (var i=0;i<p.couleurs.length;i++) if (p.couleurs[i].nom === couleur) return !!p.couleurs[i].epuise;
+    return false;
   }
   function photoDe(ref, couleur) {
     var p = produitDe(ref);
@@ -1352,7 +1524,7 @@
     formEl.innerHTML = champsHTML("pg") +
       '<p class="field-error order-send-error" role="alert"></p>' +
       '<button type="submit" class="btn btn-solid pg-envoyer">Commander</button>' +
-      '<p class="order-fine">Prix final. Nous vous appelons seulement pour confirmer l\'adresse, puis vous payez au livreur.</p>';
+      '<p class="order-fine">Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.</p>';
 
     var err = formEl.querySelector(".order-send-error"),
         bouton = formEl.querySelector(".pg-envoyer"),
@@ -1376,7 +1548,8 @@
             (cols.length
               ? '<label class="pan-coul"><span>Couleur</span><select data-coul="' + i + '">' +
                 cols.map(function (c) {
-                  return '<option value="' + esc(c) + '"' + (c === l.couleur ? " selected" : "") + ">" + esc(c) + "</option>";
+                  var ep = estEpuise(l.ref, c);
+                  return '<option value="' + esc(c) + '"' + (c === l.couleur ? " selected" : "") + (ep && c !== l.couleur ? " disabled" : "") + ">" + esc(c) + (ep ? " (épuisé)" : "") + "</option>";
                 }).join("") + "</select></label>"
               : "") +
             '<div class="pan-qte">' +
@@ -1437,13 +1610,14 @@
         vals[c.id] = val;
         var ok = c.id === "tel" ? telValide(pays, val) : val.length > 1;
         champ.setAttribute("aria-invalid", String(!ok));
-        formEl.querySelector("#pg-" + c.id + "-err").textContent = ok ? "" : c.erreur;
+        formEl.querySelector("#pg-" + c.id + "-err").textContent = ok ? "" : (c.id === "tel" ? erreurTel(pays) : c.erreur);
         if (!ok && !premier) premier = champ;
       });
       if (premier) { premier.focus(); return; }
 
+      var nomC = separerNom(vals.client);
       var c = {
-        prenom: vals.prenom, nom: vals.nom,
+        client: vals.client, prenom: nomC.prenom, nom: nomC.nom,
         tel: numeroInternational(pays, vals.tel) || vals.tel,
         ville: vals.ville, adresse: vals.adresse
       };
@@ -1457,7 +1631,7 @@
           return "• " + l.ref + (l.couleur ? " " + T(l.couleur) : "") + " x" + l.qte;
         }).join("\n") +
         "\n" + TPL("Total : {total} DH", { total: k.total }) +
-        "\n\n" + TPL("Nom : {client}", { client: c.prenom + " " + c.nom }) +
+        "\n\n" + TPL("Nom : {client}", { client: c.client }) +
         "\n" + TPL("Téléphone : {tel}", { tel: c.tel }) +
         "\n" + TPL("Ville : {ville}", { ville: c.ville }) +
         "\n" + TPL("Adresse : {adresse}", { adresse: c.adresse }));
@@ -1491,6 +1665,15 @@
         bouton.disabled = false;
         bouton.textContent = "Commander";
       });
+    });
+  }
+
+  function initMeilleureVente() {
+    const p = MC.produits.find((x) => x.type === "montre" && x.meilleureVente);
+    document.querySelectorAll("[data-meilleure-vente]").forEach((a) => {
+      if (!p) { a.remove(); return; }
+      a.href = `produit.html?ref=${encodeURIComponent(p.reference)}`;
+      a.textContent = `Meilleure vente : ${p.reference} · ${prix(p.prix)}`;
     });
   }
 
@@ -1586,6 +1769,7 @@
   initPagePanier();
   initCadran();
   initAuto();
+  initMeilleureVente();
   initFloat();
   initBandeau();
   initMenu();
