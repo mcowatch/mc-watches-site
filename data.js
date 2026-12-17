@@ -41,6 +41,8 @@ window.MC = {
 
   /* type "montre" : plusieurs couleurs (couleurs) + photos communes
      type "boite"  : une seule liste de photos (photos)
+     meilleureVente: true = badge « Meilleure vente », modèle affiché en premier
+     video: "videos/xxx.mp4" = vidéo sur la fiche (rien tant qu'elle est absente)
      code2 = deuxième teinte pour les pastilles bicolores
      epuise: true = couleur en rupture : grisée sur le site et
        impossible à commander. Exemple :
@@ -170,6 +172,11 @@ window.MC = {
       categorie: "Montre pour homme",
       reference: "MC-08",
       nom: "Collection MC-08",
+      // Meilleure vente : badge sur le site, et le modèle passe en premier.
+      meilleureVente: true,
+      // Vidéo (plus tard) : mettez le fichier dans videos/ puis écrivez
+      // par exemple  video: "videos/mc08.mp4",  (MP4, moins de 15 Mo).
+      // Tant que la ligne n'existe pas, rien ne s'affiche.
       motcle: "Montre classique homme",
       description: "Un boîtier rond, des chiffres romains, des aiguilles bleues et une couronne protégée par un arceau sur le côté. Sur un bracelet effet croco, en gris, en marron, en noir, en bleu ou en vert, avec un cadran clair, ou tout en noir avec un cadran noir.",
       prix: 249,

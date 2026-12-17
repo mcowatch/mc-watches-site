@@ -820,6 +820,7 @@
     const carte = html(`
       <article class="card">
         <div class="card-media" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Photos : ${esc(p.nom)}">
+          ${p.meilleureVente ? '<span class="badge-vente">Meilleure vente</span>' : ""}
           <img class="card-img" width="1600" height="1200" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="">
           <button type="button" class="car-btn car-prev" aria-label="Photo précédente">${ICON_PREV}</button>
           <button type="button" class="car-btn car-next" aria-label="Photo suivante">${ICON_NEXT}</button>
@@ -897,7 +898,11 @@
   function initCatalogue() {
     document.querySelectorAll("[data-produits]").forEach((zone) => {
       const type = zone.getAttribute("data-produits");
-      const liste = MC.produits.filter((p) => p.type === type);
+      /* Les meilleures ventes d'abord, puis l'ordre de data.js. */
+      const liste = MC.produits.filter((p) => p.type === type)
+        .map((p, i) => [p, i])
+        .sort((a, b) => (b[0].meilleureVente ? 1 : 0) - (a[0].meilleureVente ? 1 : 0) || a[1] - b[1])
+        .map((x) => x[0]);
       liste.forEach((p) => zone.appendChild(creerCarte(p)));
     });
   }
@@ -1063,6 +1068,7 @@
         </div>
 
         <div class="detail-info">
+          ${p.meilleureVente ? '<p class="badge-vente badge-fiche">Meilleure vente</p>' : ""}
           <p class="card-ref">${esc(p.motcle || p.categorie || "")}</p>
           <h1>${esc(p.nom)}</h1>
           <p class="detail-price">${prix(p.prix)}</p>
@@ -1083,7 +1089,12 @@
             <a class="btn btn-ghost btn-wa" data-wa target="_blank" rel="noopener">Poser une question sur WhatsApp</a>
           </div>
 
-          ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ""}
+          <!-- Les trois raisons de commander, juste sous le bouton. -->
+          <ul class="garanties">
+            <li><strong>Rien à payer en ligne</strong><span>Vous payez au livreur</span></li>
+            <li><strong>Livraison gratuite</strong><span>Partout au Maroc</span></li>
+            <li><strong>Échange 7 jours</strong><span>Sans motif</span></li>
+          </ul>
 
           <div class="service">
             <p class="service-title">Livraison et retours</p>
@@ -1095,8 +1106,16 @@
             </dl>
             <p class="service-note">Prix final. Vous payez à la livraison, rien à l'avance. <a href="livraison.html">Voir toutes les conditions</a></p>
           </div>
+
+          ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ""}
         </div>
       </div>
+
+      ${p.video ? `
+      <section class="video-fiche" aria-labelledby="video-titre">
+        <h2 id="video-titre">La montre en vidéo</h2>
+        <video controls playsinline muted preload="metadata" src="${esc(p.video)}"${p.videoImage ? ` poster="${esc(p.videoImage)}"` : ""}></video>
+      </section>` : ""}
 
       <!-- Barre du bas, sur téléphone seulement : le prix et
            « Commander » restent toujours à portée de pouce. -->
@@ -1649,6 +1668,15 @@
     });
   }
 
+  function initMeilleureVente() {
+    const p = MC.produits.find((x) => x.type === "montre" && x.meilleureVente);
+    document.querySelectorAll("[data-meilleure-vente]").forEach((a) => {
+      if (!p) { a.remove(); return; }
+      a.href = `produit.html?ref=${encodeURIComponent(p.reference)}`;
+      a.textContent = `Meilleure vente : ${p.reference} · ${prix(p.prix)}`;
+    });
+  }
+
   function initAuto() {
     const montres = MC.produits.filter((p) => p.type === "montre");
     const boites = MC.produits.filter((p) => p.type === "boite");
@@ -1741,6 +1769,7 @@
   initPagePanier();
   initCadran();
   initAuto();
+  initMeilleureVente();
   initFloat();
   initBandeau();
   initMenu();

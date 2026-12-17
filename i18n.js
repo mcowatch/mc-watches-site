@@ -273,6 +273,13 @@
       "لم يتم الإرسال. تحقق من اتصالك وأعد المحاولة.",
 
     /* --- commande plus claire (déc. 2026) --- */
+    "Meilleure vente": "الأكثر مبيعاً",
+    "Rien à payer en ligne": "لا دفع عبر الإنترنت",
+    "Vous payez au livreur": "تدفع لعامل التوصيل",
+    "Partout au Maroc": "في جميع أنحاء المغرب",
+    "Échange 7 jours": "تبديل خلال 7 أيام",
+    "Sans motif": "بدون سبب",
+    "La montre en vidéo": "الساعة بالفيديو",
     "Nom et prénom": "الاسم الكامل",
     "Indiquez votre nom et prénom.": "أدخل اسمك الكامل.",
     "Exemple : 06 12 34 56 78": "مثال: 06 12 34 56 78",
@@ -440,6 +447,7 @@
 
   var MOTIFS = [
     [/^(\d+) DH$/, "$1 درهم"],
+    [/^Meilleure vente : (MC-\d+) · (\d+) DH$/, "الأكثر مبيعاً: $1 · $2 درهم"],
     [/^(\d+) DH l'unité$/, "$1 درهم للوحدة"],
     [/^− (\d+) DH$/, "− $1 درهم"],
     [/^Offre lot · (\d+) montres$/, "عرض المجموعة · $1 ساعات"],

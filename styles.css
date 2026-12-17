@@ -2088,3 +2088,34 @@ html.mc-ar .hero h1 { line-height: 1.3; }
 }
 /* la liste des pays reste cachée tant que « Numéro étranger ? » n'est pas touché */
 select[name="pays"][hidden] { display: none; }
+
+/* ------------------------------------------------------
+   Meilleure vente, garanties, vidéo (déc. 2026)
+   ------------------------------------------------------ */
+.card-media { position: relative; }
+.badge-vente {
+  display: inline-block; padding: 5px 10px;
+  background: var(--gold); color: var(--case);
+  font-family: var(--f-display); font-weight: 700; font-size: 0.8rem; line-height: 1.2;
+  border-radius: 3px;
+}
+.card-media > .badge-vente { position: absolute; top: 12px; left: 12px; z-index: 2; box-shadow: 0 2px 8px rgba(18,18,18,.3); }
+[dir="rtl"] .card-media > .badge-vente { left: auto; right: 12px; }
+.badge-fiche { margin: 0 0 10px; }
+
+/* Trois garanties sous le bouton Commander */
+.garanties {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  margin: 16px 0 0; padding: 0; list-style: none;
+}
+.garanties li {
+  display: grid; gap: 2px; padding: 10px 8px; text-align: center;
+  background: var(--card); border: 1px solid var(--line);
+}
+.garanties strong { font-family: var(--f-display); font-size: 0.86rem; line-height: 1.25; }
+.garanties span { color: var(--muted); font-size: 0.78rem; line-height: 1.3; }
+
+/* Vidéo : n'existe que si data.js donne video: "…" */
+.video-fiche { margin-top: clamp(40px, 6vw, 72px); }
+.video-fiche h2 { margin-bottom: 16px; font-size: clamp(1.4rem, 2.6vw, 1.9rem); }
+.video-fiche video { display: block; width: 100%; max-width: 760px; max-height: 80vh; background: var(--case); }
