@@ -1627,15 +1627,9 @@ main { flex: 1 0 auto; }
    La montre tourne dans sa lunette graduee
    ====================================================== */
 
-/* Une seule valeur a changer pour la vitesse : --tour.
-   La lunette, elle, reste fixe : c'est la montre qui tourne. */
-:root { --tour: 72s; }
-@keyframes montre-tourne { to { transform: rotate(360deg); } }
-.dial-photo { animation: montre-tourne var(--tour) linear infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .dial-photo { animation: none; }
-}
+/* La montre tourne avec la trotteuse doree de la lunette, un tour
+   par minute : c'est site.js (initCadran) qui donne l'angle, pour que
+   le bracelet reste pile sur la seconde. Plus d'animation CSS ici. */
 
 /* ======================================================
    Page panier : articles, recapitulatif, livraison
@@ -2123,3 +2117,4 @@ select[name="pays"][hidden] { display: none; }
 
 /* la photo de l'accueil tourne avec la seconde (voir initCadran) */
 .dial-photo { will-change: transform; }
+.dial-ring line.trotteuse { transition: none; }

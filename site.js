@@ -1516,34 +1516,43 @@
 
       poser(ticks[h], "hr");
       if (m !== h) poser(ticks[m], "min");
-      if (s !== h && s !== m) poser(ticks[s], "sec");
+      /* la seconde n'est plus une graduation qui saute : c'est la
+         trotteuse dorée qui glisse (voir plus bas) */
 
-      dernier.hr = h; dernier.min = m; dernier.sec = s;
+      dernier.hr = h; dernier.min = m; dernier.sec = -1;
     }
 
     lire();
     setInterval(lire, 250);
 
-    /* La photo tourne avec la seconde, en balayage continu comme la
-       trotteuse d'une montre automatique : le bracelet suit la
-       graduation dorée. AXE = angle du bracelet sur la photo
-       (ACCUEIL-NOIR : bracelet horizontal, montre au centre).
-       Sans transition CSS, le passage de 59 à 0 s ne se voit pas
-       (360° = 0°). Visiteur qui demande moins d'animation : un cran
-       par seconde.                                                  */
+    /* Trotteuse dorée sur la lunette, et photo qui tourne avec elle,
+       en balayage continu comme une montre automatique. Les deux
+       sont calculées dans la même image, avec le même angle : le
+       bracelet reste pile sur la trotteuse. AXE = angle du bracelet
+       sur la photo (ACCUEIL-NOIR : bracelet horizontal, montre au
+       centre). Sans transition CSS, le passage de 59 à 0 s ne se
+       voit pas (360° = 0°). Visiteur qui demande moins d'animation :
+       un cran par seconde.                                          */
+    var trotteuse = document.createElementNS(NS, "line");
+    trotteuse.setAttribute("x1", "100");
+    trotteuse.setAttribute("y1", String(100 - R));
+    trotteuse.setAttribute("x2", "100");
+    trotteuse.setAttribute("y2", String(100 - R + LONG.sec));
+    trotteuse.setAttribute("class", "tk tk-sec trotteuse");
+    g.appendChild(trotteuse);
+
     var photo = document.querySelector(".dial-photo");
-    if (photo) {
-      var AXE = 90;
-      var calme = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      var tournerPhoto = function () {
-        var d = new Date();
-        var sec = d.getSeconds() + (calme ? 0 : d.getMilliseconds() / 1000);
-        photo.style.transform = "rotate(" + (sec * 6 - AXE).toFixed(2) + "deg)";
-      };
-      tournerPhoto();
-      if (calme) setInterval(tournerPhoto, 250);
-      else (function boucle() { tournerPhoto(); requestAnimationFrame(boucle); })();
-    }
+    var AXE = 90;
+    var calme = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var balayer = function () {
+      var d = new Date();
+      var deg = (d.getSeconds() + (calme ? 0 : d.getMilliseconds() / 1000)) * 6;
+      trotteuse.setAttribute("transform", "rotate(" + deg.toFixed(2) + " 100 100)");
+      if (photo) photo.style.transform = "rotate(" + (deg - AXE).toFixed(2) + "deg)";
+    };
+    balayer();
+    if (calme) setInterval(balayer, 250);
+    else (function boucle() { balayer(); requestAnimationFrame(boucle); })();
   }
 
 
