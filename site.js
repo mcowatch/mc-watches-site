@@ -1524,25 +1524,25 @@
     lire();
     setInterval(lire, 250);
 
-    /* La photo tourne avec la seconde : le bracelet pointe toujours
-       vers la graduation dorée. AXE = angle du bracelet sur la photo (ACCUEIL-NOIR : bracelet horizontal, montre au centre)
-       (degrés depuis midi, sens des aiguilles). L'angle ne fait que
-       grandir, pour que la photo ne reparte jamais à l'envers à 60 s. */
+    /* La photo tourne avec la seconde, en balayage continu comme la
+       trotteuse d'une montre automatique : le bracelet suit la
+       graduation dorée. AXE = angle du bracelet sur la photo
+       (ACCUEIL-NOIR : bracelet horizontal, montre au centre).
+       Sans transition CSS, le passage de 59 à 0 s ne se voit pas
+       (360° = 0°). Visiteur qui demande moins d'animation : un cran
+       par seconde.                                                  */
     var photo = document.querySelector(".dial-photo");
     if (photo) {
-      var AXE = 90, total = null, precedente = -1;
+      var AXE = 90;
+      var calme = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       var tournerPhoto = function () {
-        var sec = new Date().getSeconds();
-        if (sec === precedente) return;
-        var cible = sec * 6 - AXE;
-        if (total === null) total = cible;
-        else total += ((sec - precedente + 60) % 60) * 6;
-        precedente = sec;
-        photo.style.transform = "rotate(" + total + "deg)";
+        var d = new Date();
+        var sec = d.getSeconds() + (calme ? 0 : d.getMilliseconds() / 1000);
+        photo.style.transform = "rotate(" + (sec * 6 - AXE).toFixed(2) + "deg)";
       };
       tournerPhoto();
-      requestAnimationFrame(function () { photo.classList.add("tourne"); });
-      setInterval(tournerPhoto, 250);
+      if (calme) setInterval(tournerPhoto, 250);
+      else (function boucle() { tournerPhoto(); requestAnimationFrame(boucle); })();
     }
   }
 
