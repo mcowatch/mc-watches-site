@@ -41,7 +41,11 @@ window.MC = {
 
   /* type "montre" : plusieurs couleurs (couleurs) + photos communes
      type "boite"  : une seule liste de photos (photos)
-     code2 = deuxième teinte pour les pastilles bicolores            */
+     code2 = deuxième teinte pour les pastilles bicolores
+     epuise: true = couleur en rupture : grisée sur le site et
+       impossible à commander. Exemple :
+         { nom: "Marron", code: "#7A4B2B", epuise: true, photos: [...] }
+       Retirez la ligne (ou mettez false) quand le stock revient.    */
   produits: [
     {
       type: "montre",
