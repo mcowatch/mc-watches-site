@@ -2120,4 +2120,3 @@ select[name="pays"][hidden] { display: none; }
 .video-fiche h2 { margin-bottom: 16px; font-size: clamp(1.4rem, 2.6vw, 1.9rem); }
 .video-fiche video { display: block; width: 100%; max-width: 760px; max-height: 80vh; background: var(--case); }
 .field-help .tel-ok { color: var(--gold-ink); font-weight: 600; }
-.order-double { background: var(--card); border-left: 3px solid var(--gold-ink); padding: 9px 12px; font-size: 0.92rem; }

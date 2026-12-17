@@ -274,7 +274,6 @@
 
     /* --- commande plus claire (déc. 2026) --- */
     "Nous vous écrirons sur WhatsApp au {tel}": "سنراسلك على واتساب على الرقم {tel}",
-    "Cette commande nous est déjà parvenue il y a quelques minutes : inutile de la renvoyer.": "وصلنا هذا الطلب قبل دقائق: لا داعي لإرساله مرة أخرى.",
     "Montre MC-08 à bracelet marron, notre meilleure vente": "ساعة MC-08 بسوار بني، الأكثر مبيعاً",
     "Meilleure vente": "الأكثر مبيعاً",
     "Rien à payer en ligne": "لا دفع عبر الإنترنت",

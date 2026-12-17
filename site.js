@@ -83,30 +83,6 @@
     if (typeof window.fbq === "function") window.fbq("trackCustom", evenement, donnees || {});
   };
 
-  /* ---------- Commandes en double ----------
-     Un client qui renvoie la même commande (même téléphone, même
-     contenu) dans les 10 minutes : on ne l'envoie pas une deuxième
-     fois. Évite les lignes en double dans la feuille et les achats
-     comptés deux fois chez Meta.                                    */
-  const CLE_ENVOIS = "mc-envois-v1";
-  const DELAI_DOUBLE = 10 * 60 * 1000;
-  const lireEnvois = () => {
-    try { return JSON.parse(localStorage.getItem(CLE_ENVOIS) || "{}") || {}; } catch (e) { return {}; }
-  };
-  const dejaEnvoyee = (cle) => {
-    const t = lireEnvois()[cle];
-    return !!t && Date.now() - t < DELAI_DOUBLE;
-  };
-  const noterEnvoi = (cle) => {
-    try {
-      const m = lireEnvois(), maintenant = Date.now();
-      Object.keys(m).forEach((k) => { if (maintenant - m[k] > DELAI_DOUBLE) delete m[k]; });
-      m[cle] = maintenant;
-      localStorage.setItem(CLE_ENVOIS, JSON.stringify(m));
-    } catch (e) {}
-  };
-  const NOTE_DOUBLE = "Cette commande nous est déjà parvenue il y a quelques minutes : inutile de la renvoyer.";
-
   const refProduit = (p) => p.reference || p.nom || "";
 
   /* ---------- Prix d'une commande ----------
@@ -596,17 +572,9 @@
       boutonEnvoi.disabled = true;
       boutonEnvoi.textContent = "Envoi en cours…";
 
-      const cleEnvoi = c.tel + "|" + (etat.panier
-        ? Panier.resume()
-        : refProduit(etat.p) + "|" + etat.couleur + "|" + c.qte);
-      const double = dejaEnvoyee(cleEnvoi);
-
-      (double ? Promise.resolve() : envoyerCommande(c))
+      envoyerCommande(c)
         .then(() => {
-          if (double) {
-            /* déjà reçue : ni nouvel envoi, ni nouvel achat chez Meta */
-            if (etat.panier) Panier.vider();
-          } else if (etat.panier) {
+          if (etat.panier) {
             const k = Panier.calcul();
             pixel("Purchase", {
               value: k.total,
@@ -625,16 +593,6 @@
               content_ids: [refProduit(etat.p)],
               contents: [{ id: refProduit(etat.p), quantity: c.qte }]
             });
-          }
-          if (!double) noterEnvoi(cleEnvoi);
-          const noteD = done.querySelector("[data-double]");
-          if (noteD) noteD.remove();
-          if (double) {
-            const nd = document.createElement("p");
-            nd.setAttribute("data-double", "");
-            nd.className = "order-double";
-            nd.textContent = NOTE_DOUBLE;
-            done.insertBefore(nd, done.children[1] || null);
           }
           form.hidden = true;
           done.hidden = false;
@@ -1734,22 +1692,11 @@
       bouton.disabled = true;
       bouton.textContent = "Envoi en cours…";
 
-      var cleP = c.tel + "|" + Panier.resume();
-      var doubleP = dejaEnvoyee(cleP);
-      (doubleP ? Promise.resolve() : envoiPanier(c)).then(function () {
-        if (!doubleP) {
-          pixel("Purchase", {
-            value: k.total, currency: "MAD", content_type: "product",
-            content_ids: refs, contents: contenus, num_items: nb
-          });
-          noterEnvoi(cleP);
-        } else if (!merci.querySelector("[data-double]")) {
-          var nd = document.createElement("p");
-          nd.setAttribute("data-double", "");
-          nd.className = "order-double";
-          nd.textContent = NOTE_DOUBLE;
-          merci.insertBefore(nd, merci.children[1] || null);
-        }
+      envoiPanier(c).then(function () {
+        pixel("Purchase", {
+          value: k.total, currency: "MAD", content_type: "product",
+          content_ids: refs, contents: contenus, num_items: nb
+        });
         var wa = merci.querySelector("[data-merci-wa]");
         if (wa) wa.href = lienMerci;
         if (modeTest && !merci.querySelector("[data-test-note]")) {
