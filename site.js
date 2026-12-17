@@ -1523,33 +1523,8 @@
 
     lire();
     setInterval(lire, 250);
-    aiguilles();
   }
 
-  /* ---------- Le cadran animé de l'accueil ----------
-     Trois aiguilles qui donnent l'heure du visiteur. La trotteuse
-     glisse en continu (comme une automatique) ; si le visiteur a
-     demandé moins d'animations, elle avance d'un cran par seconde. */
-  function aiguilles() {
-    var h = document.querySelector('[data-aiguille="h"]');
-    var m = document.querySelector('[data-aiguille="m"]');
-    var s = document.querySelector('[data-aiguille="s"]');
-    if (!h || !m || !s) return;
-    var calme = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var tourner = function (el, deg) { el.setAttribute("transform", "rotate(" + deg.toFixed(2) + " 100 100)"); };
-    function dessiner() {
-      var d = new Date();
-      var sec = d.getSeconds() + (calme ? 0 : d.getMilliseconds() / 1000);
-      var min = d.getMinutes() + sec / 60;
-      var hr = (d.getHours() % 12) + min / 60;
-      tourner(s, sec * 6);
-      tourner(m, min * 6);
-      tourner(h, hr * 30);
-    }
-    dessiner();
-    if (calme) { setInterval(dessiner, 1000); return; }
-    (function boucle() { dessiner(); requestAnimationFrame(boucle); })();
-  }
 
   /* ---------- Page panier ----------
      Le parcours complet sur une vraie page : les articles, le
