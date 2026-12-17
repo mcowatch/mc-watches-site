@@ -1589,12 +1589,12 @@
         COULEURS.forEach(function (c) {
           var im = document.createElement("img");
           im.className = "dial-photo dial-photo-suite";
-          im.src = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=2";
-          im.srcset = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=2 800w, images/mc08/ACCUEIL-" + c[0] + "-1200.webp?v=2 1200w";
+          im.src = "images/mc08/HERO-" + c[0] + "-800.webp";
+          im.srcset = "images/mc08/HERO-" + c[0] + "-800.webp 800w, images/mc08/HERO-" + c[0] + "-1024.webp 1024w";
           im.sizes = premiere.sizes;
           im.alt = "";
           im.setAttribute("aria-hidden", "true");
-          im.width = 1200; im.height = 1200;
+          im.width = 1024; im.height = 1024;
           premiere.parentNode.insertBefore(im, premiere.nextSibling);
           photos.push(im);
         });
@@ -1606,6 +1606,8 @@
           ordre[n].classList.remove("visible");
           n = (n + 1) % ordre.length;
           suivant.classList.add("visible");
+          /* photos détourées : la première doit aussi s'effacer */
+          premiere.classList.toggle("estompe", n !== 0);
         }, 7000);
       });
     }
