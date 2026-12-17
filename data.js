@@ -182,22 +182,6 @@ window.MC = {
       prix: 249,
       couleurs: [
         {
-          nom: "Gris",
-          code: "#6E7276",
-          photos: [
-            "images/mc08/gris1.jpg",
-            "images/mc08/gris2.jpg",
-            "images/mc08/gris3.jpg",
-            "images/mc08/gris4.jpg",
-            "images/mc08/gris5.jpg",
-            "images/mc08/gris6.jpg",
-            "images/mc08/gris7.jpg",
-            "images/mc08/gris8.jpg",
-            "images/mc08/gris9.jpg",
-            "images/mc08/gris10.jpg"
-          ]
-        },
-        {
           nom: "Marron",
           code: "#7A4B2B",
           photos: [
@@ -222,13 +206,18 @@ window.MC = {
             "images/mc08/NOIR5.jpg",
             "images/mc08/NOIR6.jpg",
             "images/mc08/NOIR7.jpg",
-            "images/mc08/NOIR8.jpg",
-            "images/mc08/NOIR9.jpg",
-            "images/mc08/NOIR10.jpg",
-            "images/mc08/NOIR11.jpg",
-            "images/mc08/NOIR12.jpg",
-            "images/mc08/NOIR13.jpg",
-            "images/mc08/NOIR14.jpg"
+            "images/mc08/NOIR8.jpg"
+          ]
+        },
+        {
+          nom: "Gris",
+          code: "#6E7276",
+          photos: [
+            "images/mc08/gris1.jpg",
+            "images/mc08/gris2.jpg",
+            "images/mc08/gris3.jpg",
+            "images/mc08/gris4.jpg",
+            "images/mc08/gris5.jpg"
           ]
         },
         {
@@ -237,13 +226,7 @@ window.MC = {
           photos: [
             "images/mc08/BLEU1.jpg",
             "images/mc08/BLEU2.jpg",
-            "images/mc08/BLEU3.jpg",
-            "images/mc08/BLEU4.jpg",
-            "images/mc08/BLEU5.jpg",
-            "images/mc08/BLEU6.jpg",
-            "images/mc08/BLEU7.jpg",
-            "images/mc08/BLEU8.jpg",
-            "images/mc08/BLEU9.jpg"
+            "images/mc08/BLEU3.jpg"
           ]
         },
         {
@@ -254,14 +237,7 @@ window.MC = {
             "images/mc08/VERT2.jpg",
             "images/mc08/VERT3.jpg",
             "images/mc08/VERT4.jpg",
-            "images/mc08/VERT5.jpg",
-            "images/mc08/VERT6.jpg",
-            "images/mc08/VERT7.jpg",
-            "images/mc08/VERT8.jpg",
-            "images/mc08/VERT9.jpg",
-            "images/mc08/VERT10.jpg",
-            "images/mc08/VERT11.jpg",
-            "images/mc08/VERT12.jpg"
+            "images/mc08/VERT5.jpg"
           ]
         },
         {
@@ -273,11 +249,7 @@ window.MC = {
             "images/mc08/NOIRNOIR2.jpg",
             "images/mc08/NOIRNOIR3.jpg",
             "images/mc08/NOIRNOIR4.jpg",
-            "images/mc08/NOIRNOIR5.jpg",
-            "images/mc08/NOIRNOIR6.jpg",
-            "images/mc08/NOIRNOIR7.jpg",
-            "images/mc08/NOIRNOIR8.jpg",
-            "images/mc08/NOIRNOIR9.jpg"
+            "images/mc08/NOIRNOIR5.jpg"
           ]
         }
       ],
