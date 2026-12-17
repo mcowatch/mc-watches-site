@@ -1538,7 +1538,8 @@
       g.appendChild(t);
       return t;
     }
-    for (var hN = 1; hN <= 12; hN++) chiffres[(hN * 5) % 60] = texte("num", (hN * 5) % 60, String(hN));
+    var ROMAINS = ["I","II","III","IIII","V","VI","VII","VIII","IX","X","XI","XII"];
+    for (var hN = 1; hN <= 12; hN++) chiffres[(hN * 5) % 60] = texte("num", (hN * 5) % 60, ROMAINS[hN - 1]);
     var numMin = texte("num num-min", 0, "");
     var majChiffres = function () {
       var d = new Date(), m = d.getMinutes(), hh = d.getHours() % 12 || 12;
@@ -1573,14 +1574,49 @@
     trotteuse.setAttribute("class", "tk tk-sec trotteuse");
     g.appendChild(trotteuse);
 
-    var photo = document.querySelector(".dial-photo");
+    /* Les photos de toutes les couleurs MC-08 défilent dans le cadran
+       (fondu toutes les 7 s). Même recadrage pour toutes : montre au
+       centre, bracelet horizontal, donc toutes suivent la trotteuse. */
+    var premiere = document.querySelector(".dial-photo");
+    var photos = premiere ? [premiere] : [];
+    var COULEURS = [
+      ["MARRON", "marron"], ["BLEU", "bleu"], ["VERT", "verte"],
+      ["GRIS", "grise"], ["NOIRNOIR", "noir, cadran noir"]
+    ];
+    var calmeDefile = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (premiere && !calmeDefile) {
+      window.addEventListener("load", function () {
+        COULEURS.forEach(function (c) {
+          var im = document.createElement("img");
+          im.className = "dial-photo dial-photo-suite";
+          im.src = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=1";
+          im.srcset = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=1 800w, images/mc08/ACCUEIL-" + c[0] + "-1200.webp?v=1 1200w";
+          im.sizes = premiere.sizes;
+          im.alt = "";
+          im.setAttribute("aria-hidden", "true");
+          im.width = 1200; im.height = 1200;
+          premiere.parentNode.insertBefore(im, premiere.nextSibling);
+          photos.push(im);
+        });
+        var ordre = [premiere].concat(photos.slice(1));
+        var n = 0;
+        setInterval(function () {
+          var suivant = ordre[(n + 1) % ordre.length];
+          if (!suivant.complete || !suivant.naturalWidth) return;
+          ordre[n].classList.remove("visible");
+          n = (n + 1) % ordre.length;
+          suivant.classList.add("visible");
+        }, 7000);
+      });
+    }
     var AXE = 90;
     var calme = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var balayer = function () {
       var d = new Date();
       var deg = (d.getSeconds() + (calme ? 0 : d.getMilliseconds() / 1000)) * 6;
       trotteuse.setAttribute("transform", "rotate(" + deg.toFixed(2) + " 100 100)");
-      if (photo) photo.style.transform = "rotate(" + (deg - AXE).toFixed(2) + "deg)";
+      var rot = "rotate(" + (deg - AXE).toFixed(2) + "deg)";
+      for (var k = 0; k < photos.length; k++) photos[k].style.transform = rot;
     };
     balayer();
     if (calme) setInterval(balayer, 250);

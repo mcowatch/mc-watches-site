@@ -374,13 +374,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .tk-hr { stroke-opacity: 1; stroke-width: 7; }
 .tk-sec { stroke: var(--gold); stroke-opacity: 1; stroke-width: 5; }
 .dial-ring { overflow: visible; }
+.dial-photo-suite { opacity: 0; transition: opacity 1.2s ease; }
+.dial-photo-suite.visible { opacity: 1; }
 .dial-ring .num {
   fill: var(--bone); fill-opacity: 0.5;
   font-family: var(--f-text); font-size: 9px; font-weight: 500;
   text-anchor: middle; dominant-baseline: central;
   font-variant-numeric: tabular-nums;
 }
-.dial-ring .num-hr { fill-opacity: 1; font-weight: 700; font-size: 11px; }
+.dial-ring .num-hr { fill-opacity: 1; font-weight: 700; font-size: 10.5px; }
+.dial-ring .num:not(.num-min) { letter-spacing: -0.3px; }
 .dial-ring .num-min { fill: var(--bone); fill-opacity: 1; font-weight: 700; font-size: 9px; }
 [dir="rtl"] .dial-ring .num { direction: ltr; }
 @media (max-width: 480px) { .dial-crown { display: none; } }
