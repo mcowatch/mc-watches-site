@@ -76,6 +76,37 @@
     if (typeof window.fbq === "function") window.fbq("track", evenement, donnees || {});
   };
 
+  /* Évènements à nous (pas des évènements standard Meta) : ils servent
+     seulement à voir où les clients abandonnent le formulaire, dans
+     Gestionnaire d'évènements > Évènements personnalisés.            */
+  const pixelPerso = (evenement, donnees) => {
+    if (typeof window.fbq === "function") window.fbq("trackCustom", evenement, donnees || {});
+  };
+
+  /* ---------- Commandes en double ----------
+     Un client qui renvoie la même commande (même téléphone, même
+     contenu) dans les 10 minutes : on ne l'envoie pas une deuxième
+     fois. Évite les lignes en double dans la feuille et les achats
+     comptés deux fois chez Meta.                                    */
+  const CLE_ENVOIS = "mc-envois-v1";
+  const DELAI_DOUBLE = 10 * 60 * 1000;
+  const lireEnvois = () => {
+    try { return JSON.parse(localStorage.getItem(CLE_ENVOIS) || "{}") || {}; } catch (e) { return {}; }
+  };
+  const dejaEnvoyee = (cle) => {
+    const t = lireEnvois()[cle];
+    return !!t && Date.now() - t < DELAI_DOUBLE;
+  };
+  const noterEnvoi = (cle) => {
+    try {
+      const m = lireEnvois(), maintenant = Date.now();
+      Object.keys(m).forEach((k) => { if (maintenant - m[k] > DELAI_DOUBLE) delete m[k]; });
+      m[cle] = maintenant;
+      localStorage.setItem(CLE_ENVOIS, JSON.stringify(m));
+    } catch (e) {}
+  };
+  const NOTE_DOUBLE = "Cette commande nous est déjà parvenue il y a quelques minutes : inutile de la renvoyer.";
+
   const refProduit = (p) => p.reference || p.nom || "";
 
   /* ---------- Prix d'une commande ----------
@@ -303,7 +334,7 @@
           : c.zone
           ? `<textarea id="${pfx}-${c.id}" name="${c.id}" rows="2" autocomplete="${c.auto}" required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err"></textarea>`
           : `<input id="${pfx}-${c.id}" name="${c.id}" type="${c.type || "text"}" autocomplete="${c.auto}" ${c.type === "tel" ? 'inputmode="tel"' : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">`}
-        <p class="field-help" id="${pfx}-${c.id}-aide">${c.aide || ""}${c.pays ? ` <button type="button" class="lien-pays" data-autre-pays>Numéro étranger ?</button>` : ""}</p>
+        <p class="field-help" id="${pfx}-${c.id}-aide"><span data-aide-txt>${c.aide || ""}</span>${c.pays ? ` <button type="button" class="lien-pays" data-autre-pays>Numéro étranger ?</button>` : ""}</p>
         <p class="field-error" id="${pfx}-${c.id}-err" role="alert"></p>
       </div>`).join("");
   }
@@ -538,7 +569,13 @@
         form.querySelector("#of-coul-err").textContent = "Choisissez une couleur.";
         premier = selC;
       }
-      if (premier) { premier.focus(); return; }
+      if (premier) {
+        pixelPerso("FormulaireErreur", {
+          champs: [...form.querySelectorAll('[aria-invalid="true"]')].map((x) => x.name).join(",")
+        });
+        premier.focus();
+        return;
+      }
 
       const c = saisie();
       valeurs.client = c.client;
@@ -559,9 +596,17 @@
       boutonEnvoi.disabled = true;
       boutonEnvoi.textContent = "Envoi en cours…";
 
-      envoyerCommande(c)
+      const cleEnvoi = c.tel + "|" + (etat.panier
+        ? Panier.resume()
+        : refProduit(etat.p) + "|" + etat.couleur + "|" + c.qte);
+      const double = dejaEnvoyee(cleEnvoi);
+
+      (double ? Promise.resolve() : envoyerCommande(c))
         .then(() => {
-          if (etat.panier) {
+          if (double) {
+            /* déjà reçue : ni nouvel envoi, ni nouvel achat chez Meta */
+            if (etat.panier) Panier.vider();
+          } else if (etat.panier) {
             const k = Panier.calcul();
             pixel("Purchase", {
               value: k.total,
@@ -580,6 +625,16 @@
               content_ids: [refProduit(etat.p)],
               contents: [{ id: refProduit(etat.p), quantity: c.qte }]
             });
+          }
+          if (!double) noterEnvoi(cleEnvoi);
+          const noteD = done.querySelector("[data-double]");
+          if (noteD) noteD.remove();
+          if (double) {
+            const nd = document.createElement("p");
+            nd.setAttribute("data-double", "");
+            nd.className = "order-double";
+            nd.textContent = NOTE_DOUBLE;
+            done.insertBefore(nd, done.children[1] || null);
           }
           form.hidden = true;
           done.hidden = false;
@@ -620,6 +675,7 @@
       lienAlt.href = lienWa();
       const altReset = lienAlt.closest(".order-alt");
       if (altReset) altReset.hidden = true;
+      form.dataset.commence = "";
       el.showModal();
       /* Pas de curseur dans un champ à l'ouverture : sur téléphone le
          clavier cacherait le prix et la couleur. */
@@ -672,6 +728,38 @@
     }
     dlg.ouvrir(p, couleur, surCouleur);
   }
+
+  /* Pendant la saisie du téléphone : dès que le numéro est bon, on
+     l'affiche tel que nous l'utiliserons. Le client voit une faute de
+     frappe avant d'envoyer (sinon : injoignable, commande annulée). */
+  const numeroLisible = (pays, saisi) => {
+    const n = numeroInternational(pays, saisi);
+    if (!n) return "";
+    if (pays === "MA") return ("0" + n.slice(4)).replace(/(\d{2})(?=\d)/g, "$1 ").trim();
+    return n;
+  };
+  document.addEventListener("input", (e) => {
+    const champ = e.target;
+    if (!champ || champ.name !== "tel") return;
+    const form = champ.form;
+    const aide = champ.closest(".field") && champ.closest(".field").querySelector("[data-aide-txt]");
+    if (!form || !aide) return;
+    const pays = form.elements.pays ? form.elements.pays.value : "MA";
+    const lisible = numeroLisible(pays, champ.value);
+    aide.textContent = lisible
+      ? TPL("Nous vous écrirons sur WhatsApp au {tel}", { tel: lisible })
+      : "Exemple : 06 12 34 56 78";
+    aide.classList.toggle("tel-ok", !!lisible);
+  });
+
+  /* Premier caractère tapé dans un formulaire de commande : une fois
+     par ouverture, pour mesurer combien commencent à remplir.       */
+  document.addEventListener("input", (e) => {
+    const form = e.target && e.target.closest && e.target.closest(".order-form");
+    if (!form || form.dataset.commence === "1") return;
+    form.dataset.commence = "1";
+    pixelPerso("FormulaireCommence", { champ: e.target.name || "" });
+  });
 
   /* "Numéro étranger ?" : affiche la liste des pays (Maroc par défaut). */
   document.addEventListener("click", (e) => {
@@ -1613,7 +1701,13 @@
         formEl.querySelector("#pg-" + c.id + "-err").textContent = ok ? "" : (c.id === "tel" ? erreurTel(pays) : c.erreur);
         if (!ok && !premier) premier = champ;
       });
-      if (premier) { premier.focus(); return; }
+      if (premier) {
+        pixelPerso("FormulaireErreur", {
+          champs: [].slice.call(formEl.querySelectorAll('[aria-invalid="true"]')).map(function (x) { return x.name; }).join(",")
+        });
+        premier.focus();
+        return;
+      }
 
       var nomC = separerNom(vals.client);
       var c = {
@@ -1640,11 +1734,22 @@
       bouton.disabled = true;
       bouton.textContent = "Envoi en cours…";
 
-      envoiPanier(c).then(function () {
-        pixel("Purchase", {
-          value: k.total, currency: "MAD", content_type: "product",
-          content_ids: refs, contents: contenus, num_items: nb
-        });
+      var cleP = c.tel + "|" + Panier.resume();
+      var doubleP = dejaEnvoyee(cleP);
+      (doubleP ? Promise.resolve() : envoiPanier(c)).then(function () {
+        if (!doubleP) {
+          pixel("Purchase", {
+            value: k.total, currency: "MAD", content_type: "product",
+            content_ids: refs, contents: contenus, num_items: nb
+          });
+          noterEnvoi(cleP);
+        } else if (!merci.querySelector("[data-double]")) {
+          var nd = document.createElement("p");
+          nd.setAttribute("data-double", "");
+          nd.className = "order-double";
+          nd.textContent = NOTE_DOUBLE;
+          merci.insertBefore(nd, merci.children[1] || null);
+        }
         var wa = merci.querySelector("[data-merci-wa]");
         if (wa) wa.href = lienMerci;
         if (modeTest && !merci.querySelector("[data-test-note]")) {
