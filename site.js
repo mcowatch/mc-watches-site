@@ -1523,6 +1523,27 @@
 
     lire();
     setInterval(lire, 250);
+
+    /* La photo tourne avec la seconde : le bracelet pointe toujours
+       vers la graduation dorée. AXE = angle du bracelet sur la photo
+       (degrés depuis midi, sens des aiguilles). L'angle ne fait que
+       grandir, pour que la photo ne reparte jamais à l'envers à 60 s. */
+    var photo = document.querySelector(".dial-photo");
+    if (photo) {
+      var AXE = 92, total = null, precedente = -1;
+      var tournerPhoto = function () {
+        var sec = new Date().getSeconds();
+        if (sec === precedente) return;
+        var cible = sec * 6 - AXE;
+        if (total === null) total = cible;
+        else total += ((sec - precedente + 60) % 60) * 6;
+        precedente = sec;
+        photo.style.transform = "rotate(" + total + "deg)";
+      };
+      tournerPhoto();
+      requestAnimationFrame(function () { photo.classList.add("tourne"); });
+      setInterval(tournerPhoto, 250);
+    }
   }
 
 

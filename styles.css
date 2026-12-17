@@ -2121,3 +2121,6 @@ select[name="pays"][hidden] { display: none; }
 .video-fiche video { display: block; width: 100%; max-width: 760px; max-height: 80vh; background: var(--case); }
 .field-help .tel-ok { color: var(--gold-ink); font-weight: 600; }
 
+/* la photo de l'accueil suit la seconde (voir initCadran) */
+.dial-photo.tourne { transition: transform 0.35s cubic-bezier(0.3, 0.8, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) { .dial-photo.tourne { transition: none; } }
