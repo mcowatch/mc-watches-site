@@ -1589,8 +1589,8 @@
         COULEURS.forEach(function (c) {
           var im = document.createElement("img");
           im.className = "dial-photo dial-photo-suite";
-          im.src = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=1";
-          im.srcset = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=1 800w, images/mc08/ACCUEIL-" + c[0] + "-1200.webp?v=1 1200w";
+          im.src = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=2";
+          im.srcset = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=2 800w, images/mc08/ACCUEIL-" + c[0] + "-1200.webp?v=2 1200w";
           im.sizes = premiere.sizes;
           im.alt = "";
           im.setAttribute("aria-hidden", "true");
