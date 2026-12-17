@@ -373,6 +373,17 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .tk-min { stroke-opacity: 0.92; stroke-width: 5; }
 .tk-hr { stroke-opacity: 1; stroke-width: 7; }
 .tk-sec { stroke: var(--gold); stroke-opacity: 1; stroke-width: 5; }
+.dial-ring { overflow: visible; }
+.dial-ring .num {
+  fill: var(--bone); fill-opacity: 0.5;
+  font-family: var(--f-text); font-size: 9px; font-weight: 500;
+  text-anchor: middle; dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+.dial-ring .num-hr { fill-opacity: 1; font-weight: 700; font-size: 11px; }
+.dial-ring .num-min { fill: var(--bone); fill-opacity: 1; font-weight: 700; font-size: 9px; }
+[dir="rtl"] .dial-ring .num { direction: ltr; }
+@media (max-width: 480px) { .dial-crown { display: none; } }
 
 @keyframes dial-in {
   from { opacity: 0; transform: rotate(-30deg) scale(0.96); }
@@ -392,7 +403,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .dial-crown {
   position: absolute;
   top: 50%;
-  right: -5%;
+  right: -9.5%;
   width: 3.4%;
   height: 11%;
   background: var(--gold);

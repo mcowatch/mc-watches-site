@@ -1522,8 +1522,40 @@
       dernier.hr = h; dernier.min = m; dernier.sec = -1;
     }
 
+    /* Chiffres autour de la lunette : les heures 1 à 12 en clair,
+       l'heure en cours bien visible, et le chiffre de la minute en
+       cours à côté de sa graduation (il prend la place du chiffre
+       d'heure quand les deux tombent au même endroit).              */
+    var RN = 106;
+    var chiffres = [];
+    function texte(cls, i, contenu) {
+      var a = (i / N) * Math.PI * 2 - Math.PI / 2;
+      var t = document.createElementNS(NS, "text");
+      t.setAttribute("x", (100 + Math.cos(a) * RN).toFixed(2));
+      t.setAttribute("y", (100 + Math.sin(a) * RN).toFixed(2));
+      t.setAttribute("class", cls);
+      t.textContent = contenu;
+      g.appendChild(t);
+      return t;
+    }
+    for (var hN = 1; hN <= 12; hN++) chiffres[(hN * 5) % 60] = texte("num", (hN * 5) % 60, String(hN));
+    var numMin = texte("num num-min", 0, "");
+    var majChiffres = function () {
+      var d = new Date(), m = d.getMinutes(), hh = d.getHours() % 12 || 12;
+      var a = (m / N) * Math.PI * 2 - Math.PI / 2;
+      numMin.setAttribute("x", (100 + Math.cos(a) * RN).toFixed(2));
+      numMin.setAttribute("y", (100 + Math.sin(a) * RN).toFixed(2));
+      numMin.textContent = (m < 10 ? "0" : "") + m;
+      chiffres.forEach(function (c, i) {
+        if (!c) return;
+        c.setAttribute("class", "num" + ((i / 5 || 12) === hh ? " num-hr" : ""));
+        c.style.visibility = i === m ? "hidden" : "";
+      });
+    };
+
     lire();
-    setInterval(lire, 250);
+    majChiffres();
+    setInterval(function () { lire(); majChiffres(); }, 250);
 
     /* Trotteuse dorée sur la lunette, et photo qui tourne avec elle,
        en balayage continu comme une montre automatique. Les deux
