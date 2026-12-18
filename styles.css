@@ -375,8 +375,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .tk-sec { stroke: var(--gold); stroke-opacity: 1; stroke-width: 5; }
 .dial-ring { overflow: visible; }
 .dial-photo-suite { opacity: 0; transition: opacity 1.2s ease; }
-.dial-photo.estompe { opacity: 0; transition: opacity 1.2s ease; }
-.dial-photo:not(.dial-photo-suite) { transition: opacity 1.2s ease; }
 .dial-photo-suite.visible { opacity: 1; }
 .dial-ring .num {
   fill: var(--bone); fill-opacity: 0.5;
@@ -402,8 +400,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   height: 78%;
   border-radius: 50%;
   object-fit: cover;
-  /* photos detourees : seule la montre tourne, sur un fond uni */
-  background: radial-gradient(circle at 50% 45%, #2b2926 0%, #1a1917 70%);
   box-shadow: 0 0 0 1px rgba(234, 228, 214, 0.18);
 }
 
