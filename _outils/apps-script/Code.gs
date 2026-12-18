@@ -1043,7 +1043,7 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
   var head = ['Période', 'Pub ($)', 'Achats Meta', 'Commandes site', '$ pub / commande', 'Colis créés',
     'Livrés', 'Refusés', 'Annulés', 'En cours', 'Taux livraison', 'CA livré (DH)',
     '− Coût des montres (Coûts col. C)', '− Livraison Sendit (frais réels)', '− Emballage (Coûts G2:G5)', '− Frais virement Sendit (Coûts G6)', '− Pub (DH, Pub × Coûts G7)',
-    '= PROFIT (DH)', 'Profit / livré (DH)', 'Argent en route (DH)', 'Pièces sans coût', 'Voyant'];
+    'PROFIT (DH) = CA − coûts', 'Profit / livré (DH)', 'Argent en route (DH)', 'Pièces sans coût', 'Voyant'];
   var W = head.length, out = [], fmt = [];
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var JOURS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
@@ -1083,7 +1083,7 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
   sh.getRange(1, 1, out.length, W).setValues(out);
   sh.getRange(1, 1).setFontSize(14).setFontWeight('bold');
   sh.getRange(2, 1, 2, 1).setFontColor('#666666');
-  var num = [[2, '#,##0.00'], [5, '0.00'], [11, '0%'], [12, '#,##0'], [13, '#,##0'], [14, '#,##0'], [15, '#,##0'], [16, '#,##0'], [17, '#,##0'], [18, '#,##0'], [19, '#,##0'], [20, '#,##0']];
+  var num = [[2, '#,##0.00'], [3, '0'], [4, '0'], [5, '0.00'], [6, '0'], [7, '0'], [8, '0'], [9, '0'], [10, '0'], [11, '0%'], [12, '#,##0'], [13, '#,##0'], [14, '#,##0'], [15, '#,##0'], [16, '#,##0'], [17, '#,##0'], [18, '#,##0'], [19, '#,##0'], [20, '#,##0']];
   fmt.forEach(function (f, i) {
     var r = i + 1;
     if (f === 'titre') sh.getRange(r, 1, 1, W).setFontWeight('bold').setBackground('#1f3864').setFontColor('#ffffff');
