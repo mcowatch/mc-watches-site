@@ -829,6 +829,17 @@ function majStock_(cmds, colis) {
     return [dc ? partis : '', dc ? revenus : '', dc ? reserves : '', actuel, dispo, d[0], d[1], d[2], sig];
   });
   sh.getRange(2, 6, nCat, 9).setValues(out);
+  // Stock actuel, Disponible et Signal en formules : ils changent dès que vous tapez Compté / Arrivées
+  var fI = [], fJ = [], fN = [];
+  for (var i = 0; i < nCat; i++) {
+    fI.push(['=IF(RC3="","",RC3+N(RC5)-N(RC6)+N(RC7))']);
+    fJ.push(['=IF(RC9="","",RC9-N(RC8))']);
+    fN.push(['=IF(RC9="",IF(RC13>0,"À COMPTER (se vend)","À COMPTER"),IF(RC10<=0,IF(RC12>0,"ÉPUISÉ – commandes en cours","ÉPUISÉ"),' +
+      'IF(AND(RC10<' + seuil + ',RC11>=' + minCmd + '),"RESTOCK",IF(AND(RC10=1,RC13=0),"TEST",IF(RC13=0,"DORMANT (0 commande 30 j)","OK")))))']);
+  }
+  sh.getRange(2, 9, nCat, 1).setFormulasR1C1(fI);
+  sh.getRange(2, 10, nCat, 1).setFormulasR1C1(fJ);
+  sh.getRange(2, 14, nCat, 1).setFormulasR1C1(fN);
   // couleur inconnue : à part, pour le comptage du mois
   var r0 = nCat + 4;
   var emb = sh.getRange(r0 + 1, 1, 3, 4).getValues(), k = lireCouts_();
@@ -840,9 +851,8 @@ function majStock_(cmds, colis) {
       var x = emballage_(p.articles, k); used[i] += [x.c1, x.c2, x.b][i];
     });
   });
-  sh.getRange(r0 + 1, 5, 3, 2).setValues(emb.map(function (e, i) {
-    return e[1] === '' ? ['', ''] : [used[i], Number(e[1]) + (Number(e[3]) || 0) - used[i]];
-  }));
+  sh.getRange(r0 + 1, 5, 3, 1).setValues(emb.map(function (e, i) { return [e[1] === '' ? '' : used[i]]; }));
+  sh.getRange(r0 + 1, 6, 3, 1).setFormulasR1C1([0, 1, 2].map(function () { return ['=IF(RC2="","",RC2+N(RC4)-N(RC5))']; }));
 }
 
 function majTableau_(cmds, colis, k, factures, raisons) {
