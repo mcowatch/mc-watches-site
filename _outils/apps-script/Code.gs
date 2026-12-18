@@ -165,7 +165,7 @@ function lireCommandes_(nom, dist) {
   } else {
     var w = sh.getRange(2, 1, n, CC_CODE + NOUV_C.length - 1).getValues();
     w.forEach(function (r, i) {
-      if (!r[0]) return;
+      if (!r[0] && !String(r[4]).trim()) return; // ligne collée (A) ou tapée à la main (E…)
       var cmd = {
         feuille: COLLER, row: i + 2, ts: null, prix: r[1], statut: String(r[2]).trim(), nom: String(r[4]).trim(),
         villeTapee: String(r[5]).trim(), adresse: String(r[6]).trim(), telTape: String(r[7]),
@@ -772,6 +772,7 @@ function majPhase2_(colis) {
   try { factures = lignes_(get_('/invoices?page=1')); } catch (e) { factures = []; }
   majStock_(cmds, colis);
   majTableau_(cmds, colis, couts, factures, raisons);
+  try { installerLectureVrac_(); lireCollerVrac_(); } catch (e) { journal_('Lecture WA', '', '', 'ERREUR', String(e).slice(0, 300)); }
   var autres = lireColler_(colis);
   try { majToutes_(cmds, autres, colis); } catch (e) { journal_('Toutes', '', '', 'ERREUR', String(e).slice(0, 300)); }
   majSante_(cmds, colis, couts, factures, autres);
@@ -1129,13 +1130,13 @@ function lireColler_(colis) {
   var v = sh.getRange(2, 1, n, CC_RECU).getValues(), now = new Date(), stamp = false;
   var out = [];
   v.forEach(function (r, i) {
-    if (!r[0]) return;
+    if (!r[0] && !String(r[4]).trim()) return;
     if (!(r[CC_RECU - 1] instanceof Date)) {
       var pc = colis && colis.byCode[String(r[CC_CODE - 1]).trim()];
       r[CC_RECU - 1] = (pc && pc.created) || now; stamp = true; // ancienne ligne : date du colis Sendit
     }
     var a = String(r[0]);
-    out.push({ row: i + 2, ts: r[CC_RECU - 1], source: /\bIG @|instagram/i.test(a) ? 'Instagram' : 'WhatsApp / autre',
+    out.push({ row: i + 2, ts: r[CC_RECU - 1], source: /\bIG @|instagram/i.test(a) ? 'Instagram' : 'WhatsApp',
       prix: r[1], statut: String(r[2]).trim(), nom: String(r[4]).trim(), ville: String(r[5]).trim(), tel: String(r[7]).trim(),
       produits: String(r[8]).trim(), reference: String(r[9]).trim() || ('WA-' + (i + 2)), code: String(r[CC_CODE - 1]).trim() });
   });
@@ -1179,3 +1180,212 @@ function majToutes_(cmds, autres, colis) {
   var k = Object.keys(src);
   if (k.length) sh.getRange(2, head.length + 2, k.length, 2).setValues(k.map(function (s) { return [s, src[s]]; }));
 }
+
+/* =====================================================================
+ * LECTURE DES MESSAGES WHATSAPP EN VRAC (« Coller ici », colonne A)
+ * Le client écrit dans le désordre, sur plusieurs messages ou une seule ligne,
+ * en français, darija ou arabe. On cherche chaque info n'importe où.
+ * Ce qui n'est pas trouvé avec certitude reste VIDE (le contrôle col. D le signale).
+ * ===================================================================== */
+var CC_HASH = CC_RECU + 1; // R : empreinte du texte déjà lu (technique)
+
+var MOTS_VIDES = ('salam slm salut bonjour bonsoir merci mrc chokran choukran chkran shukran oui ok okay wakha wkha wa5a safi ' +
+  'bghit bghite nbghi bgha bghina abghit commande commander je veux veux stp svp afak 3afak lah ykhlik inchallah nchallah ' +
+  'montre montres la le les de du des mon ma prix combien bch7al bchhal livraison bien recu hello hi cv labas ' +
+  'السلام عليكم سلام مرحبا شكرا بغيت نبغي واخا الساعة الثمن').split(' ');
+var MOTS_ADRESSE = /\b(rue|hay|hy|7ay|quartier|qrt|derb|drb|lot|lotissement|r[ée]sidence|res|imm|immeuble|appt?|app|bloc|n°|no|num|rqm|ra9m|avenue|av|bd|boulevard|douar|zan9a|zanka|zenqa|znqa|cit[ée]|secteur|sect|al massira|massira|gh|groupe|etage|[ée]tage|villa|cartier)\b|حي|زنقة|شارع|رقم|درب|دوار|عمارة|اقامة|إقامة|تجزئة|الطابق/i;
+var COULEURS_WA = [
+  ['Noir', /\b(noir|noire|black|k7el|k7al|ka7la|k7la|kahla|kahl|ka7l|khal)\b|اسود|أسود|كحلة|كحل/i],
+  ['Marron', /\b(marron|maron|marone|brun|brown|chocolat|9ahwi|qahwi|kahwi|9ahoui|kahoui)\b|بني|قهوي|قهوية|ماروني/i],
+  ['Gris', /\b(gris|grise|grey|gray|rmadi|rmadia|rmadiya)\b|رمادي|رمادية/i],
+  ['Bleu', /\b(bleu|bleue|blue|zr9|zre9|zer9a|zr9a|zerqa|zar9a|azra9)\b|ازرق|أزرق|زرقة|زرقاء/i],
+  ['Vert', /\b(vert|verte|green|khder|5dar|khdar|5der|khadra|5adra)\b|اخضر|أخضر|خضرا|خضراء/i],
+  ['Blanc', /\b(blanc|blanche|white|byed|bid|bida|bayda|byda)\b|ابيض|أبيض|بيضا|بيضاء/i],
+  ['or', /\b(dor[ée]|gold|dhbi|dahabi)\b|ذهبي|دهبي/i]
+];
+var VILLES_DARIJA = { 'casa': 'Casablanca', 'kaza': 'Casablanca', 'dar lbida': 'Casablanca', 'tanja': 'Tanger', 'tanjah': 'Tanger',
+  'fes': 'Fes', 'fass': 'Fes', 'fas': 'Fes', 'mrakch': 'Marrakech', 'marakech': 'Marrakech', 'merrakech': 'Marrakech', '9nitra': 'Kenitra',
+  'qnitra': 'Kenitra', 'knitra': 'Kenitra', 'tetwan': 'Tetouan', 'titwan': 'Tetouan', 'mknas': 'Meknes', 'meknas': 'Meknes', 'wjda': 'Oujda',
+  'ojda': 'Oujda', 'sla': 'Sale', 'rbat': 'Rabat', 'lâayoune': 'Laayoune', 'l3ayoun': 'Laayoune', 'laayoun': 'Laayoune', 'ljadida': 'El Jadida',
+  'jdida': 'El Jadida', 'mhamdia': 'Mohammedia', 'mohamadia': 'Mohammedia', 'bni mellal': 'Beni Mellal', 'khouribga': 'Khouribga', 'sefrou': 'Sefrou' };
+
+/** Texte collé → {nom, ville, adresse, tel, produit, notes[]} */
+function extraireWA_(texte, dist) {
+  var brut = String(texte || '').replace(/\r/g, '');
+  var lignes = [], expediteurs = [];
+  brut.split('\n').forEach(function (l) {
+    var s = l.trim(), exp = '';
+    // [18/12/2026, 14:03:22] Nom: msg   |  [14:03, 18/12/2026] Nom: msg  |  18/12/2026 14:03 - Nom: msg
+    var m = s.match(/^\[[^\]]{4,30}\]\s*([^:]{1,40}):\s*(.*)$/) || s.match(/^\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4},?\s+\d{1,2}:\d{2}(?:\s*[ap]m)?\s*[-–]\s*([^:]{1,40}):\s*(.*)$/i);
+    if (m) { exp = m[1].trim(); s = m[2].trim(); }
+    if (exp && /mc ?watch|men'?s corner|^vous$|^you$|^moi$|^me$|^مول/i.test(exp)) return; // nos propres messages
+    if (!s || /m[ée]dias? omis|media omitted|image absente|<attached|message supprimé|deleted/i.test(s)) return;
+    if (exp) expediteurs.push(exp);
+    lignes.push(s);
+  });
+  var tout = lignes.join('\n'), notes = [];
+  // morceaux : chaque ligne, puis coupée aux virgules, « / », « | », « - » entourés d'espaces
+  var morceaux = [];
+  lignes.forEach(function (l) { l.split(/\s*[,;|\/]\s*|\s+[-–]\s+|\s{3,}/).forEach(function (p) { if (p.trim()) morceaux.push(p.trim()); }); });
+
+  var lab = function (re) { var m = tout.match(re); return m ? m[1].trim() : ''; };
+  var r = {
+    nom: lab(/(?:^|\n)\s*(?:nom(?: complet)?|name|prenom|prénom|السمية|الاسم|اسم|إسم|smiya|smia)\s*[:=]\s*([^\n]+)/i),
+    ville: lab(/(?:^|\n)\s*(?:ville|city|المدينة|مدينة|mdina|lmdina)\s*[:=]\s*([^\n]+)/i),
+    adresse: lab(/(?:^|\n)\s*(?:adresse|adress|address|adr|العنوان|عنوان|3onwan|l3onwan)\s*[:=]\s*([^\n]+)/i),
+    tel: '', produit: lab(/(?:^|\n)\s*(?:mod[eè]le|model|produit|article|الموديل|المنتوج)\s*[:=]\s*([^\n]+)/i), notes: notes
+  };
+
+  // TÉLÉPHONE : n'importe où ; plusieurs numéros différents → le premier + note
+  var tels = [], reT = /(?:\+|00)?(?:212[\s.\-]*\(?0?\)?|0)[\s.\-]*[5-7](?:[\s.\-]*\d){8}/g, mt;
+  while ((mt = reT.exec(tout)) !== null) { var n = normTel(mt[0]); if (n && tels.indexOf(n) < 0) tels.push(n); }
+  r.tel = tels[0] || '';
+  if (tels.length > 1) notes.push('2 numéros : ' + tels.join(' / '));
+  var sansTel = function (s) { return String(s).replace(reT, ' ').replace(/\s+/g, ' ').trim(); };
+
+  // VILLE : on cherche les noms Sendit (français, arabe, darija) dans tout le texte
+  var cles = {};
+  dist.forEach(function (d) {
+    if (/^casablanca - /i.test(d.name)) return;
+    [d.name, d.arabic_name].forEach(function (x) { var k = norm(x); if (k.length >= 3) (cles[k] = cles[k] || []).push(d.name); });
+  });
+  MOTS_CASA.forEach(function (m) { cles[norm(m)] = ['Casablanca']; });
+  Object.keys(VILLES_DARIJA).forEach(function (k) { cles[norm(k)] = [VILLES_DARIJA[k]]; });
+  var trouverVillesDans = function (txt) {
+    var mots = norm(sansTel(txt)).split(' '), vus = [], i, l;
+    for (i = 0; i < mots.length; i++) for (l = 4; l >= 1; l--) {
+      if (i + l > mots.length) continue;
+      var k = mots.slice(i, i + l).join(' ');
+      if (l === 1 && (k.length < 4 || MOTS_VIDES.indexOf(k) >= 0)) continue;
+      if (cles[k]) { var v = cles[k][0]; if (vus.indexOf(v) < 0) vus.push(v); i += l - 1; break; }
+    }
+    return vus;
+  };
+  if (!r.ville) {
+    var villes = trouverVillesDans(tout);
+    if (villes.length === 0) {
+      // faute de frappe : un mot isolé proche d'un nom de ville (1 lettre d'écart, mot ≥ 5 lettres)
+      morceaux.forEach(function (p) {
+        var k = norm(sansTel(p));
+        if (r.ville || !k || k.split(' ').length > 2 || k.length < 5 || MOTS_ADRESSE.test(p)) return;
+        var res = trouverVille(k, '', dist);
+        if (res.id && /orthographe|exact|début/.test(res.methode)) r.ville = res.name;
+      });
+    } else if (villes.length === 1 || villes.every(function (v) { return v === villes[0]; })) r.ville = villes[0];
+    else {
+      // Casablanca + un quartier/ville voisine : on garde l'autre (plus précis) ; sinon on ne devine pas
+      var hors = villes.filter(function (v) { return v !== 'Casablanca'; });
+      if (hors.length === 1 && villes.indexOf('Casablanca') >= 0) r.ville = hors[0];
+      else notes.push('plusieurs villes : ' + villes.join(' / '));
+    }
+  }
+
+  // PRODUIT : MC-0x + couleur (darija/arabe/français) ; sans modèle → couleur seule + « ? »
+  if (!r.produit) {
+    var arts = [], reM = /mc\s*-?\s*0?(\d)\b/ig, mm, pos = [];
+    while ((mm = reM.exec(tout)) !== null) pos.push({ i: mm.index, mod: 'MC-0' + mm[1] });
+    var couleurDe = function (seg) { for (var c = 0; c < COULEURS_WA.length; c++) if (COULEURS_WA[c][1].test(seg)) return COULEURS_WA[c][0]; return ''; };
+    pos.forEach(function (p, j) {
+      var seg = tout.slice(p.i, j + 1 < pos.length ? pos[j + 1].i : Math.min(tout.length, p.i + 60));
+      var c = couleurDe(seg) || (pos.length === 1 ? couleurDe(tout) : '');
+      var q = (seg.match(/\bx\s*(\d)\b|\b(\d)\s*(?:pi[eè]ces?|montres?)\b/i) || []);
+      arts.push(p.mod + (c ? ' ' + c : '') + ((q[1] || q[2]) > 1 ? ' x' + (q[1] || q[2]) : ''));
+    });
+    if (arts.length) r.produit = arts.join(' + ');
+    else { var c0 = couleurDe(tout); if (c0) notes.push('modèle ? couleur « ' + c0 + ' »'); }
+  }
+
+  // ADRESSE : le morceau qui contient un mot d'adresse (rue, hay, حي, n°…), sinon la ligne de la ville avec autre chose
+  if (!r.adresse) {
+    var adr = lignes.filter(function (l) { return MOTS_ADRESSE.test(l); }).map(sansTel);
+    if (adr.length) {
+      // dans une ligne fourre-tout, ne garder que le morceau d'adresse
+      r.adresse = adr.map(function (l) {
+        var ps = l.split(/\s*[,;|]\s*/).filter(function (p) { return MOTS_ADRESSE.test(p) || trouverVillesDans(p).length; });
+        return ps.length && ps.length < l.split(/\s*[,;|]\s*/).length ? ps.join(', ') : l;
+      }).join(', ');
+    } else if (r.ville) {
+      var lv = lignes.filter(function (l) { return trouverVillesDans(l).length && norm(sansTel(l)).split(' ').length >= 3; })[0];
+      if (lv) r.adresse = sansTel(lv);
+    }
+  }
+
+  // NOM : morceau de 2 à 4 mots, lettres seulement, ni ville, ni produit, ni adresse, ni formule de politesse
+  if (!r.nom) {
+    var cand = morceaux.filter(function (p) {
+      var k = norm(p), ws = k.split(' ');
+      if (/\d/.test(p) || ws.length < 2 || ws.length > 4 || MOTS_ADRESSE.test(p)) return false;
+      if (trouverVillesDans(p).length || /mc\s*-?\s*0?\d/i.test(p)) return false;
+      if (COULEURS_WA.some(function (c) { return c[1].test(p); })) return false;
+      return ws.filter(function (w) { return MOTS_VIDES.indexOf(w) >= 0; }).length === 0;
+    });
+    var cand2 = cand.map(function (p) { return p.replace(/^(?:ana|smiti|smiyti|je suis|moi c'?est|mon nom est|اسمي|انا)\s+/i, ''); });
+    var pre = morceaux.map(function (p) { var m = p.match(/^(?:smiti|smiyti|je m'?appelle|mon nom est|moi c'?est|اسمي)\s+(.{3,40})$/i); return m ? m[1] : ''; }).filter(String)[0];
+    r.nom = pre || cand2[0] || '';
+    if (!r.nom && expediteurs.length && !/\d{6}/.test(expediteurs[0])) { r.nom = expediteurs[0]; notes.push('nom = contact WhatsApp'); }
+  }
+  // la ville écrite seule dans l'adresse ne suffit pas
+  if (r.adresse && norm(r.adresse) === norm(r.ville)) r.adresse = '';
+  return r;
+}
+
+/** Remplit E–I de « Coller ici » pour chaque texte nouveau ou modifié. Ne touche pas aux lignes déjà lues. */
+function lireCollerVrac_(lignesCibles) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(COLLER);
+  if (!sh || sh.getLastRow() < 2) return;
+  if (sh.getMaxColumns() < CC_HASH) sh.insertColumnsAfter(sh.getMaxColumns(), CC_HASH - sh.getMaxColumns());
+  var n = sh.getLastRow() - 1, a = sh.getRange(2, 1, n, 1).getValues(), h = sh.getRange(2, CC_HASH, n, 1).getValues();
+  var dist = null;
+  for (var i = 0; i < n; i++) {
+    var row = i + 2;
+    if (lignesCibles && lignesCibles.indexOf(row) < 0) continue;
+    var t = String(a[i][0] || ''), emp = t ? String(t.length) + ':' + t.slice(0, 20) + t.slice(-20) : '';
+    if (String(h[i][0]) === emp) continue;
+    if (!t) { sh.getRange(row, CC_HASH).setValue(''); continue; }
+    dist = dist || lireVilles_();
+    var r = extraireWA_(t, dist), cur = sh.getRange(row, 5, 1, 5).getValues()[0];
+    var neuf = [r.nom, r.ville, r.adresse, r.tel, r.produit].map(function (x, j) { return String(cur[j]).trim() ? cur[j] : x; });
+    sh.getRange(row, 5, 1, 5).setValues([neuf]);
+    sh.getRange(row, 1).setNote(r.notes.length ? 'Lecture auto : ' + r.notes.join(' · ') : null);
+    sh.getRange(row, CC_HASH).setValue(emp);
+  }
+}
+
+/** Une fois : remplace les formules E–I par la lecture du script (les valeurs actuelles sont gardées). */
+function installerLectureVrac_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(COLLER);
+  if (String(sh.getRange(1, CC_HASH).getValue()) === 'Lu (technique)') return;
+  var n = Math.max(sh.getLastRow() - 1, 0);
+  if (sh.getMaxColumns() < CC_HASH) sh.insertColumnsAfter(sh.getMaxColumns(), CC_HASH - sh.getMaxColumns());
+  var vals = n ? sh.getRange(2, 5, n, 5).getDisplayValues() : [];
+  var a = n ? sh.getRange(2, 1, n, 1).getValues() : [];
+  sh.getRange(1, 5, 1, 5).setValues([['Nom', 'Ville', 'Adresse', 'Téléphone', 'Produit']]);
+  if (n) {
+    sh.getRange(2, 9 - 4, n, 5).clearContent();
+    sh.getRange(2, 8, n, 1).setNumberFormat('@');
+    sh.getRange(2, 5, n, 5).setValues(vals);
+    sh.getRange(2, CC_HASH, n, 1).setValues(a.map(function (r) { var t = String(r[0] || ''); return [t ? String(t.length) + ':' + t.slice(0, 20) + t.slice(-20) : '']; }));
+  }
+  ['D1', 'J1'].forEach(function (c) {
+    var f = sh.getRange(c).getFormula();
+    if (f) sh.getRange(c).setFormula(f.replace('IF((A:A="")+', 'IF((A:A&E:E="")+').replace('IF(A:A="","",', 'IF(A:A&E:E="","",'));
+  });
+  sh.getRange(2, 8, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat('@');
+  sh.getRange(1, CC_HASH).setValue('Lu (technique)');
+  sh.hideColumns(CC_HASH);
+  sh.getRange(1, 1).setNote('Colle ici la conversation WhatsApp, même en vrac (plusieurs messages, une seule ligne, darija, arabe). ' +
+    'Nom, ville, adresse, téléphone et produit se remplissent seuls en quelques secondes. Ce qui manque reste vide et apparaît en colonne D : complète-le à la main.');
+}
+
+/** Lecture instantanée quand on colle dans la colonne A. */
+function onEdit(e) {
+  try {
+    var sh = e.range.getSheet();
+    if (sh.getName() !== COLLER || e.range.getColumn() > 1) return;
+    var rows = [];
+    for (var r = e.range.getRow(); r <= e.range.getLastRow(); r++) if (r > 1) rows.push(r);
+    lireCollerVrac_(rows);
+  } catch (err) { /* la synchro des 10 minutes rattrapera */ }
+}
+
+if (typeof module !== 'undefined') { module.exports.extraireWA_ = extraireWA_; }
