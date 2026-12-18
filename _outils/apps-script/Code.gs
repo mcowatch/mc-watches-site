@@ -47,6 +47,7 @@ function onOpen() {
     .addItem('Synchroniser maintenant', 'tourner')
     .addItem('Vérifier la ligne sélectionnée', 'verifierLigne')
     .addItem('TEST : créer le colis de la ligne sélectionnée', 'creerLigneSelectionnee')
+    .addItem('Installer la phase 2 (stock, coûts, tableau)', 'installerPhase2')
     .addToUi();
 }
 
@@ -74,6 +75,7 @@ function installer() {
     sys.setColumnWidth(3, 520);
   }
   majVilles();
+  installerPhase2_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (['tourner', 'majVilles'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
@@ -96,6 +98,7 @@ function tourner() {
     traiterFeuille_(FR, dist, colis, auto, null, liens);
     traiterFeuille_(COLLER, dist, colis, auto, null, liens);
     ecrireOngletSendit_(colis, liens);
+    try { majPhase2_(colis); } catch (e) { journal_('Tableau', '', '', 'ERREUR', String(e).slice(0, 400)); }
     setReglage_('Dernière synchro', new Date());
   } finally { lock.releaseLock(); }
 }
@@ -596,4 +599,366 @@ function trouverVille(tapee, adresse, dist, corr) {
   return { id: '', name: '', methode: 'introuvable', suggestion: r1 && r1.sug ? r1.sug : '' };
 }
 
-if (typeof module !== 'undefined') module.exports = { normTel: normTel, norm: norm, trouverVille: trouverVille, produits_: produits_, chercherColis: chercherColis };
+function installerPhase2() { installerPhase2_(); tourner(); }
+
+if (typeof module !== 'undefined') module.exports = { trouverCouleur_: trouverCouleur_, lireArticles: lireArticles, normTel: normTel, norm: norm, trouverVille: trouverVille, produits_: produits_, chercherColis: chercherColis };
+
+/* =====================================================================
+ * PHASE 2 : Coûts, Stock, Tableau de bord, Pub, raison d'annulation
+ * Onglets à remplir par Sabah : Coûts (rarement), Stock (comptage +
+ * arrivées), Pub (dépense par semaine). Le reste est calculé à chaque synchro.
+ * ===================================================================== */
+
+var T_COUTS = 'Coûts', T_STOCK = 'Stock', T_TDB = 'Tableau de bord', T_PUB = 'Pub';
+var C_RAISON = C_CODE + NOUV.length; // X : raison annulation / refus (saisie)
+var RAISONS = ['Pas de réponse', 'A changé d\'avis', 'Prix', 'Fausse commande', 'Absent / injoignable', 'Doublon', 'Test', 'Autre'];
+
+var CATALOGUE = [
+  ['MC-01', ['Noir', 'Blanc', 'Blanc et bleu']],
+  ['MC-02', ['Vert', 'Blanc', 'Noir']],
+  ['MC-03', ['Gris', 'Bleu avec cadran blanc', 'Bleu', 'Marron']],
+  ['MC-04', ['Noir', 'Blanc']],
+  ['MC-05', ['Noir', 'Blanc']],
+  ['MC-06', ['Noir et or', 'Noir']],
+  ['MC-07', ['Gris']],
+  ['MC-08', ['Marron', 'Noir cadran blanc', 'Gris', 'Bleu', 'Vert', 'Noir cadran noir']],
+  ['MC-09', ['Blanc', 'Noir', 'Vert']],
+  ['Boîte 6', ['-']],
+  ['Boîte 12', ['-']]
+];
+
+/** Texte produit (commande ou Sendit) → [{modele, couleur, qte}] ; couleur '?' si inconnue. */
+function lireArticles(texte, couleurCol) {
+  var out = [], t = String(texte || '');
+  // découper à chaque « MC-0x » (et « boîte ») : « montre MC08 noir MC05 BLANC » = 2 articles
+  var re = /(mc\s*-?\s*0?\d|bo[iî]te)/ig, pos = [], m;
+  while ((m = re.exec(t)) !== null) pos.push(m.index);
+  pos.forEach(function (p0, j) {
+    var seg = t.slice(p0, j + 1 < pos.length ? pos[j + 1] : t.length), n = norm(seg), modele;
+    if (/^bo/.test(n)) modele = /12/.test(n) ? 'Boîte 12' : 'Boîte 6';
+    else modele = 'MC-0' + n.match(/mc\s*-?\s*0?(\d)/)[1];
+    var q = 1, mq = seg.match(/x\s*(\d+)/i) || seg.match(/[a-z](\d)\s*[|,-]?\s*$/i);
+    if (mq) q = parseInt(mq[1], 10) || 1;
+    out.push({ modele: modele, couleur: trouverCouleur_(modele, n), qte: q });
+  });
+  if (couleurCol && out.length === 1 && out[0].couleur === '?') out[0].couleur = trouverCouleur_(out[0].modele, norm(couleurCol));
+  if (couleurCol && out.length > 1) {
+    var cs = String(couleurCol).split(',');
+    out.forEach(function (a, i) { if (a.couleur === '?' && cs[i]) a.couleur = trouverCouleur_(a.modele, norm(cs[i])); });
+  }
+  return out;
+}
+
+function trouverCouleur_(modele, n) {
+  var cat = CATALOGUE.filter(function (c) { return c[0] === modele; })[0];
+  if (!cat) return '?';
+  if (cat[1].length === 1) return cat[1][0];
+  if (modele === 'MC-08') { // « Noir » seul = ancien nom de « Noir cadran blanc » (avant le 2 déc.)
+    if (/noir cadran noir|noir noir|nn\b/.test(n)) return 'Noir cadran noir';
+    if (/noir/.test(n)) return 'Noir cadran blanc';
+  }
+  var best = '?', lg = 0;
+  cat[1].forEach(function (c) {
+    var k = norm(c);
+    if ((' ' + n + ' ').indexOf(' ' + k + ' ') >= 0 || (k.length > 3 && n.indexOf(k) >= 0)) if (k.length > lg) { best = c; lg = k.length; }
+  });
+  if (best === '?' && modele === 'MC-03' && /bleu.*blanc/.test(n)) best = 'Bleu avec cadran blanc';
+  return best;
+}
+
+/* ---------- installation des onglets de saisie (une seule fois) ---------- */
+function installerPhase2_() {
+  var ss = SpreadsheetApp.getActive();
+  var fr = ss.getSheetByName(FR);
+  fr.getRange(1, C_RAISON).setValue('Raison (annulé / refusé)').setFontWeight('bold').setBackground('#fff4d6');
+  fr.getRange(2, C_RAISON, Math.max(1, fr.getMaxRows() - 1), 1)
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(RAISONS).setAllowInvalid(true).build());
+
+  if (!ss.getSheetByName(T_COUTS)) {
+    var c = ss.insertSheet(T_COUTS);
+    c.getRange(1, 1, 12, 4).setValues([
+      ['Produit', 'Prix de vente (DH)', 'Coût unitaire (DH)', 'Statut du coût'],
+      ['MC-01', 249, 120, 'CONFIRMÉ'], ['MC-02', 229, 80, 'CONFIRMÉ'], ['MC-03', 249, 120, 'CONFIRMÉ'],
+      ['MC-04', 299, '', 'INCONNU'], ['MC-05', 299, '', 'INCONNU'], ['MC-06', 249, '', 'INCONNU'],
+      ['MC-07', 249, '', 'INCONNU'], ['MC-08', 249, 90, 'ESTIMATION (Sabah 17 déc.)'], ['MC-09', 249, '', 'INCONNU'],
+      ['Boîte 6', 219, 120, 'CONFIRMÉ'], ['Boîte 12', 299, 150, 'CONFIRMÉ']
+    ]);
+    c.getRange(1, 6, 8, 3).setValues([
+      ['Paramètre', 'Valeur', 'Statut'],
+      ['Emballage outils par commande (sachet, stickers, scotch)', 1, 'CONFIRMÉ (Sabah 18 déc.)'],
+      ['Carton 1M (DH)', 2, 'CONFIRMÉ'],
+      ['Carton 2M (DH)', 2.5, 'CONFIRMÉ'],
+      ['Boîte M (DH)', 5, 'CONFIRMÉ'],
+      ['Frais Sendit par virement (DH)', 5, 'CONFIRMÉ (factures Sendit)'],
+      ['DH pour 1 $ (pub)', 10, 'APPROX.'],
+      ['Règle emballage', '1 montre = outils + carton 1M + boîte M ; 2 montres et + = outils + carton 2M + 1 boîte M par montre', 'ESTIMATION']
+    ]);
+    c.getRange('A1:D1').setFontWeight('bold'); c.getRange('F1:H1').setFontWeight('bold');
+    c.getRange('C2:C12').setBackground('#fff4d6'); c.getRange('G2:G7').setBackground('#fff4d6');
+    c.setColumnWidth(6, 360); c.setColumnWidth(8, 220);
+    c.getRange('A14').setValue('Cases jaunes = vous tapez. Coût vide = INCONNU : le profit de ce produit n\'est pas calculé.');
+  }
+
+  if (!ss.getSheetByName(T_STOCK)) {
+    var s = ss.insertSheet(T_STOCK);
+    var head = ['Modèle', 'Couleur', 'Compté (pièces)', 'Date du comptage', 'Arrivées depuis comptage',
+      'Partis (ramassés)', 'Revenus (retours)', 'Réservés (colis pas ramassés)', 'Stock actuel', 'Disponible',
+      'Commandes 7 j', 'Commandes 14 j', 'Commandes 30 j', 'Signal', 'Fournisseur', 'Délai (jours)', 'Notes'];
+    s.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+    var rows = [], d = new Date(2026, 11, 18, 1, 50);
+    CATALOGUE.forEach(function (c) { c[1].forEach(function (col) {
+      var n = '';
+      if (c[0] === 'MC-08' && col === 'Marron') n = 15;
+      if (c[0] === 'MC-08' && col === 'Noir cadran blanc') n = 20;
+      if (c[0] === 'MC-08' && col === 'Gris') n = 5;
+      rows.push([c[0], col, n, n === '' ? '' : d, 0, '', '', '', '', '', '', '', '', '', '', '', n === '' ? '' : 'Tableau 18 déc. (Marron et Noir avec « ? »)']);
+    }); });
+    s.getRange(2, 1, rows.length, head.length).setValues(rows);
+    s.getRange(2, 3, rows.length, 3).setBackground('#fff4d6');
+    s.getRange(2, 15, rows.length, 3).setBackground('#fff4d6');
+    s.setFrozenRows(1); s.setFrozenColumns(2);
+    var r0 = rows.length + 4;
+    s.getRange(r0, 1, 4, 6).setValues([
+      ['Emballage', 'Compté', 'Date du comptage', 'Arrivées depuis', 'Utilisés depuis', 'Reste'],
+      ['Carton 1M', 22, d, 0, '', ''], ['Carton 2M', 9, d, 0, '', ''], ['Boîte M', 62, d, 0, '', '']
+    ]);
+    s.getRange(r0, 1, 1, 6).setFontWeight('bold');
+    s.getRange(r0 + 1, 2, 3, 3).setBackground('#fff4d6');
+    s.getRange(r0 + 5, 1).setValue('Cases jaunes = vous tapez. Comptez tout le stock une fois par mois : mettez le nombre et la date, remettez « Arrivées » à 0.');
+  }
+
+  if (!ss.getSheetByName(T_PUB)) {
+    var p = ss.insertSheet(T_PUB);
+    p.getRange(1, 1, 1, 3).setValues([['Semaine (lundi)', 'Dépense pub ($)', 'Notes']]).setFontWeight('bold');
+    p.getRange('A2').setValue('Une ligne par semaine. Rempli par l\'équipe (lecture Meta) ou par vous.');
+  }
+  if (!ss.getSheetByName(T_TDB)) ss.insertSheet(T_TDB, 0);
+  var sys = ss.getSheetByName(T_SYS);
+  if (!reglageExiste_('Restock : stock sous')) sys.appendRow(['Restock : stock sous', 5, 'Règle de Sabah : moins de 5 pièces ET commandes qui continuent.']);
+  if (!reglageExiste_('Restock : commandes min sur 7 j')) sys.appendRow(['Restock : commandes min sur 7 j', 1, '« Les commandes continuent » = au moins X commandes de cette couleur sur 7 jours (à confirmer par Sabah).']);
+}
+
+function reglageExiste_(nom) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(T_SYS);
+  return sh.getRange(1, 1, sh.getLastRow(), 1).getValues().some(function (r) { return r[0] === nom; });
+}
+
+/* ---------- calculs à chaque synchro ---------- */
+function majPhase2_(colis) {
+  var ss = SpreadsheetApp.getActive();
+  if (!ss.getSheetByName(T_STOCK) || !ss.getSheetByName(T_COUTS)) return;
+  var dist = lireVilles_();
+  var cmds = lireCommandes_(FR, dist);
+  var raisons = {};
+  var fr = ss.getSheetByName(FR);
+  fr.getRange(2, C_RAISON, Math.max(1, fr.getLastRow() - 1), 1).getValues().forEach(function (r, i) { raisons[i + 2] = String(r[0] || ''); });
+  // articles par colis : commande liée d'abord, sinon texte Sendit
+  var artCmd = {};
+  cmds.forEach(function (c) {
+    c.articles = lireArticles(c.produits, c.couleur);
+    if (c.code && colis.byCode[c.code]) artCmd[c.code] = (artCmd[c.code] || []).concat(c.articles);
+  });
+  var liesCodes = {};
+  cmds.forEach(function (c) { if (c.code) liesCodes[c.code] = true; });
+  colis.liste.forEach(function (p) {
+    p.horsSite = !liesCodes[p.code];
+    p.articles = artCmd[p.code] || lireArticles(p.products, '');
+  });
+  var couts = lireCouts_();
+  var factures = [];
+  try { factures = lignes_(get_('/invoices?page=1')); } catch (e) { factures = []; }
+  majStock_(cmds, colis);
+  majTableau_(cmds, colis, couts, factures, raisons);
+}
+
+function lireCouts_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(T_COUTS);
+  var v = sh.getRange(2, 1, 11, 4).getValues(), p = sh.getRange(2, 6, 6, 2).getValues();
+  var prod = {};
+  v.forEach(function (r) { prod[r[0]] = { prix: Number(r[1]) || 0, cout: r[2] === '' ? null : Number(r[2]), statut: r[3] }; });
+  return { prod: prod, outils: Number(p[0][1]) || 0, carton1: Number(p[1][1]) || 0, carton2: Number(p[2][1]) || 0,
+           boite: Number(p[3][1]) || 0, virement: Number(p[4][1]) || 0, taux: Number(p[5][1]) || 10 };
+}
+
+function emballage_(articles, k) {
+  var n = articles.reduce(function (s, a) { return s + (/^MC/.test(a.modele) ? a.qte : 0); }, 0) || 1;
+  return { dh: k.outils + (n > 1 ? k.carton2 : k.carton1) + k.boite * n, c1: n > 1 ? 0 : 1, c2: n > 1 ? 1 : 0, b: n };
+}
+
+function majStock_(cmds, colis) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(T_STOCK);
+  var nCat = CATALOGUE.reduce(function (s, c) { return s + c[1].length; }, 0);
+  var v = sh.getRange(2, 1, nCat, 17).getValues();
+  var seuil = Number(reglage_('Restock : stock sous')) || 5, minCmd = Number(reglage_('Restock : commandes min sur 7 j')) || 1;
+  var now = new Date();
+  var cle = function (m, c) { return m + '|' + c; };
+  var dem = {}, inconnus = {};
+  var ajouterDem = function (arts, quand) {
+    arts.forEach(function (a) {
+      var k = cle(a.modele, a.couleur), j = (now - quand) / 864e5;
+      if (!dem[k]) dem[k] = [0, 0, 0];
+      if (j <= 7) dem[k][0] += a.qte; if (j <= 14) dem[k][1] += a.qte; if (j <= 30) dem[k][2] += a.qte;
+    });
+  };
+  cmds.forEach(function (c) { if (c.statut !== 'Annulé' && c.ts) ajouterDem(c.articles, c.ts); });
+  colis.liste.forEach(function (p) { if (p.horsSite && !p.exclu && p.created) ajouterDem(p.articles, p.created); });
+  var out = v.map(function (r) {
+    var k = cle(r[0], r[1]);
+    var compte = r[2] === '' ? null : Number(r[2]);
+    var dc = r[3] instanceof Date ? r[3] : null, arr = Number(r[4]) || 0;
+    var partis = 0, revenus = 0, reserves = 0;
+    if (dc) colis.liste.forEach(function (p) {
+      if (p.exclu || !p.created || p.created < dc) return;
+      p.articles.forEach(function (a) {
+        if (cle(a.modele, a.couleur) !== k) return;
+        if (p.status === 'PENDING') reserves += a.qte; else partis += a.qte;
+        if (p.statusReturn === 'RETURN_SELLER') revenus += a.qte;
+      });
+    });
+    var actuel = compte === null ? '' : compte + arr - partis + revenus;
+    var dispo = actuel === '' ? '' : actuel - reserves;
+    var d = dem[k] || [0, 0, 0];
+    var sig;
+    if (actuel === '') sig = d[2] > 0 ? 'À COMPTER (se vend)' : 'À COMPTER';
+    else if (dispo <= 0 && d[1] > 0) sig = 'ÉPUISÉ – commandes en cours';
+    else if (dispo <= 0) sig = 'ÉPUISÉ';
+    else if (dispo < seuil && d[0] >= minCmd) sig = 'RESTOCK';
+    else if (dispo === 1 && d[2] === 0) sig = 'TEST';
+    else if (d[2] === 0) sig = 'DORMANT (0 commande 30 j)';
+    else sig = 'OK';
+    return [dc ? partis : '', dc ? revenus : '', dc ? reserves : '', actuel, dispo, d[0], d[1], d[2], sig];
+  });
+  sh.getRange(2, 6, nCat, 9).setValues(out);
+  // couleur inconnue : à part, pour le comptage du mois
+  var r0 = nCat + 4;
+  var emb = sh.getRange(r0 + 1, 1, 3, 4).getValues(), k = lireCouts_();
+  var used = [0, 0, 0];
+  emb.forEach(function (e, i) {
+    var dc = e[2] instanceof Date ? e[2] : null; if (!dc) return;
+    colis.liste.forEach(function (p) {
+      if (p.exclu || !p.created || p.created < dc || p.status === 'PENDING') return;
+      var x = emballage_(p.articles, k); used[i] += [x.c1, x.c2, x.b][i];
+    });
+  });
+  sh.getRange(r0 + 1, 5, 3, 2).setValues(emb.map(function (e, i) {
+    return e[1] === '' ? ['', ''] : [used[i], Number(e[1]) + (Number(e[3]) || 0) - used[i]];
+  }));
+}
+
+function majTableau_(cmds, colis, k, factures, raisons) {
+  var sh = SpreadsheetApp.getActive().getSheetByName(T_TDB);
+  var now = new Date();
+  var lundi = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  var debutMois = new Date(now.getFullYear(), now.getMonth(), 1);
+  var periodes = [
+    ['Cette semaine', lundi, now],
+    ['Semaine dernière', new Date(lundi.getTime() - 7 * 864e5), lundi],
+    ['Ce mois', debutMois, now],
+    ['Mois dernier', new Date(now.getFullYear(), now.getMonth() - 1, 1), debutMois],
+    ['Depuis le début', new Date(2000, 0, 1), now]
+  ];
+  var pub = lirePub_();
+  var dans = function (d, p) { return d && d >= p[1] && d < p[2]; };
+  var lignes = [
+    'Commandes site reçues', 'dont annulées avant envoi', 'Commandes hors site (vues dans Sendit)', 'Colis créés',
+    'Livrés', 'Refusés à la porte', 'Annulés chez Sendit', 'En cours / pas encore ramassés',
+    'Taux de livraison (livrés ÷ colis terminés)', 'Refus à la porte (refusés ÷ arrivés chez le client)',
+    'Chiffre d\'affaires livré (DH)', 'Coût des produits livrés (DH)', 'Frais de livraison Sendit (DH)',
+    'Emballage (DH, tous colis partis)', 'Frais de virement Sendit (DH)', 'Pub (DH)',
+    'PROFIT (DH)', 'Profit par commande livrée (DH)', 'Argent reçu de Sendit (DH)', 'Coûts inconnus (pièces livrées sans coût)'
+  ];
+  var cols = periodes.map(function (p) {
+    var site = cmds.filter(function (c) { return dans(c.ts, p) && !/test/i.test(c.nom); });
+    var annAv = site.filter(function (c) { return c.statut === 'Annulé' && !c.code; }).length;
+    var pc = colis.liste.filter(function (x) { return !x.exclu && dans(x.created, p); });
+    var hors = pc.filter(function (x) { return x.horsSite; }).length;
+    var st = function (s) { return pc.filter(function (x) { return x.status === s; }); };
+    var liv = st('DELIVERED'), ref = st('REJECTED'), ann = st('CANCELED');
+    var enCours = pc.length - liv.length - ref.length - ann.length;
+    var fin = liv.length + ref.length + ann.length;
+    var ca = 0, cp = 0, frais = 0, inconnu = 0;
+    liv.forEach(function (x) {
+      ca += x.amount; frais += x.fee;
+      if (!x.articles.length) inconnu += 1;
+      x.articles.forEach(function (a) { var c = k.prod[a.modele]; if (c && c.cout !== null && !isNaN(c.cout)) cp += c.cout * a.qte; else inconnu += a.qte; });
+    });
+    var emb = 0;
+    pc.forEach(function (x) { if (x.status !== 'PENDING') emb += emballage_(x.articles, k).dh; });
+    var fac = factures.filter(function (f) { return dans(dateSendit_(f.date + ' 12:00:00'), p); });
+    var vir = fac.length * k.virement, recu = fac.reduce(function (s, f) { return s + (Number(f.amount) || 0); }, 0);
+    var pubDh = pub.filter(function (w) { return dans(w[0], p); }).reduce(function (s, w) { return s + w[1]; }, 0) * k.taux;
+    var profit = ca - cp - frais - emb - vir - pubDh;
+    return [site.length, annAv, hors, pc.length, liv.length, ref.length, ann.length, enCours,
+      fin ? liv.length / fin : '', (liv.length + ref.length) ? ref.length / (liv.length + ref.length) : '',
+      ca, cp, frais, emb, vir, pubDh, profit, liv.length ? profit / liv.length : '', recu, inconnu];
+  });
+  var tab = [['MC WATCHES – TABLEAU DE BORD', '', '', '', '', ''],
+             ['Mis à jour : ' + Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') + ' (toutes les 10 min). Colis comptés à leur date de création. Pub = onglet Pub.', '', '', '', '', ''],
+             [''].concat(periodes.map(function (p) { return p[0]; }))];
+  lignes.forEach(function (l, i) { tab.push([l].concat(cols.map(function (c) { return c[i]; }))); });
+
+  // par produit (depuis le début)
+  tab.push(['', '', '', '', '', '']);
+  tab.push(['PAR PRODUIT (depuis le début)', 'Livrés', 'Refusés', 'Annulés', 'En cours', 'Marge avant pub par livré (DH)']);
+  var parP = {};
+  colis.liste.forEach(function (x) {
+    if (x.exclu) return;
+    x.articles.forEach(function (a) {
+      var key = a.modele + (a.couleur === '?' ? ' (couleur ?)' : a.couleur !== '-' ? ' ' + a.couleur : '');
+      if (!parP[key]) parP[key] = { m: a.modele, l: 0, r: 0, a: 0, e: 0 };
+      var o = parP[key];
+      if (x.status === 'DELIVERED') o.l += a.qte; else if (x.status === 'REJECTED') o.r += a.qte; else if (x.status === 'CANCELED') o.a += a.qte; else o.e += a.qte;
+    });
+  });
+  Object.keys(parP).sort(function (a, b) { return parP[b].l - parP[a].l; }).forEach(function (key) {
+    var o = parP[key], c = k.prod[o.m];
+    var marge = (c && c.cout !== null) ? c.prix - c.cout - 35.3 - (k.outils + k.carton1 + k.boite) : 'coût inconnu';
+    tab.push([key, o.l, o.r, o.a, o.e, marge]);
+  });
+
+  // raisons d'annulation / refus (ce mois)
+  tab.push(['', '', '', '', '', '']);
+  tab.push(['RAISONS ANNULÉ / REFUSÉ (ce mois)', 'Nombre', '', '', '', '']);
+  var rc = {};
+  cmds.forEach(function (c) { var r = raisons[c.row]; if (r && dans(c.ts, periodes[2])) rc[r] = (rc[r] || 0) + 1; });
+  var rk = Object.keys(rc);
+  if (!rk.length) tab.push(['(remplir la colonne X « Raison » dans Form Responses 1)', '', '', '', '', '']);
+  rk.sort(function (a, b) { return rc[b] - rc[a]; }).forEach(function (r) { tab.push([r, rc[r], '', '', '', '']); });
+
+  // alertes
+  tab.push(['', '', '', '', '', '']);
+  tab.push(['À FAIRE / ALERTES', 'Nombre', 'Détail', '', '', '']);
+  var al = SpreadsheetApp.getActive().getSheetByName(FR).getRange(2, C_CODE, Math.max(1, cmds.length + 5), NOUV.length).getValues();
+  var compte = function (re) { var n = 0, l = []; al.forEach(function (r, i) { if (re.test(String(r[7]))) { n++; l.push('L' + (i + 2)); } }); return [n, l.slice(0, 15).join(', ')]; };
+  var pend = colis.liste.filter(function (x) { return !x.exclu && x.status === 'PENDING' && (now - x.created) > 864e5; });
+  [['Commandes pas confirmées', compte(/NON CONFIRM/)],
+   ['Colis pas ramassés depuis + 1 jour', [pend.length, pend.reduce(function (s, x) { return s + x.amount; }, 0) + ' DH bloqués']],
+   ['Envoyé dans la feuille mais pas dans Sendit', compte(/ENVOYÉ MAIS PAS/)],
+   ['Confirmé mais colis pas créé (voir colonne R)', compte(/PAS CRÉÉ/)]
+  ].forEach(function (a) { tab.push([a[0], a[1][0], a[1][1], '', '', '']); });
+  var st = SpreadsheetApp.getActive().getSheetByName(T_STOCK).getRange(2, 1, 28, 14).getValues();
+  var sig = st.filter(function (r) { return /RESTOCK|ÉPUISÉ/.test(r[13]); }).map(function (r) { return r[0] + ' ' + r[1] + ' : ' + r[13]; });
+  tab.push(['Stock à surveiller', sig.length, sig.join(' · '), '', '', '']);
+
+  sh.clear();
+  var w = 6;
+  tab = tab.map(function (r) { r = r.slice(0, w); while (r.length < w) r.push(''); return r; });
+  sh.getRange(1, 1, tab.length, w).setValues(tab);
+  sh.getRange('A1').setFontSize(14).setFontWeight('bold');
+  sh.getRange('A2').setFontColor('#666666');
+  sh.getRange(3, 1, 1, w).setFontWeight('bold').setBackground('#e8f0fe');
+  sh.getRange(4, 2, lignes.length, 5).setNumberFormat('#,##0');
+  sh.getRange(12, 2, 2, 5).setNumberFormat('0%');
+  sh.getRange(20, 1, 1, w).setFontWeight('bold').setBackground('#e6f4ea');
+  sh.getRange(21, 2, 1, 5).setNumberFormat('#,##0');
+  for (var i = 1; i <= tab.length; i++) if (/^(PAR PRODUIT|RAISONS|À FAIRE)/.test(tab[i - 1][0])) sh.getRange(i, 1, 1, w).setFontWeight('bold').setBackground('#e8f0fe');
+  sh.setColumnWidth(1, 330); sh.setFrozenRows(3);
+}
+
+function lirePub_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(T_PUB);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues()
+    .filter(function (r) { return r[0] instanceof Date && Number(r[1]) > 0; })
+    .map(function (r) { return [r[0], Number(r[1])]; });
+}
