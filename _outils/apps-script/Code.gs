@@ -112,15 +112,15 @@ function creerLigneSelectionnee() {
   if (!cmd) { ui.alert('Ligne vide.'); return; }
   if (cmd.statut !== 'Confirmé') { ui.alert('La ligne ' + row + ' n\'est pas « Confirmé ». Rien n\'est créé.'); return; }
   if (cmd.code) { ui.alert('Cette ligne a déjà un code Sendit : ' + cmd.code); return; }
-  if (cmd.probleme) { ui.alert('Impossible : ' + cmd.probleme); ecrireControle_(sh, cmd); return; }
+  if (cmd.problemeSansM) { ui.alert('Impossible : ' + cmd.problemeSansM); ecrireControle_(sh, cmd); return; }
   var p = payload_(cmd);
-  var ok = ui.alert('Créer ce colis dans Sendit ?',
+  var ok = ui.alert('Créer ce colis dans Sendit ?' + (cmd.aVerifier ? '  (ATTENTION : ⚠ ' + cmd.aVerifier + ')' : ''),
     p.name + '\n' + p.phone + '\n' + cmd.villeSendit + ' (id ' + p.district_id + ')\n' + p.address + '\n' +
     p.products + '\nMontant : ' + p.amount + ' DH\nRéférence : ' + p.reference, ui.ButtonSet.YES_NO);
   if (ok !== ui.Button.YES) return;
   var lock = LockService.getDocumentLock();
   if (!lock.tryLock(30000)) { ui.alert('Synchro en cours, réessayez dans une minute.'); return; }
-  try { traiterFeuille_(sh.getName(), dist, colis, true, row, {}); } finally { lock.releaseLock(); }
+  try { traiterFeuille_(sh.getName(), dist, colis, true, row, {}, true); } finally { lock.releaseLock(); }
   ui.alert('Résultat : ' + sh.getRange(row, sh.getName() === FR ? C_CODE : CC_CODE).getValue() + '\nVérifiez le colis dans app.sendit.ma. Détail dans l\'onglet Journal.');
 }
 
@@ -188,6 +188,7 @@ function completer_(cmd, dist, corr, frais) {
   if (!cmd.adresse || cmd.adresse.length < 3) p.push('ADRESSE manquante');
   if (!cmd.produits) p.push('PRODUIT manquant');
   if (!(cmd.montant > 0)) p.push('MONTANT manquant');
+  cmd.problemeSansM = p.join(' · ').trim();
   if (cmd.aVerifier) p.push('⚠ À vérifier : ' + cmd.aVerifier);
   cmd.probleme = p.join(' · ').trim();
 }
@@ -218,7 +219,7 @@ function payload_(cmd) {
 
 /* ======================= TRAITEMENT ======================= */
 
-function traiterFeuille_(nom, dist, colis, creer, seuleLigne, liens) {
+function traiterFeuille_(nom, dist, colis, creer, seuleLigne, liens, forcer) {
   var sh = SpreadsheetApp.getActive().getSheetByName(nom);
   if (!sh) return;
   liens = liens || {};
@@ -262,7 +263,8 @@ function traiterFeuille_(nom, dist, colis, creer, seuleLigne, liens) {
     if (groupe[c.row]) alerte.push('Colis groupé avec ' + groupe[c.row]);
     // création (une seule fois, seulement Confirmé, seulement si tout est bon)
     if (creer && !col && !c.code && c.statut === 'Confirmé' && (!seuleLigne || seuleLigne === c.row)) {
-      if (c.probleme) alerte.push('PAS CRÉÉ : corriger le contrôle');
+      var bloque = (forcer && seuleLigne === c.row) ? c.problemeSansM : c.probleme;
+      if (bloque) alerte.push('PAS CRÉÉ : corriger le contrôle');
       else if (!pickupOk) alerte.push('PAS CRÉÉ : ID de ramassage manquant (⚙ Système)');
       else {
         var res = creerColis_(c);
