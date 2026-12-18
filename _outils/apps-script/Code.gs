@@ -735,6 +735,7 @@ function installerPhase2_() {
   if (!ss.getSheetByName(T_TDB)) ss.insertSheet(T_TDB, 0);
   var sys = ss.getSheetByName(T_SYS);
   if (!reglageExiste_('Restock : stock sous')) sys.appendRow(['Restock : stock sous', 5, 'Règle de Sabah : moins de 5 pièces ET commandes qui continuent.']);
+  if (!reglageExiste_('Santé : à partir du')) sys.appendRow(['Santé : à partir du', new Date(2026, 11, 17), 'Onglet Santé commence à cette date (relance du 17 déc.). Avant = onglet « Santé – historique ».']);
   if (!reglageExiste_('Voyant vert : $ pub par commande ≤')) sys.appendRow(['Voyant vert : $ pub par commande ≤', 5.5, 'Règle « ça marche » MC-08 (Ads Manager).']);
   if (!reglageExiste_('Voyant rouge : $ pub par commande >')) sys.appendRow(['Voyant rouge : $ pub par commande >', 7.08, 'Seuil de rentabilité MC-08 (Finance, 18 déc., emballage 8 DH ESTIMATION).']);
   if (!reglageExiste_('Restock : commandes min sur 7 j')) sys.appendRow(['Restock : commandes min sur 7 j', 1, '« Les commandes continuent » = au moins X commandes de cette couleur sur 7 jours (à confirmer par Sabah).']);
@@ -989,17 +990,26 @@ function lirePub_() {
 var T_SANTE = 'Santé';
 
 function majSante_(cmds, colis, k, factures) {
+  var d0 = reglage_('Santé : à partir du');
+  var depart = d0 instanceof Date ? d0 : new Date(2026, 11, 17);
+  depart = new Date(depart.getFullYear(), depart.getMonth(), depart.getDate());
+  majSanteOnglet_(T_SANTE, 1, depart, null, cmds, colis, k, factures);
+  majSanteOnglet_('Santé – historique', null, new Date(2026, 10, 1), depart, cmds, colis, k, factures);
+}
+
+function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
   var ss = SpreadsheetApp.getActive();
-  var sh = ss.getSheetByName(T_SANTE) || ss.insertSheet(T_SANTE, 1);
+  var sh = ss.getSheetByName(nom) || (pos === null ? ss.insertSheet(nom) : ss.insertSheet(nom, pos));
   var vert = Number(reglage_('Voyant vert : $ pub par commande ≤')) || 5.5;
   var rouge = Number(reglage_('Voyant rouge : $ pub par commande >')) || 7.08;
   var pub = lirePubJour_();
-  var now = new Date();
+  var now = finMax ? new Date(finMax.getTime() - 1) : new Date();
   var jour0 = function (d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
   var lundi = function (d) { var x = jour0(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-  var debut = new Date(2026, 10, 1);
+  var borne = function (a, b) { return [a < debut ? debut : a, finMax && b > finMax ? finMax : b]; };
 
-  var ligne = function (label, a, b) {
+  var ligne = function (label, a0, b0) {
+    var ab = borne(a0, b0), a = ab[0], b = ab[1];
     var dans = function (d) { return d && d >= a && d < b; };
     var pubUsd = 0, achats = 0;
     pub.forEach(function (p) { if (dans(p[0])) { pubUsd += p[1]; achats += p[2]; } });
@@ -1040,16 +1050,17 @@ function majSante_(cmds, colis, k, factures) {
   var vide = function (r) { return !r[1] && !r[4] && !r[6]; };
   var bloc = function (titre) { out.push([titre].concat(Array(W - 1).fill(''))); fmt.push('titre'); out.push(head.slice()); fmt.push('head'); };
 
-  out.push(['MC WATCHES – SANTÉ DE L\'ENTREPRISE'].concat(Array(W - 1).fill(''))); fmt.push('h1');
+  var periode = 'du ' + dd(debut) + '/' + debut.getFullYear() + (finMax ? ' au ' + dd(new Date(finMax.getTime() - 1)) : ' à aujourd\'hui') + (finMax ? ' (avant la relance)' : ' (changer la date : ⚙ Système « Santé : à partir du »)');
+  out.push(['MC WATCHES – SANTÉ DE L\'ENTREPRISE, ' + periode].concat(Array(W - 1).fill(''))); fmt.push('h1');
   out.push(['Mis à jour ' + Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') +
     '. Voyant = $ de pub par commande du site : 🟢 ≤ ' + vert + ' $, 🟠 ≤ ' + rouge + ' $ (seuil de rentabilité MC-08), 🔴 au-dessus. ⏳ = la plupart des colis sont encore en route : profit pas encore final.'].concat(Array(W - 1).fill(''))); fmt.push('note');
   out.push(['Profit = CA livré − coût des montres − livraison Sendit − emballage − frais de virement − pub. Colis comptés au jour de leur création. Coûts inconnus (onglet Coûts vide) = non comptés, voir « Pièces sans coût ».'].concat(Array(W - 1).fill(''))); fmt.push('note');
 
   bloc('PAR MOIS');
-  for (var m = new Date(now.getFullYear(), now.getMonth(), 1); m >= debut; m = new Date(m.getFullYear(), m.getMonth() - 1, 1)) {
+  for (var m = new Date(now.getFullYear(), now.getMonth(), 1); m >= new Date(debut.getFullYear(), debut.getMonth(), 1); m = new Date(m.getFullYear(), m.getMonth() - 1, 1)) {
     out.push(ligne(MOIS[m.getMonth()] + ' ' + m.getFullYear(), m, new Date(m.getFullYear(), m.getMonth() + 1, 1))); fmt.push('row');
   }
-  out.push(ligne('TOTAL depuis le début', debut, new Date(now.getTime() + 864e5))); fmt.push('total');
+  out.push(ligne('TOTAL de la période', debut, new Date(now.getTime() + 864e5))); fmt.push('total');
 
   bloc('PAR SEMAINE (lundi → dimanche)');
   for (var w = lundi(now); w >= lundi(debut); w = new Date(w.getFullYear(), w.getMonth(), w.getDate() - 7)) {
