@@ -1195,13 +1195,13 @@ var MOTS_VIDES = ('salam slm salut bonjour bonsoir merci mrc chokran choukran ch
   'السلام عليكم سلام مرحبا شكرا بغيت نبغي واخا الساعة الثمن').split(' ');
 var MOTS_ADRESSE = /\b(rue|hay|hy|7ay|quartier|qrt|derb|drb|lot|lotissement|r[ée]sidence|res|imm|immeuble|appt?|app|bloc|n°|no|num|rqm|ra9m|avenue|av|bd|boulevard|douar|zan9a|zanka|zenqa|znqa|cit[ée]|secteur|sect|al massira|massira|gh|groupe|etage|[ée]tage|villa|cartier)\b|حي|زنقة|شارع|رقم|درب|دوار|عمارة|اقامة|إقامة|تجزئة|الطابق/i;
 var COULEURS_WA = [
-  ['Noir', /\b(noir|noire|black|k7el|k7al|ka7la|k7la|kahla|kahl|ka7l|khal)\b|اسود|أسود|كحلة|كحل/i],
-  ['Marron', /\b(marron|maron|marone|brun|brown|chocolat|9ahwi|qahwi|kahwi|9ahoui|kahoui)\b|بني|قهوي|قهوية|ماروني/i],
-  ['Gris', /\b(gris|grise|grey|gray|rmadi|rmadia|rmadiya)\b|رمادي|رمادية/i],
-  ['Bleu', /\b(bleu|bleue|blue|zr9|zre9|zer9a|zr9a|zerqa|zar9a|azra9)\b|ازرق|أزرق|زرقة|زرقاء/i],
-  ['Vert', /\b(vert|verte|green|khder|5dar|khdar|5der|khadra|5adra)\b|اخضر|أخضر|خضرا|خضراء/i],
-  ['Blanc', /\b(blanc|blanche|white|byed|bid|bida|bayda|byda)\b|ابيض|أبيض|بيضا|بيضاء/i],
-  ['or', /\b(dor[ée]|gold|dhbi|dahabi)\b|ذهبي|دهبي/i]
+  ['Noir', /\b(?:l|el|al)?(noir|noire|black|k7el|k7al|ka7la|k7la|kahla|kahl|ka7l|khal)\b|اسود|أسود|كحلة|كحل/i],
+  ['Marron', /\b(?:l|el|al)?(marron|maron|marone|brun|brown|chocolat|9ahwi|qahwi|kahwi|9ahoui|kahoui)\b|بني|قهوي|قهوية|ماروني/i],
+  ['Gris', /\b(?:l|el|al)?(gris|grise|grey|gray|rmadi|rmadia|rmadiya)\b|رمادي|رمادية/i],
+  ['Bleu', /\b(?:l|el|al)?(bleu|bleue|blue|zr9|zre9|zer9a|zr9a|zerqa|zar9a|azra9)\b|ازرق|أزرق|زرقة|زرقاء/i],
+  ['Vert', /\b(?:l|el|al)?(vert|verte|green|khder|5dar|khdar|5der|khadra|5adra)\b|اخضر|أخضر|خضرا|خضراء/i],
+  ['Blanc', /\b(?:l|el|al)?(blanc|blanche|white|byed|bid|bida|bayda|byda)\b|ابيض|أبيض|بيضا|بيضاء/i],
+  ['or', /\b(?:l|el|al)?(dor[ée]|gold|dhbi|dahabi)\b|ذهبي|دهبي/i]
 ];
 var VILLES_DARIJA = { 'casa': 'Casablanca', 'kaza': 'Casablanca', 'dar lbida': 'Casablanca', 'tanja': 'Tanger', 'tanjah': 'Tanger',
   'fes': 'Fes', 'fass': 'Fes', 'fas': 'Fes', 'mrakch': 'Marrakech', 'marakech': 'Marrakech', 'merrakech': 'Marrakech', '9nitra': 'Kenitra',
@@ -1256,7 +1256,7 @@ function extraireWA_(texte, dist) {
     for (i = 0; i < mots.length; i++) for (l = 4; l >= 1; l--) {
       if (i + l > mots.length) continue;
       var k = mots.slice(i, i + l).join(' ');
-      if (l === 1 && (k.length < 4 || MOTS_VIDES.indexOf(k) >= 0)) continue;
+      if (l === 1 && (k.length < 3 || (k.length === 3 && !VILLES_DARIJA[k] && k !== 'fes') || MOTS_VIDES.indexOf(k) >= 0)) continue;
       if (cles[k]) { var v = cles[k][0]; if (vus.indexOf(v) < 0) vus.push(v); i += l - 1; break; }
     }
     return vus;
@@ -1301,8 +1301,17 @@ function extraireWA_(texte, dist) {
     if (adr.length) {
       // dans une ligne fourre-tout, ne garder que le morceau d'adresse
       r.adresse = adr.map(function (l) {
-        var ps = l.split(/\s*[,;|]\s*/).filter(function (p) { return MOTS_ADRESSE.test(p) || trouverVillesDans(p).length; });
-        return ps.length && ps.length < l.split(/\s*[,;|]\s*/).length ? ps.join(', ') : l;
+        var ps = l.split(/\s*[,;|]\s*/);
+        if (ps.length > 1) {
+          var g = ps.filter(function (p) { return MOTS_ADRESSE.test(p) || trouverVillesDans(p).length; });
+          if (g.length && g.length < ps.length) return g.join(', ');
+        }
+        // une seule phrase : garder depuis le premier mot d'adresse, couper au modèle / à la couleur
+        var i0 = l.search(MOTS_ADRESSE), avant = i0 > 0 ? norm(l.slice(0, i0)).split(' ') : [];
+        var bruit = avant.some(function (w) { return MOTS_VIDES.indexOf(w) >= 0 || /^mc\d/.test(w); }) || /mc\s*-?\s*0?\d/i.test(l.slice(0, Math.max(i0, 0)));
+        var bout = i0 > 0 && bruit ? l.slice(i0) : l;
+        var fin = bout.search(/mc\s*-?\s*0?\d|\b(bghit|commande|montre|الساعة|بغيت)\b/i);
+        return (fin > 0 ? bout.slice(0, fin) : bout).replace(/[\s,.-]+$/, '');
       }).join(', ');
     } else if (r.ville) {
       var lv = lignes.filter(function (l) { return trouverVillesDans(l).length && norm(sansTel(l)).split(' ').length >= 3; })[0];
@@ -1320,8 +1329,23 @@ function extraireWA_(texte, dist) {
       return ws.filter(function (w) { return MOTS_VIDES.indexOf(w) >= 0; }).length === 0;
     });
     var cand2 = cand.map(function (p) { return p.replace(/^(?:ana|smiti|smiyti|je suis|moi c'?est|mon nom est|اسمي|انا)\s+/i, ''); });
-    var pre = morceaux.map(function (p) { var m = p.match(/^(?:smiti|smiyti|je m'?appelle|mon nom est|moi c'?est|اسمي)\s+(.{3,40})$/i); return m ? m[1] : ''; }).filter(String)[0];
-    r.nom = pre || cand2[0] || '';
+    var pre = '', mk = tout.match(/(?:^|[\s,.])(?:smiti|smiyti|esmi|ismi|je m'?appelle|mon nom est|moi c'?est|nom complet|اسمي|إسمي|سميتي)\s+([^\d,\n:]{3,60})/i);
+    if (mk) {
+      var ws = mk[1].trim().split(/\s+/), garde = [];
+      for (var wi = 0; wi < ws.length && garde.length < 3; wi++) {
+        var wn = norm(ws[wi]);
+        if (!wn || MOTS_VIDES.indexOf(wn) >= 0 || trouverVillesDans(ws[wi]).length || MOTS_ADRESSE.test(ws[wi]) || /mc\d|^mc$/i.test(wn)) break;
+        garde.push(ws[wi]);
+      }
+      if (garde.length) pre = garde.join(' ');
+    }
+    // dernier recours : une ligne d'un seul mot (prénom), lettres seulement
+    var seul = lignes.filter(function (l) {
+      var k = norm(l); return /^[^\d\s]{3,20}$/.test(l.trim()) && MOTS_VIDES.indexOf(k) < 0 && !trouverVillesDans(l).length &&
+        !COULEURS_WA.some(function (c) { return c[1].test(l); }) && !MOTS_ADRESSE.test(l);
+    })[0];
+    r.nom = pre || cand2[0] || seul || '';
+    if (!pre && !cand2[0] && seul) notes.push('prénom seul');
     if (!r.nom && expediteurs.length && !/\d{6}/.test(expediteurs[0])) { r.nom = expediteurs[0]; notes.push('nom = contact WhatsApp'); }
   }
   // la ville écrite seule dans l'adresse ne suffit pas
@@ -1344,6 +1368,13 @@ function lireCollerVrac_(lignesCibles) {
     if (!t) { sh.getRange(row, CC_HASH).setValue(''); continue; }
     dist = dist || lireVilles_();
     var r = extraireWA_(t, dist), cur = sh.getRange(row, 5, 1, 5).getValues()[0];
+    if (sh.getRange(row, 2).getValue() === '' && r.produit && r.produit.indexOf('?') < 0) {
+      try {
+        var k = lireCouts_(), tot = 0, ok = true;
+        lireArticles(r.produit).forEach(function (x) { var pr = k.prod[x.modele] && k.prod[x.modele].prix; if (pr) tot += pr * x.qte; else ok = false; });
+        if (ok && tot) sh.getRange(row, 2).setValue(tot);
+      } catch (e) { /* prix laissé vide */ }
+    }
     var neuf = [r.nom, r.ville, r.adresse, r.tel, r.produit].map(function (x, j) { return String(cur[j]).trim() ? cur[j] : x; });
     sh.getRange(row, 5, 1, 5).setValues([neuf]);
     sh.getRange(row, 1).setNote(r.notes.length ? 'Lecture auto : ' + r.notes.join(' · ') : null);
@@ -1389,3 +1420,9 @@ function onEdit(e) {
 }
 
 if (typeof module !== 'undefined') { module.exports.extraireWA_ = extraireWA_; }
+
+/** Test sans rien écrire : lit un exemple et affiche le résultat dans le journal d'exécution. */
+function testLectureWA() {
+  var ex = "[18/12/2026, 14:04] Ahmed: bghit lmontre mc08 lkahla\n[18/12/2026, 14:05] Ahmed: Karim Bennani\n[18/12/2026, 14:05] Ahmed: tanja hay bnimakada zan9a 5 rqm 12\n[18/12/2026, 14:06] Ahmed: 06 61 22 33 44";
+  console.log(JSON.stringify(extraireWA_(ex, lireVilles_())));
+}
