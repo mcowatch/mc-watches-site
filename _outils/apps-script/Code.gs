@@ -263,7 +263,7 @@ function traiterFeuille_(nom, dist, colis, creer, seuleLigne, liens, forcer) {
     if (groupe[c.row]) alerte.push('Colis groupé avec ' + groupe[c.row]);
     // création (une seule fois, seulement Confirmé, seulement si tout est bon)
     if (creer && !col && !c.code && c.statut === 'Confirmé' && (!seuleLigne || seuleLigne === c.row)) {
-      var bloque = (forcer && seuleLigne === c.row) ? c.problemeSansM : c.probleme;
+      var bloque = c.problemeSansM; // Sabah corrige avant de confirmer : l'alerte « À vérifier » ne bloque pas (18 Dec)
       if (bloque) alerte.push('PAS CRÉÉ : corriger le contrôle');
       else if (!pickupOk) alerte.push('PAS CRÉÉ : ID de ramassage manquant (⚙ Système)');
       else {
