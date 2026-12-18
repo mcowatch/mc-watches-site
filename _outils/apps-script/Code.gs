@@ -1067,6 +1067,7 @@ function majSante_(cmds, colis, k, factures) {
   }
 
   sh.clear();
+  sh.getRange(1, 1, out.length, 1).setNumberFormat('@'); // « mar 08/12 » reste du texte, pas une date
   sh.getRange(1, 1, out.length, W).setValues(out);
   sh.getRange(1, 1).setFontSize(14).setFontWeight('bold');
   sh.getRange(2, 1, 2, 1).setFontColor('#666666');
