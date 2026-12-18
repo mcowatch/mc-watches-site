@@ -403,14 +403,30 @@ button, a { -webkit-tap-highlight-color: transparent; }
   box-shadow: 0 0 0 1px rgba(234, 228, 214, 0.18);
 }
 
+/* La couronne de remontoir : tige fine + couronne striee, comme sur
+   une vraie montre (celle qui sert a regler l'heure). */
 .dial-crown {
   position: absolute;
   top: 50%;
-  right: -9.5%;
-  width: 3.4%;
-  height: 11%;
-  background: var(--gold);
-  border-radius: 2px;
+  right: -10.5%;
+  width: 4.2%;
+  height: 12%;
+  border-radius: 3px 5px 5px 3px;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,0.28), rgba(255,255,255,0.18) 45%, rgba(0,0,0,0.22)),
+    repeating-linear-gradient(180deg, var(--gold) 0 2px, #8a6a2c 2px 3.4px);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.45);
+  transform: translateY(-50%);
+}
+.dial-crown::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 18%;
+  height: 34%;
+  background: linear-gradient(180deg, #d9b766, #8a6a2c);
+  border-radius: 1px;
   transform: translateY(-50%);
 }
 

@@ -1824,7 +1824,7 @@
     document.querySelectorAll("[data-meilleure-vente]").forEach((a) => {
       if (!p) { a.remove(); return; }
       a.href = `produit.html?ref=${encodeURIComponent(p.reference)}`;
-      a.textContent = `Meilleure vente : ${p.reference} · ${prix(p.prix)}`;
+      a.textContent = "Meilleure vente";
     });
   }
 
