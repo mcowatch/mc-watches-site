@@ -772,7 +772,9 @@ function majPhase2_(colis) {
   try { factures = lignes_(get_('/invoices?page=1')); } catch (e) { factures = []; }
   majStock_(cmds, colis);
   majTableau_(cmds, colis, couts, factures, raisons);
-  majSante_(cmds, colis, couts, factures);
+  var autres = lireColler_();
+  try { majToutes_(cmds, autres, colis); } catch (e) { journal_('Toutes', '', '', 'ERREUR', String(e).slice(0, 300)); }
+  majSante_(cmds, colis, couts, factures, autres);
 }
 
 function lireCouts_() {
@@ -989,12 +991,13 @@ function lirePub_() {
  * ===================================================================== */
 var T_SANTE = 'Santé';
 
-function majSante_(cmds, colis, k, factures) {
+function majSante_(cmds, colis, k, factures, autres) {
   var d0 = reglage_('Santé : à partir du');
   var depart = d0 instanceof Date ? d0 : new Date(2026, 11, 17);
   depart = new Date(depart.getFullYear(), depart.getMonth(), depart.getDate());
-  majSanteOnglet_(T_SANTE, 1, depart, null, cmds, colis, k, factures);
-  majSanteOnglet_('Santé – historique', null, new Date(2026, 10, 1), depart, cmds, colis, k, factures);
+  var tous = cmds.concat((autres || []).map(function (c) { return { ts: c.ts, nom: c.nom }; }));
+  majSanteOnglet_(T_SANTE, 2, depart, null, tous, colis, k, factures);
+  majSanteOnglet_('Santé – historique', null, new Date(2026, 10, 1), depart, tous, colis, k, factures);
 }
 
 function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
@@ -1040,7 +1043,7 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
       fin ? liv / fin : '', ca, -cMontres, -cLiv, -cEmb, -cVir, -pubDh, profit, liv ? profit / liv : '', aEnc, inconnu ? inconnu : '', voyant];
   };
 
-  var head = ['Période', 'Pub ($)', 'Achats Meta', 'Commandes site', '$ pub / commande', 'Colis créés',
+  var head = ['Période', 'Pub ($)', 'Achats Meta', 'Commandes (site + IG + WhatsApp)', '$ pub / commande', 'Colis créés',
     'Livrés', 'Refusés', 'Annulés', 'En cours', 'Taux livraison', 'CA livré (DH)',
     '− Coût des montres (Coûts col. C)', '− Livraison Sendit (frais réels)', '− Emballage (Coûts G2:G5)', '− Frais virement Sendit (Coûts G6)', '− Pub (DH, Pub × Coûts G7)',
     'PROFIT (DH) = CA − coûts', 'Profit / livré (DH)', 'Argent en route (DH)', 'Pièces sans coût', 'Voyant'];
@@ -1109,4 +1112,66 @@ function lirePubJour_() {
     if (!d && m) d = new Date(+m[1], +m[2] - 1, +m[3]);
     return [d, Number(String(r[1]).replace(',', '.')) || 0, Number(r[2]) || 0];
   }).filter(function (r) { return r[0]; });
+}
+
+/* =====================================================================
+ * TOUTES LES COMMANDES : site + Instagram + WhatsApp (Coller ici) + Sendit hors feuille
+ * ===================================================================== */
+var T_TOUTES = 'Commandes (toutes)';
+var CC_RECU = CC_CODE + NOUV_C.length; // Q dans « Coller ici » : date de réception (auto)
+
+function lireColler_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(COLLER);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var n = sh.getLastRow() - 1;
+  sh.getRange(1, CC_RECU).setValue('Reçu le (auto)').setFontWeight('bold');
+  var v = sh.getRange(2, 1, n, CC_RECU).getValues(), now = new Date(), stamp = false;
+  var out = [];
+  v.forEach(function (r, i) {
+    if (!r[0]) return;
+    if (!(r[CC_RECU - 1] instanceof Date)) { r[CC_RECU - 1] = now; stamp = true; }
+    var a = String(r[0]);
+    out.push({ row: i + 2, ts: r[CC_RECU - 1], source: /\bIG @|instagram/i.test(a) ? 'Instagram' : 'WhatsApp / autre',
+      prix: r[1], statut: String(r[2]).trim(), nom: String(r[4]).trim(), ville: String(r[5]).trim(), tel: String(r[7]).trim(),
+      produits: String(r[8]).trim(), reference: String(r[9]).trim() || ('WA-' + (i + 2)), code: String(r[CC_CODE - 1]).trim() });
+  });
+  if (stamp) sh.getRange(2, CC_RECU, n, 1).setValues(v.map(function (r) { return [r[CC_RECU - 1] || '']; }));
+  return out;
+}
+
+function majToutes_(cmds, autres, colis) {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(T_TOUTES) || ss.insertSheet(T_TOUTES, 1);
+  var rows = [], pris = {};
+  var info = function (code) { var p = code && colis.byCode[code]; if (p) pris[code] = true; return p; };
+  cmds.forEach(function (c) {
+    var p = info(c.code);
+    rows.push([c.ts, 'Site', c.reference, c.nom, c.tel || c.telTape, c.ville || c.villeTapee, c.produits, Number(c.prix) || '', c.statut,
+      c.code, p ? (ISSUE[p.status] || p.status) : '', 'Form Responses 1 L' + c.row]);
+  });
+  autres.forEach(function (c) {
+    var p = info(c.code);
+    rows.push([c.ts, c.source, c.reference, c.nom, c.tel, c.ville, c.produits, Number(c.prix) || '', c.statut,
+      c.code, p ? (ISSUE[p.status] || p.status) : '', 'Coller ici L' + c.row]);
+  });
+  colis.liste.forEach(function (p) {
+    if (p.exclu || pris[p.code]) return;
+    rows.push([p.created, 'Sendit seulement (hors feuille)', p.reference, p.name, p.tel, p.ville, p.products, p.amount, '',
+      p.code, ISSUE[p.status] || p.status, 'Sendit (auto)']);
+  });
+  rows.sort(function (a, b) { return (b[0] || 0) - (a[0] || 0); });
+  var head = ['Date', 'Source', 'Réf', 'Nom', 'Téléphone', 'Ville', 'Produit', 'Montant (DH)', 'Statut (feuille)', 'Code Sendit', 'Statut Sendit', 'Où la modifier'];
+  sh.clear();
+  sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold').setBackground('#e8f0fe');
+  if (rows.length) {
+    sh.getRange(2, 5, rows.length, 1).setNumberFormat('@');
+    sh.getRange(2, 1, rows.length, head.length).setValues(rows);
+    sh.getRange(2, 1, rows.length, 1).setNumberFormat('dd/MM/yyyy HH:mm');
+  }
+  sh.setFrozenRows(1);
+  var src = {};
+  rows.forEach(function (r) { src[r[1]] = (src[r[1]] || 0) + 1; });
+  sh.getRange(1, head.length + 2, 1, 2).setValues([['Total par source', '']]).setFontWeight('bold');
+  var k = Object.keys(src);
+  if (k.length) sh.getRange(2, head.length + 2, k.length, 2).setValues(k.map(function (s) { return [s, src[s]]; }));
 }
