@@ -273,6 +273,8 @@
       "لم يتم الإرسال. تحقق من اتصالك وأعد المحاولة.",
 
     /* --- commande plus claire (déc. 2026) --- */
+    "Nous vous écrirons sur WhatsApp au {tel}": "سنراسلك على واتساب على الرقم {tel}",
+    "Montre MC-08 à bracelet noir, notre meilleure vente": "ساعة MC-08 بسوار أسود، الأكثر مبيعاً",
     "Meilleure vente": "الأكثر مبيعاً",
     "Rien à payer en ligne": "لا دفع عبر الإنترنت",
     "Vous payez au livreur": "تدفع لعامل التوصيل",

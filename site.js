@@ -76,6 +76,13 @@
     if (typeof window.fbq === "function") window.fbq("track", evenement, donnees || {});
   };
 
+  /* Évènements à nous (pas des évènements standard Meta) : ils servent
+     seulement à voir où les clients abandonnent le formulaire, dans
+     Gestionnaire d'évènements > Évènements personnalisés.            */
+  const pixelPerso = (evenement, donnees) => {
+    if (typeof window.fbq === "function") window.fbq("trackCustom", evenement, donnees || {});
+  };
+
   const refProduit = (p) => p.reference || p.nom || "";
 
   /* ---------- Prix d'une commande ----------
@@ -303,7 +310,7 @@
           : c.zone
           ? `<textarea id="${pfx}-${c.id}" name="${c.id}" rows="2" autocomplete="${c.auto}" required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err"></textarea>`
           : `<input id="${pfx}-${c.id}" name="${c.id}" type="${c.type || "text"}" autocomplete="${c.auto}" ${c.type === "tel" ? 'inputmode="tel"' : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">`}
-        <p class="field-help" id="${pfx}-${c.id}-aide">${c.aide || ""}${c.pays ? ` <button type="button" class="lien-pays" data-autre-pays>Numéro étranger ?</button>` : ""}</p>
+        <p class="field-help" id="${pfx}-${c.id}-aide"><span data-aide-txt>${c.aide || ""}</span>${c.pays ? ` <button type="button" class="lien-pays" data-autre-pays>Numéro étranger ?</button>` : ""}</p>
         <p class="field-error" id="${pfx}-${c.id}-err" role="alert"></p>
       </div>`).join("");
   }
@@ -538,7 +545,13 @@
         form.querySelector("#of-coul-err").textContent = "Choisissez une couleur.";
         premier = selC;
       }
-      if (premier) { premier.focus(); return; }
+      if (premier) {
+        pixelPerso("FormulaireErreur", {
+          champs: [...form.querySelectorAll('[aria-invalid="true"]')].map((x) => x.name).join(",")
+        });
+        premier.focus();
+        return;
+      }
 
       const c = saisie();
       valeurs.client = c.client;
@@ -620,6 +633,7 @@
       lienAlt.href = lienWa();
       const altReset = lienAlt.closest(".order-alt");
       if (altReset) altReset.hidden = true;
+      form.dataset.commence = "";
       el.showModal();
       /* Pas de curseur dans un champ à l'ouverture : sur téléphone le
          clavier cacherait le prix et la couleur. */
@@ -672,6 +686,38 @@
     }
     dlg.ouvrir(p, couleur, surCouleur);
   }
+
+  /* Pendant la saisie du téléphone : dès que le numéro est bon, on
+     l'affiche tel que nous l'utiliserons. Le client voit une faute de
+     frappe avant d'envoyer (sinon : injoignable, commande annulée). */
+  const numeroLisible = (pays, saisi) => {
+    const n = numeroInternational(pays, saisi);
+    if (!n) return "";
+    if (pays === "MA") return ("0" + n.slice(4)).replace(/(\d{2})(?=\d)/g, "$1 ").trim();
+    return n;
+  };
+  document.addEventListener("input", (e) => {
+    const champ = e.target;
+    if (!champ || champ.name !== "tel") return;
+    const form = champ.form;
+    const aide = champ.closest(".field") && champ.closest(".field").querySelector("[data-aide-txt]");
+    if (!form || !aide) return;
+    const pays = form.elements.pays ? form.elements.pays.value : "MA";
+    const lisible = numeroLisible(pays, champ.value);
+    aide.textContent = lisible
+      ? TPL("Nous vous écrirons sur WhatsApp au {tel}", { tel: lisible })
+      : "Exemple : 06 12 34 56 78";
+    aide.classList.toggle("tel-ok", !!lisible);
+  });
+
+  /* Premier caractère tapé dans un formulaire de commande : une fois
+     par ouverture, pour mesurer combien commencent à remplir.       */
+  document.addEventListener("input", (e) => {
+    const form = e.target && e.target.closest && e.target.closest(".order-form");
+    if (!form || form.dataset.commence === "1") return;
+    form.dataset.commence = "1";
+    pixelPerso("FormulaireCommence", { champ: e.target.name || "" });
+  });
 
   /* "Numéro étranger ?" : affiche la liste des pays (Maroc par défaut). */
   document.addEventListener("click", (e) => {
@@ -1470,14 +1516,113 @@
 
       poser(ticks[h], "hr");
       if (m !== h) poser(ticks[m], "min");
-      if (s !== h && s !== m) poser(ticks[s], "sec");
+      /* la seconde n'est plus une graduation qui saute : c'est la
+         trotteuse dorée qui glisse (voir plus bas) */
 
-      dernier.hr = h; dernier.min = m; dernier.sec = s;
+      dernier.hr = h; dernier.min = m; dernier.sec = -1;
     }
 
+    /* Chiffres autour de la lunette : les heures 1 à 12 en clair,
+       l'heure en cours bien visible, et le chiffre de la minute en
+       cours à côté de sa graduation (il prend la place du chiffre
+       d'heure quand les deux tombent au même endroit).              */
+    var RN = 106;
+    var chiffres = [];
+    function texte(cls, i, contenu) {
+      var a = (i / N) * Math.PI * 2 - Math.PI / 2;
+      var t = document.createElementNS(NS, "text");
+      t.setAttribute("x", (100 + Math.cos(a) * RN).toFixed(2));
+      t.setAttribute("y", (100 + Math.sin(a) * RN).toFixed(2));
+      t.setAttribute("class", cls);
+      t.textContent = contenu;
+      g.appendChild(t);
+      return t;
+    }
+    var ROMAINS = ["I","II","III","IIII","V","VI","VII","VIII","IX","X","XI","XII"];
+    for (var hN = 1; hN <= 12; hN++) chiffres[(hN * 5) % 60] = texte("num", (hN * 5) % 60, ROMAINS[hN - 1]);
+    var numMin = texte("num num-min", 0, "");
+    var majChiffres = function () {
+      var d = new Date(), m = d.getMinutes(), hh = d.getHours() % 12 || 12;
+      var a = (m / N) * Math.PI * 2 - Math.PI / 2;
+      numMin.setAttribute("x", (100 + Math.cos(a) * RN).toFixed(2));
+      numMin.setAttribute("y", (100 + Math.sin(a) * RN).toFixed(2));
+      numMin.textContent = (m < 10 ? "0" : "") + m;
+      chiffres.forEach(function (c, i) {
+        if (!c) return;
+        c.setAttribute("class", "num" + ((i / 5 || 12) === hh ? " num-hr" : ""));
+        c.style.visibility = i === m ? "hidden" : "";
+      });
+    };
+
     lire();
-    setInterval(lire, 250);
+    majChiffres();
+    setInterval(function () { lire(); majChiffres(); }, 250);
+
+    /* Trotteuse dorée sur la lunette, et photo qui tourne avec elle,
+       en balayage continu comme une montre automatique. Les deux
+       sont calculées dans la même image, avec le même angle : le
+       bracelet reste pile sur la trotteuse. AXE = angle du bracelet
+       sur la photo (ACCUEIL-NOIR : bracelet horizontal, montre au
+       centre). Sans transition CSS, le passage de 59 à 0 s ne se
+       voit pas (360° = 0°). Visiteur qui demande moins d'animation :
+       un cran par seconde.                                          */
+    var trotteuse = document.createElementNS(NS, "line");
+    trotteuse.setAttribute("x1", "100");
+    trotteuse.setAttribute("y1", String(100 - R));
+    trotteuse.setAttribute("x2", "100");
+    trotteuse.setAttribute("y2", String(100 - R + LONG.sec));
+    trotteuse.setAttribute("class", "tk tk-sec trotteuse");
+    g.appendChild(trotteuse);
+
+    /* Les photos de toutes les couleurs MC-08 défilent dans le cadran
+       (fondu toutes les 7 s). Même recadrage pour toutes : montre au
+       centre, bracelet horizontal, donc toutes suivent la trotteuse. */
+    var premiere = document.querySelector(".dial-photo");
+    var photos = premiere ? [premiere] : [];
+    var COULEURS = [
+      ["MARRON", "marron"], ["BLEU", "bleu"], ["VERT", "verte"],
+      ["GRIS", "grise"], ["NOIRNOIR", "noir, cadran noir"]
+    ];
+    var calmeDefile = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (premiere && !calmeDefile) {
+      window.addEventListener("load", function () {
+        COULEURS.forEach(function (c) {
+          var im = document.createElement("img");
+          im.className = "dial-photo dial-photo-suite";
+          im.src = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=2";
+          im.srcset = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=2 800w, images/mc08/ACCUEIL-" + c[0] + "-1200.webp?v=2 1200w";
+          im.sizes = premiere.sizes;
+          im.alt = "";
+          im.setAttribute("aria-hidden", "true");
+          im.width = 1200; im.height = 1200;
+          premiere.parentNode.insertBefore(im, premiere.nextSibling);
+          photos.push(im);
+        });
+        var ordre = [premiere].concat(photos.slice(1));
+        var n = 0;
+        setInterval(function () {
+          var suivant = ordre[(n + 1) % ordre.length];
+          if (!suivant.complete || !suivant.naturalWidth) return;
+          ordre[n].classList.remove("visible");
+          n = (n + 1) % ordre.length;
+          suivant.classList.add("visible");
+        }, 7000);
+      });
+    }
+    var AXE = 90;
+    var calme = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var balayer = function () {
+      var d = new Date();
+      var deg = (d.getSeconds() + (calme ? 0 : d.getMilliseconds() / 1000)) * 6;
+      trotteuse.setAttribute("transform", "rotate(" + deg.toFixed(2) + " 100 100)");
+      var rot = "rotate(" + (deg - AXE).toFixed(2) + "deg)";
+      for (var k = 0; k < photos.length; k++) photos[k].style.transform = rot;
+    };
+    balayer();
+    if (calme) setInterval(balayer, 250);
+    else (function boucle() { balayer(); requestAnimationFrame(boucle); })();
   }
+
 
   /* ---------- Page panier ----------
      Le parcours complet sur une vraie page : les articles, le
@@ -1613,7 +1758,13 @@
         formEl.querySelector("#pg-" + c.id + "-err").textContent = ok ? "" : (c.id === "tel" ? erreurTel(pays) : c.erreur);
         if (!ok && !premier) premier = champ;
       });
-      if (premier) { premier.focus(); return; }
+      if (premier) {
+        pixelPerso("FormulaireErreur", {
+          champs: [].slice.call(formEl.querySelectorAll('[aria-invalid="true"]')).map(function (x) { return x.name; }).join(",")
+        });
+        premier.focus();
+        return;
+      }
 
       var nomC = separerNom(vals.client);
       var c = {
@@ -1673,7 +1824,7 @@
     document.querySelectorAll("[data-meilleure-vente]").forEach((a) => {
       if (!p) { a.remove(); return; }
       a.href = `produit.html?ref=${encodeURIComponent(p.reference)}`;
-      a.textContent = `Meilleure vente : ${p.reference} · ${prix(p.prix)}`;
+      a.textContent = "Meilleure vente";
     });
   }
 

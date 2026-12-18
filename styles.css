@@ -373,6 +373,20 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .tk-min { stroke-opacity: 0.92; stroke-width: 5; }
 .tk-hr { stroke-opacity: 1; stroke-width: 7; }
 .tk-sec { stroke: var(--gold); stroke-opacity: 1; stroke-width: 5; }
+.dial-ring { overflow: visible; }
+.dial-photo-suite { opacity: 0; transition: opacity 1.2s ease; }
+.dial-photo-suite.visible { opacity: 1; }
+.dial-ring .num {
+  fill: var(--bone); fill-opacity: 0.5;
+  font-family: var(--f-text); font-size: 9px; font-weight: 500;
+  text-anchor: middle; dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+.dial-ring .num-hr { fill-opacity: 1; font-weight: 700; font-size: 10.5px; }
+.dial-ring .num:not(.num-min) { letter-spacing: -0.3px; }
+.dial-ring .num-min { fill: var(--bone); fill-opacity: 1; font-weight: 700; font-size: 9px; }
+[dir="rtl"] .dial-ring .num { direction: ltr; }
+@media (max-width: 480px) { .dial-crown { display: none; } }
 
 @keyframes dial-in {
   from { opacity: 0; transform: rotate(-30deg) scale(0.96); }
@@ -389,14 +403,30 @@ button, a { -webkit-tap-highlight-color: transparent; }
   box-shadow: 0 0 0 1px rgba(234, 228, 214, 0.18);
 }
 
+/* La couronne de remontoir : tige fine + couronne striee, comme sur
+   une vraie montre (celle qui sert a regler l'heure). */
 .dial-crown {
   position: absolute;
   top: 50%;
-  right: -5%;
-  width: 3.4%;
-  height: 11%;
-  background: var(--gold);
-  border-radius: 2px;
+  right: -10.5%;
+  width: 4.2%;
+  height: 12%;
+  border-radius: 3px 5px 5px 3px;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,0.28), rgba(255,255,255,0.18) 45%, rgba(0,0,0,0.22)),
+    repeating-linear-gradient(180deg, var(--gold) 0 2px, #8a6a2c 2px 3.4px);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.45);
+  transform: translateY(-50%);
+}
+.dial-crown::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 18%;
+  height: 34%;
+  background: linear-gradient(180deg, #d9b766, #8a6a2c);
+  border-radius: 1px;
   transform: translateY(-50%);
 }
 
@@ -1627,15 +1657,9 @@ main { flex: 1 0 auto; }
    La montre tourne dans sa lunette graduee
    ====================================================== */
 
-/* Une seule valeur a changer pour la vitesse : --tour.
-   La lunette, elle, reste fixe : c'est la montre qui tourne. */
-:root { --tour: 72s; }
-@keyframes montre-tourne { to { transform: rotate(360deg); } }
-.dial-photo { animation: montre-tourne var(--tour) linear infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .dial-photo { animation: none; }
-}
+/* La montre tourne avec la trotteuse doree de la lunette, un tour
+   par minute : c'est site.js (initCadran) qui donne l'angle, pour que
+   le bracelet reste pile sur la seconde. Plus d'animation CSS ici. */
 
 /* ======================================================
    Page panier : articles, recapitulatif, livraison
@@ -2119,3 +2143,8 @@ select[name="pays"][hidden] { display: none; }
 .video-fiche { margin-top: clamp(40px, 6vw, 72px); }
 .video-fiche h2 { margin-bottom: 16px; font-size: clamp(1.4rem, 2.6vw, 1.9rem); }
 .video-fiche video { display: block; width: 100%; max-width: 760px; max-height: 80vh; background: var(--case); }
+.field-help .tel-ok { color: var(--gold-ink); font-weight: 600; }
+
+/* la photo de l'accueil tourne avec la seconde (voir initCadran) */
+.dial-photo { will-change: transform; }
+.dial-ring line.trotteuse { transition: none; }
