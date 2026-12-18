@@ -735,6 +735,8 @@ function installerPhase2_() {
   if (!ss.getSheetByName(T_TDB)) ss.insertSheet(T_TDB, 0);
   var sys = ss.getSheetByName(T_SYS);
   if (!reglageExiste_('Restock : stock sous')) sys.appendRow(['Restock : stock sous', 5, 'Règle de Sabah : moins de 5 pièces ET commandes qui continuent.']);
+  if (!reglageExiste_('Voyant vert : $ pub par commande ≤')) sys.appendRow(['Voyant vert : $ pub par commande ≤', 5.5, 'Règle « ça marche » MC-08 (Ads Manager).']);
+  if (!reglageExiste_('Voyant rouge : $ pub par commande >')) sys.appendRow(['Voyant rouge : $ pub par commande >', 7.08, 'Seuil de rentabilité MC-08 (Finance, 18 déc., emballage 8 DH ESTIMATION).']);
   if (!reglageExiste_('Restock : commandes min sur 7 j')) sys.appendRow(['Restock : commandes min sur 7 j', 1, '« Les commandes continuent » = au moins X commandes de cette couleur sur 7 jours (à confirmer par Sabah).']);
 }
 
@@ -769,6 +771,7 @@ function majPhase2_(colis) {
   try { factures = lignes_(get_('/invoices?page=1')); } catch (e) { factures = []; }
   majStock_(cmds, colis);
   majTableau_(cmds, colis, couts, factures, raisons);
+  majSante_(cmds, colis, couts, factures);
 }
 
 function lireCouts_() {
@@ -975,4 +978,117 @@ function lirePub_() {
       return [d, Number(String(r[1]).replace(',', '.'))];
     })
     .filter(function (r) { return r[0] && r[1] > 0; });
+}
+
+/* =====================================================================
+ * SANTÉ : jour par jour, semaine, mois (pub + commandes + colis + profit)
+ * Pub = onglet « Pub » (une ligne par jour, Meta). Colis comptés à leur
+ * date de création, commandes à leur date, virements à leur date.
+ * Voyant : $ de pub par commande site vs seuils de ⚙ Système.
+ * ===================================================================== */
+var T_SANTE = 'Santé';
+
+function majSante_(cmds, colis, k, factures) {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(T_SANTE) || ss.insertSheet(T_SANTE, 1);
+  var vert = Number(reglage_('Voyant vert : $ pub par commande ≤')) || 5.5;
+  var rouge = Number(reglage_('Voyant rouge : $ pub par commande >')) || 7.08;
+  var pub = lirePubJour_();
+  var now = new Date();
+  var jour0 = function (d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  var lundi = function (d) { var x = jour0(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  var debut = new Date(2026, 10, 1);
+
+  var ligne = function (label, a, b) {
+    var dans = function (d) { return d && d >= a && d < b; };
+    var pubUsd = 0, achats = 0;
+    pub.forEach(function (p) { if (dans(p[0])) { pubUsd += p[1]; achats += p[2]; } });
+    var site = cmds.filter(function (c) { return dans(c.ts) && !/test/i.test(c.nom); }).length;
+    var pc = colis.liste.filter(function (x) { return !x.exclu && dans(x.created); });
+    var liv = 0, ref = 0, ann = 0, cours = 0, ca = 0, couts = 0, aEnc = 0, inconnu = 0;
+    pc.forEach(function (x) {
+      if (x.status === 'DELIVERED') {
+        liv++; ca += x.amount; couts += x.fee;
+        if (!x.articles.length) inconnu++;
+        x.articles.forEach(function (a2) { var c = k.prod[a2.modele]; if (c && c.cout !== null && !isNaN(c.cout)) couts += c.cout * a2.qte; else inconnu += a2.qte; });
+      } else if (x.status === 'REJECTED') ref++;
+      else if (x.status === 'CANCELED') ann++;
+      else { cours++; aEnc += x.amount; }
+      if (x.status !== 'PENDING') couts += emballage_(x.articles, k).dh;
+    });
+    couts += factures.filter(function (f) { return dans(dateSendit_(f.date + ' 12:00:00')); }).length * k.virement;
+    var pubDh = pubUsd * k.taux, profit = ca - couts - pubDh;
+    var fin = liv + ref + ann;
+    var parCmd = site ? pubUsd / site : (pubUsd > 0 ? 999 : '');
+    var voyant;
+    if (!pubUsd && !pc.length && !site) voyant = '';
+    else if (pubUsd > 0 && site === 0) voyant = '🔴 pub sans commande';
+    else if (pubUsd === 0) voyant = profit >= 0 ? '🟢' : '🟠';
+    else voyant = parCmd <= vert ? '🟢' : parCmd <= rouge ? '🟠' : '🔴';
+    if (voyant && cours > fin) voyant += ' ⏳';
+    return [label, pubUsd, pubDh, achats, site, parCmd === 999 ? '' : parCmd, pc.length, liv, ref, ann, cours,
+      fin ? liv / fin : '', ca, couts, profit, liv ? profit / liv : '', aEnc, inconnu ? inconnu : '', voyant];
+  };
+
+  var head = ['Période', 'Pub ($)', 'Pub (DH)', 'Achats Meta', 'Commandes site', '$ pub / commande', 'Colis créés',
+    'Livrés', 'Refusés', 'Annulés', 'En cours', 'Taux livraison', 'CA livré (DH)', 'Coûts sans pub (DH)',
+    'PROFIT (DH)', 'Profit / livré (DH)', 'Argent en route (DH)', 'Pièces sans coût', 'Voyant'];
+  var W = head.length, out = [], fmt = [];
+  var bloc = function (titre) { out.push([titre].concat(Array(W - 1).fill(''))); fmt.push('titre'); out.push(head.slice()); fmt.push('head'); };
+
+  out.push(['MC WATCHES – SANTÉ DE L\'ENTREPRISE'].concat(Array(W - 1).fill(''))); fmt.push('h1');
+  out.push(['Mis à jour ' + Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') +
+    '. Voyant = $ de pub par commande du site : 🟢 ≤ ' + vert + ' $, 🟠 ≤ ' + rouge + ' $ (seuil de rentabilité MC-08), 🔴 au-dessus. ⏳ = la plupart des colis sont encore en route : profit pas encore final.'].concat(Array(W - 1).fill(''))); fmt.push('note');
+  out.push(['Profit = CA livré − coût des montres − livraison Sendit − emballage − frais de virement − pub. Colis comptés au jour de leur création. Coûts inconnus (onglet Coûts vide) = non comptés, voir « Pièces sans coût ».'].concat(Array(W - 1).fill(''))); fmt.push('note');
+
+  bloc('PAR MOIS');
+  for (var m = new Date(now.getFullYear(), now.getMonth(), 1); m >= debut; m = new Date(m.getFullYear(), m.getMonth() - 1, 1)) {
+    out.push(ligne(Utilities.formatDate(m, Session.getScriptTimeZone(), 'MMMM yyyy'), m, new Date(m.getFullYear(), m.getMonth() + 1, 1))); fmt.push('row');
+  }
+  out.push(ligne('TOTAL depuis le début', debut, new Date(now.getTime() + 864e5))); fmt.push('total');
+
+  bloc('PAR SEMAINE (lundi → dimanche)');
+  for (var w = lundi(now); w >= lundi(debut); w = new Date(w.getFullYear(), w.getMonth(), w.getDate() - 7)) {
+    var fin7 = new Date(w.getFullYear(), w.getMonth(), w.getDate() + 7);
+    out.push(ligne('Sem. du ' + Utilities.formatDate(w, Session.getScriptTimeZone(), 'dd/MM'), w, fin7)); fmt.push('row');
+  }
+
+  bloc('PAR JOUR (60 derniers jours)');
+  for (var i = 0; i < 60; i++) {
+    var d = jour0(new Date(now.getTime() - i * 864e5));
+    if (d < debut) break;
+    var r = ligne(Utilities.formatDate(d, Session.getScriptTimeZone(), 'EEE dd/MM'), d, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
+    out.push(r); fmt.push('row');
+  }
+
+  sh.clear();
+  sh.getRange(1, 1, out.length, W).setValues(out);
+  sh.getRange(1, 1).setFontSize(14).setFontWeight('bold');
+  sh.getRange(2, 1, 2, 1).setFontColor('#666666');
+  var num = [[2, '#,##0.00'], [3, '#,##0'], [6, '0.00'], [12, '0%'], [13, '#,##0'], [14, '#,##0'], [15, '#,##0'], [16, '#,##0'], [17, '#,##0']];
+  fmt.forEach(function (f, i) {
+    var r = i + 1;
+    if (f === 'titre') sh.getRange(r, 1, 1, W).setFontWeight('bold').setBackground('#1f3864').setFontColor('#ffffff');
+    if (f === 'head') sh.getRange(r, 1, 1, W).setFontWeight('bold').setBackground('#e8f0fe').setWrap(true);
+    if (f === 'total') sh.getRange(r, 1, 1, W).setFontWeight('bold').setBackground('#fff4d6');
+    if (f === 'row' || f === 'total') {
+      num.forEach(function (n) { sh.getRange(r, n[0]).setNumberFormat(n[1]); });
+      var p = out[i][14];
+      if (p !== '' && p !== 0) sh.getRange(r, 15).setFontColor(p > 0 ? '#137333' : '#c5221f').setFontWeight('bold');
+    }
+  });
+  sh.setColumnWidth(1, 150); sh.setFrozenColumns(1);
+  for (var c = 2; c <= W; c++) sh.setColumnWidth(c, 90);
+  sh.setColumnWidth(W, 150);
+}
+
+/** Pub par jour : onglet « Pub », colonnes Date | Dépense ($) | Achats Meta | Notes */
+function lirePubJour_() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(T_PUB);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().map(function (r) {
+    var d = r[0] instanceof Date ? r[0] : null, m = String(r[0]).match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!d && m) d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return [d, Number(String(r[1]).replace(',', '.')) || 0, Number(r[2]) || 0];
+  }).filter(function (r) { return r[0]; });
 }
