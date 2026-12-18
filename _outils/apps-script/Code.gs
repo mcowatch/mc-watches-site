@@ -403,6 +403,7 @@ function ecrireOngletSendit_(colis, liens) {
   });
   sh.clearContents();
   sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+  sh.getRange('G:G').setNumberFormat('@'); // garder le 0 du téléphone
   if (rows.length) sh.getRange(2, 1, rows.length, head.length).setValues(rows);
   sh.setFrozenRows(1);
 }
