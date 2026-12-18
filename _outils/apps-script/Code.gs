@@ -959,6 +959,10 @@ function lirePub_() {
   var sh = SpreadsheetApp.getActive().getSheetByName(T_PUB);
   if (!sh || sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues()
-    .filter(function (r) { return r[0] instanceof Date && Number(r[1]) > 0; })
-    .map(function (r) { return [r[0], Number(r[1])]; });
+    .map(function (r) {
+      var d = r[0] instanceof Date ? r[0] : null, m = String(r[0]).match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (!d && m) d = new Date(+m[1], +m[2] - 1, +m[3]);
+      return [d, Number(String(r[1]).replace(',', '.'))];
+    })
+    .filter(function (r) { return r[0] && r[1] > 0; });
 }
