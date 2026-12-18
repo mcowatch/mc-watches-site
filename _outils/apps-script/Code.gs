@@ -1034,6 +1034,10 @@ function majSante_(cmds, colis, k, factures) {
     'Livrés', 'Refusés', 'Annulés', 'En cours', 'Taux livraison', 'CA livré (DH)', 'Coûts sans pub (DH)',
     'PROFIT (DH)', 'Profit / livré (DH)', 'Argent en route (DH)', 'Pièces sans coût', 'Voyant'];
   var W = head.length, out = [], fmt = [];
+  var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  var JOURS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+  var dd = function (d) { return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); };
+  var vide = function (r) { return !r[1] && !r[4] && !r[6]; };
   var bloc = function (titre) { out.push([titre].concat(Array(W - 1).fill(''))); fmt.push('titre'); out.push(head.slice()); fmt.push('head'); };
 
   out.push(['MC WATCHES – SANTÉ DE L\'ENTREPRISE'].concat(Array(W - 1).fill(''))); fmt.push('h1');
@@ -1043,22 +1047,23 @@ function majSante_(cmds, colis, k, factures) {
 
   bloc('PAR MOIS');
   for (var m = new Date(now.getFullYear(), now.getMonth(), 1); m >= debut; m = new Date(m.getFullYear(), m.getMonth() - 1, 1)) {
-    out.push(ligne(Utilities.formatDate(m, Session.getScriptTimeZone(), 'MMMM yyyy'), m, new Date(m.getFullYear(), m.getMonth() + 1, 1))); fmt.push('row');
+    out.push(ligne(MOIS[m.getMonth()] + ' ' + m.getFullYear(), m, new Date(m.getFullYear(), m.getMonth() + 1, 1))); fmt.push('row');
   }
   out.push(ligne('TOTAL depuis le début', debut, new Date(now.getTime() + 864e5))); fmt.push('total');
 
   bloc('PAR SEMAINE (lundi → dimanche)');
   for (var w = lundi(now); w >= lundi(debut); w = new Date(w.getFullYear(), w.getMonth(), w.getDate() - 7)) {
     var fin7 = new Date(w.getFullYear(), w.getMonth(), w.getDate() + 7);
-    out.push(ligne('Sem. du ' + Utilities.formatDate(w, Session.getScriptTimeZone(), 'dd/MM'), w, fin7)); fmt.push('row');
+    var rw = ligne('Sem. du ' + dd(w), w, fin7);
+    if (!vide(rw)) { out.push(rw); fmt.push('row'); }
   }
 
-  bloc('PAR JOUR (60 derniers jours)');
+  bloc('PAR JOUR (60 derniers jours, jours sans activité masqués)');
   for (var i = 0; i < 60; i++) {
     var d = jour0(new Date(now.getTime() - i * 864e5));
     if (d < debut) break;
-    var r = ligne(Utilities.formatDate(d, Session.getScriptTimeZone(), 'EEE dd/MM'), d, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
-    out.push(r); fmt.push('row');
+    var r = ligne(JOURS[d.getDay()] + ' ' + dd(d), d, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
+    if (!vide(r)) { out.push(r); fmt.push('row'); }
   }
 
   sh.clear();
