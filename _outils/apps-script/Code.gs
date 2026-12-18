@@ -772,7 +772,7 @@ function majPhase2_(colis) {
   try { factures = lignes_(get_('/invoices?page=1')); } catch (e) { factures = []; }
   majStock_(cmds, colis);
   majTableau_(cmds, colis, couts, factures, raisons);
-  var autres = lireColler_();
+  var autres = lireColler_(colis);
   try { majToutes_(cmds, autres, colis); } catch (e) { journal_('Toutes', '', '', 'ERREUR', String(e).slice(0, 300)); }
   majSante_(cmds, colis, couts, factures, autres);
 }
@@ -1120,16 +1120,20 @@ function lirePubJour_() {
 var T_TOUTES = 'Commandes (toutes)';
 var CC_RECU = CC_CODE + NOUV_C.length; // Q dans « Coller ici » : date de réception (auto)
 
-function lireColler_() {
+function lireColler_(colis) {
   var sh = SpreadsheetApp.getActive().getSheetByName(COLLER);
   if (!sh || sh.getLastRow() < 2) return [];
   var n = sh.getLastRow() - 1;
+  if (sh.getMaxColumns() < CC_RECU) sh.insertColumnsAfter(sh.getMaxColumns(), CC_RECU - sh.getMaxColumns());
   sh.getRange(1, CC_RECU).setValue('Reçu le (auto)').setFontWeight('bold');
   var v = sh.getRange(2, 1, n, CC_RECU).getValues(), now = new Date(), stamp = false;
   var out = [];
   v.forEach(function (r, i) {
     if (!r[0]) return;
-    if (!(r[CC_RECU - 1] instanceof Date)) { r[CC_RECU - 1] = now; stamp = true; }
+    if (!(r[CC_RECU - 1] instanceof Date)) {
+      var pc = colis && colis.byCode[String(r[CC_CODE - 1]).trim()];
+      r[CC_RECU - 1] = (pc && pc.created) || now; stamp = true; // ancienne ligne : date du colis Sendit
+    }
     var a = String(r[0]);
     out.push({ row: i + 2, ts: r[CC_RECU - 1], source: /\bIG @|instagram/i.test(a) ? 'Instagram' : 'WhatsApp / autre',
       prix: r[1], statut: String(r[2]).trim(), nom: String(r[4]).trim(), ville: String(r[5]).trim(), tel: String(r[7]).trim(),
