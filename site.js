@@ -394,18 +394,22 @@
          à sa place.                                                  */
       /* Couleur et quantité sur UNE ligne, le total juste dessous :
          le formulaire tient en moins de hauteur sur téléphone.     */
-      /* Couleur : des ronds de couleur à toucher (sans photo, demande de Sabah) (une liste déroulante
-         passait inaperçue). La couleur choisie est encadrée en or et
-         son nom s'affiche à côté de « Couleur ».                     */
+      /* Couleur : une liste déroulante, avec à côté la photo de la
+         couleur choisie et son rond de couleur (demande de Sabah).
+         La photo change à chaque choix.                              */
+      const cDe = (nom) => p.couleurs.find((c) => c.nom === nom);
       const choixCouleur = p.couleurs && p.couleurs.length > 1
-        ? `<div class="oc-coul" role="radiogroup" aria-labelledby="of-coul-titre">
-             <p class="oc-titre" id="of-coul-titre">Couleur : <strong data-coul-nom>${couleur ? esc(couleur) : "à choisir"}</strong></p>
-             <input type="hidden" id="of-coul" name="coul" value="${esc(couleur)}">
-             <div class="coul-tuiles">
-               ${p.couleurs.map((c) => `<button type="button" class="coul-tuile" role="radio" aria-checked="${c.nom === couleur}" data-coul="${esc(c.nom)}"${dispo(c) ? "" : " disabled"}>
-                 <i class="coul-rond" style="${style(c)}"></i>
-                 <span>${esc(c.nom)}${dispo(c) ? "" : " <small>(épuisé)</small>"}</span>
-               </button>`).join("")}
+        ? `<div class="oc-coul">
+             <div class="oc-photo" data-coul-photo>${cDe(couleur) ? `<img ${attrsPhoto(cDe(couleur).vignette || cDe(couleur).photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(couleur)}">` : "<span>?</span>"}</div>
+             <div class="oc-choix">
+               <label for="of-coul">Couleur</label>
+               <div class="oc-select">
+                 <i class="coul-rond" data-coul-rond${cDe(couleur) ? ` style="${style(cDe(couleur))}"` : ""}></i>
+                 <select id="of-coul" name="coul" required>
+                   <option value=""${couleur ? "" : " selected"}>Choisir</option>
+                   ${p.couleurs.map((c) => `<option value="${esc(c.nom)}"${dispo(c) ? "" : " disabled"}${c.nom === couleur ? " selected" : ""}>${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}</option>`).join("")}
+                 </select>
+               </div>
              </div>
            </div>`
         : "";
@@ -438,17 +442,19 @@
 
       resume.querySelector("#of-qte").addEventListener("change", (e) => majTotal(Number(e.target.value)));
       const selCoul = resume.querySelector("#of-coul");
-      resume.querySelectorAll(".coul-tuile").forEach((t) => t.addEventListener("click", () => {
-        const nom = t.dataset.coul;
-        selCoul.value = nom;
+      if (selCoul) selCoul.addEventListener("change", () => {
+        const nom = selCoul.value;
+        const c = cDe(nom);
         etat.couleur = nom;
-        resume.querySelectorAll(".coul-tuile").forEach((x) => x.setAttribute("aria-checked", String(x === t)));
-        resume.querySelector("[data-coul-nom]").textContent = T(nom);
+        const cadre = resume.querySelector("[data-coul-photo]");
+        cadre.innerHTML = c ? `<img ${attrsPhoto(c.vignette || c.photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(nom)}">` : "<span>?</span>";
+        const rond = resume.querySelector("[data-coul-rond]");
+        rond.setAttribute("style", c ? style(c) : "");
         selCoul.removeAttribute("aria-invalid");
         resume.querySelector(".oc-coul").classList.remove("is-erreur");
         resume.querySelector("#of-coul-err").textContent = "";
         if (etat.surCouleur) etat.surCouleur(nom);
-      }));
+      });
       majTotal(1);
     };
 
@@ -614,7 +620,7 @@
         selC.setAttribute("aria-invalid", "true");
         form.querySelector("#of-coul-err").textContent = "Choisissez une couleur.";
         form.querySelector(".oc-coul").classList.add("is-erreur");
-        premier = form.querySelector(".coul-tuile:not([disabled])") || selC;
+        premier = selC;
       }
       if (premier) {
         pixelPerso("FormulaireErreur", {

@@ -2260,26 +2260,23 @@ select[name="pays"][hidden] { display: none; }
 .wa-float { color: var(--bone); background: var(--case); box-shadow: 0 6px 20px rgba(18, 18, 18, 0.35), inset 0 0 0 1px rgba(234, 228, 214, 0.35); }
 .wa-float:hover { color: var(--case); background: var(--bone); }
 
-/* Formulaire : choix de la couleur, un rond de couleur + le nom (19 déc.) */
-.oc-coul { margin-top: 12px; }
-.oc-titre { margin: 0 0 8px; font-family: var(--f-display); font-size: 0.9375rem; font-weight: 600; }
-.oc-titre strong { color: var(--gold-ink); }
-.coul-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.coul-tuile {
-  position: relative; display: grid; justify-items: center; align-content: start; gap: 6px;
-  min-width: 0; min-height: 84px; padding: 10px 4px 8px;
-  background: #fff; border: 1px solid var(--line); border-radius: 4px;
-  font-family: var(--f-display); font-size: 0.8rem; font-weight: 600; line-height: 1.2;
-  color: var(--ink); cursor: pointer; text-align: center;
+/* Formulaire : couleur en liste déroulante + photo de la couleur choisie (19 déc.) */
+.oc-coul { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: end; margin-top: 12px; }
+.oc-photo {
+  width: 84px; height: 84px; overflow: hidden; border-radius: 4px;
+  background: #fff; border: 1px solid var(--line); display: grid; place-items: center;
+  color: var(--muted); font-family: var(--f-display); font-size: 1.6rem; font-weight: 700;
 }
-.coul-rond { width: 34px; height: 34px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(18, 18, 18, 0.25); }
-.coul-tuile[aria-checked="true"] { border: 2px solid var(--gold); box-shadow: 0 0 0 2px rgba(201, 162, 75, 0.35); padding: 9px 3px 7px; }
-.coul-tuile[aria-checked="true"]::after {
-  content: "✓"; position: absolute; top: 4px; right: 4px; width: 20px; height: 20px;
-  display: grid; place-items: center; border-radius: 50%;
-  background: var(--gold); color: var(--case); font-size: 12px; font-weight: 700;
+.oc-photo img { width: 100%; height: 100%; object-fit: cover; }
+.oc-choix label { display: block; margin-bottom: 5px; font-family: var(--f-display); font-size: 0.875rem; font-weight: 600; }
+.oc-select { position: relative; }
+.coul-rond {
+  position: absolute; left: 12px; top: 50%; width: 20px; height: 20px; margin-top: -10px;
+  border-radius: 50%; pointer-events: none; background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(18, 18, 18, 0.3);
 }
-[dir="rtl"] .coul-tuile[aria-checked="true"]::after { right: auto; left: 4px; }
-.coul-tuile[disabled] { opacity: 0.45; cursor: not-allowed; }
-.oc-coul.is-erreur .coul-tuiles { outline: 2px solid #A3261A; outline-offset: 3px; }
-@media (min-width: 480px) { .coul-tuiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.coul-rond:not([style]), .coul-rond[style=""] { box-shadow: inset 0 0 0 1px rgba(18, 18, 18, 0.2); background: repeating-linear-gradient(45deg, #eee 0 3px, #fff 3px 6px); }
+.order-dialog .oc-select select { padding-left: 42px; }
+[dir="rtl"] .coul-rond { left: auto; right: 12px; }
+[dir="rtl"] .order-dialog .oc-select select { padding-left: 12px; padding-right: 42px; }
+.oc-coul.is-erreur select { border-color: #A3261A; box-shadow: inset 0 0 0 1px #A3261A; }

@@ -297,6 +297,7 @@
     "Choisissez une couleur.": "اختر اللون.",
     "Choisissez d'abord une couleur.": "اختر اللون أولاً.",
     "à choisir": "اختر",
+    "Choisir": "اختر",
     "Ajouté au panier.": "أُضيف إلى السلة.",
     "Voir le panier et commander": "عرض السلة وإتمام الطلب",
     "Livraison gratuite partout au Maroc · Paiement à la livraison": "توصيل مجاني إلى جميع أنحاء المغرب · الدفع عند التسليم",
