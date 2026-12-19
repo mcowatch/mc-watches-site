@@ -2148,3 +2148,114 @@ select[name="pays"][hidden] { display: none; }
 /* la photo de l'accueil tourne avec la seconde (voir initCadran) */
 .dial-photo { will-change: transform; }
 .dial-ring line.trotteuse { transition: none; }
+
+/* ------------------------------------------------------
+   Visiteurs des pubs : prix d'abord, formulaire plus court
+   (déc. 2026, deuxième passe)
+   ------------------------------------------------------ */
+
+/* Le panier flottant restait affiché avec « 0 » : l'attribut hidden
+   était écrasé par display:inline-flex. Il ne s'affiche plus que
+   quand le panier contient quelque chose.                        */
+.pan-flot[hidden] { display: none; }
+
+/* Fiche : les trois garanties en ligne, visibles seulement sur
+   téléphone, dans le bloc du haut. */
+.tete-garanties { display: none; }
+
+@media (max-width: 820px) {
+  /* Le fil d'Ariane prend une ligne pour rien sur téléphone. */
+  .product-page .crumbs { display: none; }
+  .product-page { padding-top: 14px; }
+
+  /* Fiche : prix d'abord. Le bloc du haut (nom, prix, garanties)
+     passe au-dessus des photos ; le reste suit sous les photos. */
+  .detail { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .detail-info { display: contents; }
+  .fiche-tete { order: 1; margin-bottom: 12px; }
+  .detail-gallery { order: 2; }
+  .detail-info > :not(.fiche-tete) { order: 3; }
+  .detail-info > .swatch-group { margin-top: 18px; }
+
+  .fiche-tete {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    column-gap: 12px;
+  }
+  .fiche-tete .badge-fiche { grid-column: 1 / -1; justify-self: start; margin-bottom: 6px; }
+  .fiche-tete .card-ref { display: none; }
+  .fiche-tete h1 { margin: 0; font-size: 1.55rem; line-height: 1.1; }
+  .fiche-tete .detail-price { margin: 0; font-size: 1.6rem; line-height: 1.1; }
+  .fiche-tete .card-delivery { display: none; }
+  .tete-garanties {
+    grid-column: 1 / -1;
+    display: flex; flex-wrap: wrap; gap: 4px 14px;
+    margin: 8px 0 0; padding: 0; list-style: none;
+    font-family: var(--f-display); font-size: 0.82rem; font-weight: 600;
+  }
+  .tete-garanties li { display: inline-flex; align-items: center; gap: 5px; }
+  .tete-garanties li::before {
+    content: ""; width: 9px; height: 5px; margin-top: -3px;
+    border-left: 2px solid var(--gold-ink); border-bottom: 2px solid var(--gold-ink);
+    transform: rotate(-45deg);
+  }
+
+  /* Photo carrée sur téléphone : plus de montre visible, et le
+     bloc du dessous remonte. */
+  .detail-media { aspect-ratio: 1 / 1; }
+}
+
+/* Formulaire : couleur et quantité côte à côte, total dessous. */
+.order-choix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: 10px;
+  margin-top: 12px;
+}
+.order-choix.sans-coul { grid-template-columns: 120px; }
+.order-choix label {
+  display: block; margin-bottom: 5px;
+  font-family: var(--f-display); font-size: 0.875rem; font-weight: 600;
+}
+.order-tot-fiche { align-items: center; gap: 12px; }
+.order-tot-fiche span { color: var(--muted); font-size: 0.85rem; font-weight: 500; }
+.order-tot-fiche strong { font-size: 1.35rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.order-summary { margin-bottom: 16px; padding: 12px 0; }
+.order-dialog .field { margin-bottom: 12px; }
+.order-dialog textarea::placeholder { color: #8E8777; opacity: 1; font-size: 0.9rem; }
+
+/* Le bouton « Commander » reste collé en bas pendant la saisie. */
+.order-pied {
+  position: sticky; bottom: 0; z-index: 2;
+  margin: 4px calc(-1 * clamp(20px, 4vw, 32px)) 0;
+  padding: 10px clamp(20px, 4vw, 32px) calc(10px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  box-shadow: 0 -8px 16px rgba(18, 18, 18, 0.08);
+}
+.order-pied .order-submit { width: 100%; }
+.order-pied .order-send-error:empty { display: none; }
+
+/* ------------------------------------------------------
+   L'or = acheter (décision de Sabah, 19 déc. 2026)
+   Seuls les boutons « Commander » sont dorés. WhatsApp et les
+   boutons de navigation sur fond sombre passent en clair.
+   ------------------------------------------------------ */
+.btn-achat,
+.on-dark .btn-achat {
+  color: var(--case);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.btn-achat:hover,
+.on-dark .btn-achat:hover { color: var(--case); background: #B8903A; border-color: #B8903A; }
+
+/* Fond sombre : bouton plein en ivoire au lieu de l'or */
+.on-dark .btn-solid:not(.btn-achat) { color: var(--case); background: var(--bone); border-color: var(--bone); }
+.on-dark .btn-solid:not(.btn-achat):hover { background: #fff; border-color: #fff; }
+
+/* WhatsApp : plus jamais doré */
+.nav .nav-cta { color: var(--bone); background: transparent; box-shadow: inset 0 0 0 1px var(--bone-muted); }
+.nav .nav-cta:hover { color: var(--case); background: var(--bone); }
+.wa-float { color: var(--bone); background: var(--case); box-shadow: 0 6px 20px rgba(18, 18, 18, 0.35), inset 0 0 0 1px rgba(234, 228, 214, 0.35); }
+.wa-float:hover { color: var(--case); background: var(--bone); }
