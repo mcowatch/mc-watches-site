@@ -772,7 +772,7 @@ function majPhase2_(colis) {
   });
   var couts = lireCouts_();
   var factures = [];
-  try { factures = lignes_(get_('/invoices?page=1')); } catch (e) { factures = []; }
+  try { factures = lireFactures_(couts); } catch (e) { factures = []; journal_('Virements', '', '', 'ERREUR', String(e).slice(0, 300)); }
   majStock_(cmds, colis);
   majTableau_(cmds, colis, couts, factures, raisons);
   try { installerLectureVrac_(); lireCollerVrac_(); } catch (e) { journal_('Lecture WA', '', '', 'ERREUR', String(e).slice(0, 300)); }
@@ -781,13 +781,38 @@ function majPhase2_(colis) {
   majSante_(cmds, colis, couts, factures, autres);
 }
 
+/** Toutes les factures (virements) Sendit, toutes pages. Ajoute les nouvelles à l'onglet « Virements Sendit » sans toucher aux anciennes lignes. */
+var T_VIR = 'Virements Sendit';
+function lireFactures_(k) {
+  var all = [], page = 1, last = 1;
+  do {
+    var j = get_('/invoices?page=' + page);
+    all = all.concat(lignes_(j));
+    last = Number(j.last_page || (j.data && j.data.last_page)) || 1;
+    page++;
+  } while (page <= last && page <= 50);
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(T_VIR);
+  if (!sh) { sh = ss.insertSheet(T_VIR); sh.getRange(1, 1, 1, 5).setValues([['Facture', 'Date', 'Versé par Sendit (DH)', 'Frais virement (DH)', 'Statut']]).setFontWeight('bold'); }
+  var n = sh.getLastRow(), vus = {};
+  if (n > 1) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r) { vus[String(r[0]).trim()] = true; });
+  var nouv = all.filter(function (f) { return f.code && !vus[f.code]; })
+    .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); })
+    .map(function (f) { return [f.code, String(f.date), Number(f.amount) || 0, k.virement, f.status || '']; });
+  if (nouv.length) {
+    sh.getRange(n + 1, 2, nouv.length, 1).setNumberFormat('@');
+    sh.getRange(n + 1, 1, nouv.length, 5).setValues(nouv);
+  }
+  return all;
+}
+
 function lireCouts_() {
   var sh = SpreadsheetApp.getActive().getSheetByName(T_COUTS);
   var v = sh.getRange(2, 1, 11, 4).getValues(), p = sh.getRange(2, 6, 6, 2).getValues();
   var prod = {};
   v.forEach(function (r) { prod[r[0]] = { prix: Number(r[1]) || 0, cout: r[2] === '' ? null : Number(r[2]), statut: r[3] }; });
   return { prod: prod, outils: Number(p[0][1]) || 0, carton1: Number(p[1][1]) || 0, carton2: Number(p[2][1]) || 0,
-           boite: Number(p[3][1]) || 0, virement: Number(p[4][1]) || 0, taux: Number(p[5][1]) || 10 };
+           boite: Number(p[3][1]) || 0, virement: Number(p[4][1]) || 0, taux: Number(p[5][1]) || 10,
+           fraisCmd: Number(String(sh.getRange('G10').getValue()).replace(',', '.')) || 0 };
 }
 
 function emballage_(articles, k) {
@@ -884,7 +909,7 @@ function majTableau_(cmds, colis, k, factures, raisons) {
     'Livrés', 'Refusés à la porte', 'Annulés chez Sendit', 'En cours / pas encore ramassés',
     'Taux de livraison (livrés ÷ colis terminés)', 'Refus à la porte (refusés ÷ arrivés chez le client)',
     'Chiffre d\'affaires livré (DH)', 'Coût des produits livrés (DH)', 'Frais de livraison Sendit (DH)',
-    'Emballage (DH, tous colis partis)', 'Frais de virement Sendit (DH)', 'Pub (DH)',
+    'Emballage (DH, tous colis partis)', 'Frais de virement Sendit (DH)', 'Pub (DH)', 'Frais par commande (DH, Coûts G10 × commandes)',
     'PROFIT (DH)', 'Profit par commande livrée (DH)', 'Argent reçu de Sendit (DH)', 'Coûts inconnus (pièces livrées sans coût)'
   ];
   var cols = periodes.map(function (p) {
@@ -907,10 +932,11 @@ function majTableau_(cmds, colis, k, factures, raisons) {
     var fac = factures.filter(function (f) { return dans(dateSendit_(f.date + ' 12:00:00'), p); });
     var vir = fac.length * k.virement, recu = fac.reduce(function (s, f) { return s + (Number(f.amount) || 0); }, 0);
     var pubDh = pub.filter(function (w) { return dans(w[0], p); }).reduce(function (s, w) { return s + w[1]; }, 0) * k.taux;
-    var profit = ca - cp - frais - emb - vir - pubDh;
+    var fCmd = site.length * k.fraisCmd;
+    var profit = ca - cp - frais - emb - vir - pubDh - fCmd;
     return [site.length, annAv, hors, pc.length, liv.length, ref.length, ann.length, enCours,
       fin ? liv.length / fin : '', (liv.length + ref.length) ? ref.length / (liv.length + ref.length) : '',
-      ca, cp, frais, emb, vir, pubDh, profit, liv.length ? profit / liv.length : '', recu, inconnu];
+      ca, cp, frais, emb, vir, pubDh, fCmd, profit, liv.length ? profit / liv.length : '', recu, inconnu];
   });
   var tab = [['MC WATCHES – TABLEAU DE BORD', '', '', '', '', ''],
              ['Mis à jour : ' + Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') + ' (toutes les 10 min). Colis comptés à leur date de création. Pub = onglet Pub.', '', '', '', '', ''],
@@ -969,8 +995,8 @@ function majTableau_(cmds, colis, k, factures, raisons) {
   sh.getRange(3, 1, 1, w).setFontWeight('bold').setBackground('#e8f0fe');
   sh.getRange(4, 2, lignes.length, 5).setNumberFormat('#,##0');
   sh.getRange(12, 2, 2, 5).setNumberFormat('0%');
-  sh.getRange(20, 1, 1, w).setFontWeight('bold').setBackground('#e6f4ea');
-  sh.getRange(21, 2, 1, 5).setNumberFormat('#,##0');
+  sh.getRange(21, 1, 1, w).setFontWeight('bold').setBackground('#e6f4ea');
+  sh.getRange(22, 2, 1, 5).setNumberFormat('#,##0');
   for (var i = 1; i <= tab.length; i++) if (/^(PAR PRODUIT|RAISONS|À FAIRE)/.test(tab[i - 1][0])) sh.getRange(i, 1, 1, w).setFontWeight('bold').setBackground('#e8f0fe');
   sh.setColumnWidth(1, 330); sh.setFrozenRows(3);
 }
@@ -1034,7 +1060,8 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
       if (x.status !== 'PENDING') cEmb += emballage_(x.articles, k).dh;
     });
     var cVir = factures.filter(function (f) { return dans(dateSendit_(f.date + ' 12:00:00')); }).length * k.virement;
-    var pubDh = pubUsd * k.taux, profit = ca - cMontres - cLiv - cEmb - cVir - pubDh;
+    var fCmd = site * k.fraisCmd;
+    var pubDh = pubUsd * k.taux, profit = ca - cMontres - cLiv - cEmb - cVir - pubDh - fCmd;
     var fin = liv + ref + ann;
     var parCmd = site ? pubUsd / site : (pubUsd > 0 ? 999 : '');
     var voyant;
@@ -1044,12 +1071,12 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
     else voyant = parCmd <= vert ? '🟢' : parCmd <= rouge ? '🟠' : '🔴';
     if (voyant && cours > fin) voyant += ' ⏳';
     return [label, pubUsd, achats, site, parCmd === 999 ? '' : parCmd, pc.length, liv, ref, ann, cours,
-      fin ? liv / fin : '', ca, -cMontres, -cLiv, -cEmb, -cVir, -pubDh, profit, liv ? profit / liv : '', aEnc, inconnu ? inconnu : '', voyant];
+      fin ? liv / fin : '', ca, -cMontres, -cLiv, -cEmb, -cVir, -pubDh, -fCmd, profit, liv ? profit / liv : '', aEnc, inconnu ? inconnu : '', voyant];
   };
 
   var head = ['Période', 'Pub ($)', 'Achats Meta', 'Commandes (site + IG + WhatsApp)', '$ pub / commande', 'Colis créés',
     'Livrés', 'Refusés', 'Annulés', 'En cours', 'Taux livraison', 'CA livré (DH)',
-    '− Coût des montres (Coûts col. C)', '− Livraison Sendit (frais réels)', '− Emballage (Coûts G2:G5)', '− Frais virement Sendit (Coûts G6)', '− Pub (DH, Pub × Coûts G7)',
+    '− Coût des montres (Coûts col. C)', '− Livraison Sendit (frais réels)', '− Emballage (Coûts G2:G5)', '− Frais virement Sendit (Coûts G6)', '− Pub (DH, Pub × Coûts G7)', '− Frais par commande (Coûts G10 × commandes)',
     'PROFIT (DH) = CA − coûts', 'Profit / livré (DH)', 'Argent en route (DH)', 'Pièces sans coût', 'Voyant'];
   var W = head.length, out = [], fmt = [];
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -1062,7 +1089,7 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
   out.push(['MC WATCHES – SANTÉ DE L\'ENTREPRISE, ' + periode].concat(Array(W - 1).fill(''))); fmt.push('h1');
   out.push(['Mis à jour ' + Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') +
     '. Voyant = $ de pub par commande du site : 🟢 ≤ ' + vert + ' $, 🟠 ≤ ' + rouge + ' $ (seuil de rentabilité MC-08), 🔴 au-dessus. ⏳ = la plupart des colis sont encore en route : profit pas encore final.'].concat(Array(W - 1).fill(''))); fmt.push('note');
-  out.push(['Lire de gauche à droite : CA livré − chaque coût = PROFIT. Les coûts viennent de l\'onglet Coûts (montres, emballage, virement, taux $), de Sendit (frais de livraison réels) et de l\'onglet Pub. Retours et annulations : 0 DH chez Sendit. Montres sans coût dans Coûts = non comptées (colonne « Pièces sans coût »).'].concat(Array(W - 1).fill(''))); fmt.push('note');
+  out.push(['Lire de gauche à droite : CA livré − chaque coût = PROFIT. Les coûts viennent de l\'onglet Coûts (montres, emballage, virement, taux $, frais par commande G10), de Sendit (frais de livraison réels) et de l\'onglet Pub. Retours et annulations : 0 DH chez Sendit. Montres sans coût dans Coûts = non comptées (colonne « Pièces sans coût »).'].concat(Array(W - 1).fill(''))); fmt.push('note');
 
   bloc('PAR MOIS');
   for (var m = new Date(now.getFullYear(), now.getMonth(), 1); m >= new Date(debut.getFullYear(), debut.getMonth(), 1); m = new Date(m.getFullYear(), m.getMonth() - 1, 1)) {
@@ -1090,7 +1117,7 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
   sh.getRange(1, 1, out.length, W).setValues(out);
   sh.getRange(1, 1).setFontSize(14).setFontWeight('bold');
   sh.getRange(2, 1, 2, 1).setFontColor('#666666');
-  var num = [[2, '#,##0.00'], [3, '0'], [4, '0'], [5, '0.00'], [6, '0'], [7, '0'], [8, '0'], [9, '0'], [10, '0'], [11, '0%'], [12, '#,##0'], [13, '#,##0'], [14, '#,##0'], [15, '#,##0'], [16, '#,##0'], [17, '#,##0'], [18, '#,##0'], [19, '#,##0'], [20, '#,##0']];
+  var num = [[2, '#,##0.00'], [3, '0'], [4, '0'], [5, '0.00'], [6, '0'], [7, '0'], [8, '0'], [9, '0'], [10, '0'], [11, '0%'], [12, '#,##0'], [13, '#,##0'], [14, '#,##0'], [15, '#,##0'], [16, '#,##0'], [17, '#,##0'], [18, '#,##0'], [19, '#,##0'], [20, '#,##0'], [21, '#,##0']];
   fmt.forEach(function (f, i) {
     var r = i + 1;
     if (f === 'titre') sh.getRange(r, 1, 1, W).setFontWeight('bold').setBackground('#1f3864').setFontColor('#ffffff');
@@ -1098,8 +1125,8 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
     if (f === 'total') sh.getRange(r, 1, 1, W).setFontWeight('bold').setBackground('#fff4d6');
     if (f === 'row' || f === 'total') {
       num.forEach(function (n) { sh.getRange(r, n[0]).setNumberFormat(n[1]); });
-      var p = out[i][17];
-      if (p !== '' && p !== 0) sh.getRange(r, 18).setFontColor(p > 0 ? '#137333' : '#c5221f').setFontWeight('bold');
+      var p = out[i][18];
+      if (p !== '' && p !== 0) sh.getRange(r, 19).setFontColor(p > 0 ? '#137333' : '#c5221f').setFontWeight('bold');
     }
   });
   sh.setColumnWidth(1, 150); sh.setFrozenColumns(1);
@@ -1198,6 +1225,7 @@ var MOTS_VIDES = ('salam slm salut bonjour bonsoir merci mrc chokran choukran ch
   'السلام عليكم سلام مرحبا شكرا بغيت نبغي واخا الساعة الثمن').split(' ');
 var MOTS_ADRESSE = /\b(rue|hay|hy|7ay|quartier|qrt|derb|drb|lot|lotissement|r[ée]sidence|res|imm|immeuble|appt?|app|bloc|n°|no|num|rqm|ra9m|avenue|av|bd|boulevard|douar|zan9a|zanka|zenqa|znqa|cit[ée]|secteur|sect|al massira|massira|gh|groupe|etage|[ée]tage|villa|cartier)\b|حي|زنقة|شارع|رقم|درب|دوار|عمارة|اقامة|إقامة|تجزئة|الطابق/i;
 var COULEURS_WA = [
+  ['Noir cadran blanc', /(cadran|tableau|cadra|wjeh|wajh)\s*(blanc|blanche|white|byed|bid|bida|bayda|byda)|(noir|black|k7la|kahla|ka7la)\s+(et\s+|w\s*)?(blanc|white|byed|bida|bayda)/i],
   ['Noir', /\b(?:l|el|al)?(noir|noire|black|k7el|k7al|ka7la|k7la|kahla|kahl|ka7l|khal)\b|اسود|أسود|كحلة|كحل/i],
   ['Marron', /\b(?:l|el|al)?(marron|maron|marone|brun|brown|chocolat|9ahwi|qahwi|kahwi|9ahoui|kahoui)\b|بني|قهوي|قهوية|ماروني/i],
   ['Gris', /\b(?:l|el|al)?(gris|grise|grey|gray|rmadi|rmadia|rmadiya)\b|رمادي|رمادية/i],
