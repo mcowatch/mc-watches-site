@@ -394,25 +394,31 @@
          à sa place.                                                  */
       /* Couleur et quantité sur UNE ligne, le total juste dessous :
          le formulaire tient en moins de hauteur sur téléphone.     */
+      /* Couleur : des vignettes photo à toucher (une liste déroulante
+         passait inaperçue). La couleur choisie est encadrée en or et
+         son nom s'affiche à côté de « Couleur ».                     */
       const choixCouleur = p.couleurs && p.couleurs.length > 1
-        ? `<div class="oc-coul">
-             <label for="of-coul">Couleur</label>
-             <select id="of-coul" name="coul" required>
-               <option value=""${couleur ? "" : " selected"}>Choisissez une couleur</option>
-               ${p.couleurs.map((c) => `<option value="${esc(c.nom)}"${dispo(c) ? "" : " disabled"}${c.nom === couleur ? " selected" : ""}>${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}</option>`).join("")}
-             </select>
+        ? `<div class="oc-coul" role="radiogroup" aria-labelledby="of-coul-titre">
+             <p class="oc-titre" id="of-coul-titre">Couleur : <strong data-coul-nom>${couleur ? esc(couleur) : "à choisir"}</strong></p>
+             <input type="hidden" id="of-coul" name="coul" value="${esc(couleur)}">
+             <div class="coul-tuiles">
+               ${p.couleurs.map((c) => `<button type="button" class="coul-tuile" role="radio" aria-checked="${c.nom === couleur}" data-coul="${esc(c.nom)}"${dispo(c) ? "" : " disabled"}>
+                 <img ${attrsPhoto(c.photos[0], TAILLE.mini)} width="160" height="120" loading="lazy" decoding="async" alt="">
+                 <span><i class="chip-dot" style="${style(c)}"></i>${esc(c.nom)}${dispo(c) ? "" : " <small>(épuisé)</small>"}</span>
+               </button>`).join("")}
+             </div>
            </div>`
         : "";
       resume.innerHTML = `
         <p class="order-product"><strong>${esc(p.nom)}</strong>${couleur && !choixCouleur ? `<span>${esc(couleur)}</span>` : ""}</p>
-        <div class="order-choix${choixCouleur ? "" : " sans-coul"}">
-          ${choixCouleur}
+        ${choixCouleur}
+        ${choixCouleur ? '<p class="field-error" id="of-coul-err" role="alert"></p>' : ""}
+        <div class="order-choix sans-coul">
           <div class="oc-qte">
             <label for="of-qte">Quantité</label>
             <select id="of-qte" name="qte">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n}</option>`).join("")}</select>
           </div>
         </div>
-        ${choixCouleur ? '<p class="field-error" id="of-coul-err" role="alert"></p>' : ""}
         ${offreLot(p) ? `<p data-offre hidden style="margin:6px 0 0;font-weight:600"></p>` : ""}
         <div class="order-line-tot order-tot-fiche">
           <span>Livraison gratuite. Paiement à la livraison.</span>
@@ -432,12 +438,17 @@
 
       resume.querySelector("#of-qte").addEventListener("change", (e) => majTotal(Number(e.target.value)));
       const selCoul = resume.querySelector("#of-coul");
-      if (selCoul) selCoul.addEventListener("change", () => {
-        etat.couleur = selCoul.value;
+      resume.querySelectorAll(".coul-tuile").forEach((t) => t.addEventListener("click", () => {
+        const nom = t.dataset.coul;
+        selCoul.value = nom;
+        etat.couleur = nom;
+        resume.querySelectorAll(".coul-tuile").forEach((x) => x.setAttribute("aria-checked", String(x === t)));
+        resume.querySelector("[data-coul-nom]").textContent = T(nom);
         selCoul.removeAttribute("aria-invalid");
+        resume.querySelector(".oc-coul").classList.remove("is-erreur");
         resume.querySelector("#of-coul-err").textContent = "";
-        if (etat.surCouleur) etat.surCouleur(selCoul.value);
-      });
+        if (etat.surCouleur) etat.surCouleur(nom);
+      }));
       majTotal(1);
     };
 
@@ -602,7 +613,8 @@
       if (selC && !selC.value) {
         selC.setAttribute("aria-invalid", "true");
         form.querySelector("#of-coul-err").textContent = "Choisissez une couleur.";
-        premier = selC;
+        form.querySelector(".oc-coul").classList.add("is-erreur");
+        premier = form.querySelector(".coul-tuile:not([disabled])") || selC;
       }
       if (premier) {
         pixelPerso("FormulaireErreur", {
