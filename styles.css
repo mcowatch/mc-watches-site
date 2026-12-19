@@ -2235,3 +2235,27 @@ select[name="pays"][hidden] { display: none; }
 }
 .order-pied .order-submit { width: 100%; }
 .order-pied .order-send-error:empty { display: none; }
+
+/* ------------------------------------------------------
+   L'or = acheter (décision de Sabah, 19 déc. 2026)
+   Seuls les boutons « Commander » sont dorés. WhatsApp et les
+   boutons de navigation sur fond sombre passent en clair.
+   ------------------------------------------------------ */
+.btn-achat,
+.on-dark .btn-achat {
+  color: var(--case);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.btn-achat:hover,
+.on-dark .btn-achat:hover { color: var(--case); background: #B8903A; border-color: #B8903A; }
+
+/* Fond sombre : bouton plein en ivoire au lieu de l'or */
+.on-dark .btn-solid:not(.btn-achat) { color: var(--case); background: var(--bone); border-color: var(--bone); }
+.on-dark .btn-solid:not(.btn-achat):hover { background: #fff; border-color: #fff; }
+
+/* WhatsApp : plus jamais doré */
+.nav .nav-cta { color: var(--bone); background: transparent; box-shadow: inset 0 0 0 1px var(--bone-muted); }
+.nav .nav-cta:hover { color: var(--case); background: var(--bone); }
+.wa-float { color: var(--bone); background: var(--case); box-shadow: 0 6px 20px rgba(18, 18, 18, 0.35), inset 0 0 0 1px rgba(234, 228, 214, 0.35); }
+.wa-float:hover { color: var(--case); background: var(--bone); }

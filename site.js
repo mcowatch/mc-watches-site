@@ -349,7 +349,7 @@
                le client le voit pendant toute la saisie.             -->
           <div class="order-pied">
             <p class="field-error order-send-error" role="alert"></p>
-            <button type="submit" class="btn btn-solid order-submit">Commander</button>
+            <button type="submit" class="btn btn-solid btn-achat order-submit">Commander</button>
           </div>
           <p class="order-fine">Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.</p>
           <p class="order-alt" hidden><a data-alt-wa target="_blank" rel="noopener">Commander sur WhatsApp à la place</a></p>
@@ -940,14 +940,14 @@
        et en bouton plein, « Commander » juste dessous pour qui veut
        cette seule montre tout de suite, puis les détails. Tous de la
        même taille : « Voir les détails » se voyait à peine en petit
-       lien. Seul le panier est plein, pour qu'on sache lequel est
-       l'action principale.                                          */
+       lien. Seul « Commander » est plein et doré : l'or veut dire
+       « acheter » partout sur le site (décision de Sabah, 19 déc.).                                          */
     const actions = avecCouleurs
-      ? `<button type="button" class="btn btn-solid" data-panier>Ajouter au panier</button>
-         <button type="button" class="btn btn-ghost" data-order>Commander</button>
+      ? `<button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
+         <button type="button" class="btn btn-ghost" data-panier>Ajouter au panier</button>
          <a class="btn btn-ghost" data-details>Voir les détails</a>`
-      : `<button type="button" class="btn btn-solid" data-panier>Ajouter au panier</button>
-         <button type="button" class="btn btn-ghost" data-order>Commander</button>
+      : `<button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
+         <button type="button" class="btn btn-ghost" data-panier>Ajouter au panier</button>
          <a class="btn btn-ghost" data-wa target="_blank" rel="noopener">Poser une question</a>`;
 
     const carte = html(`
@@ -1227,7 +1227,7 @@
           </div>
 
           <div class="detail-actions">
-            <button type="button" class="btn btn-solid" data-order>Commander</button>
+            <button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
             <button type="button" class="btn btn-ghost" data-panier>Ajouter au panier</button>
             <a class="btn btn-ghost btn-wa" data-wa target="_blank" rel="noopener">Poser une question sur WhatsApp</a>
           </div>
@@ -1267,7 +1267,7 @@
           <strong>${prix(p.prix)}</strong>
           <span>Livraison gratuite · Paiement à la livraison</span>
         </div>
-        <button type="button" class="btn btn-solid" data-order-barre>Commander</button>
+        <button type="button" class="btn btn-solid btn-achat" data-order-barre>Commander</button>
       </div>
 
       <section class="others" aria-labelledby="autres-titre">
@@ -1765,7 +1765,7 @@
 
     formEl.innerHTML = champsHTML("pg") +
       '<p class="field-error order-send-error" role="alert"></p>' +
-      '<button type="submit" class="btn btn-solid pg-envoyer">Commander</button>' +
+      '<button type="submit" class="btn btn-solid btn-achat pg-envoyer">Commander</button>' +
       '<p class="order-fine">Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.</p>';
 
     var err = formEl.querySelector(".order-send-error"),
