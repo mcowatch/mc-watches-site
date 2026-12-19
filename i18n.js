@@ -330,8 +330,6 @@
     "Gratuite": "مجاني",
     "Total": "المجموع",
     "Ex. : Hay Salam, rue 12, n° 5, près de la mosquée": "مثال: حي السلام، شارع 12، رقم 5، قرب المسجد",
-    "Ajoutez le quartier et la rue (ou un repère) pour que le livreur vous trouve. Ou touchez Commander pour envoyer tel quel.":
-      "أضف الحي والشارع (أو علامة قريبة) ليجدك عامل التوصيل. أو اضغط «اطلب الآن» للإرسال كما هو.",
     "Chaque montre après la première coûte 49 DH de moins. Prix final : vous payez au livreur à la réception, rien à l'avance. Échange ou retour sans motif sous 7 jours.":
       "كل ساعة بعد الأولى تكلّف 49 درهم أقل. الثمن نهائي: تدفع لعامل التوصيل عند التسلّم، ولا شيء مقدماً. تبديل أو إرجاع بدون سبب داخل 7 أيام.",
     "Continuer mes achats": "متابعة التسوق",
