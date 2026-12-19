@@ -247,7 +247,12 @@
      Renvoie null si le numero ne colle pas au pays choisi.            */
   const numeroInternational = (codePays, saisi) => {
     const p = paysDe(codePays);
-    let n = String(saisi || "").replace(/[^\d+]/g, "");
+    /* Chiffres arabes (٠١٢…) ou persans (۰۱۲…) d'un clavier arabe :
+       convertis en 0-9, sinon le numéro était refusé.             */
+    let n = String(saisi || "")
+      .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+      .replace(/[^\d+]/g, "");
     n = n.replace(/^\+/, "").replace(/^00/, "");
     if (p.ind && n.startsWith(p.ind) && n.length > p.ind.length) n = n.slice(p.ind.length);
     if (!p.garde0) n = n.replace(/^0+/, "");
@@ -263,13 +268,14 @@
     /* Un seul champ pour le nom : moins à taper sur téléphone. Il est
        coupé en prénom + nom au moment de l'envoi (separerNom), pour
        remplir les deux questions du formulaire Google comme avant. */
-    { id: "client", label: "Nom et prénom", auto: "name", erreur: "Indiquez votre nom et prénom." },
+    { id: "client", label: "Nom et prénom", auto: "name", cap: "words", erreur: "Indiquez votre nom et prénom." },
     { id: "tel", label: "Téléphone", auto: "tel", type: "tel", pays: true,
       aide: "Exemple : 06 12 34 56 78",
       erreur: "Numéro marocain : 10 chiffres, par exemple 06 12 34 56 78." },
-    { id: "ville", label: "Ville", auto: "address-level2", erreur: "Indiquez votre ville." },
+    { id: "ville", label: "Ville", auto: "address-level2", cap: "words", erreur: "Indiquez votre ville." },
     { id: "adresse", label: "Adresse de livraison", auto: "street-address", zone: true,
-      aide: "Quartier, rue, numéro, repère.", erreur: "Indiquez votre adresse de livraison." }
+      aide: "Quartier, rue, numéro, repère.", exemple: "Ex. : Hay Salam, rue 12, n° 5, près de la mosquée",
+      erreur: "Indiquez votre adresse de livraison." }
   ];
 
   /* Le nom complet coupé en deux pour le formulaire Google :
@@ -277,6 +283,15 @@
   const separerNom = (s) => {
     const m = String(s || "").trim().split(/\s+/);
     return { prenom: m[0] || "", nom: m.slice(1).join(" ") || "-" };
+  };
+
+  /* Adresse qui ne suffit pas au livreur : moins de 8 lettres,
+     un seul mot, ou la ville recopiée (vu deux fois en décembre). */
+  const adresseTropCourte = (adresse, ville) => {
+    const a = String(adresse || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const v = String(ville || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    if (!a) return false; /* vide : l'erreur normale s'en charge */
+    return a.length < 8 || a.split(" ").length < 2 || a === v;
   };
 
   /* Erreur du téléphone : simple pour le Maroc, détaillée sinon. */
@@ -305,11 +320,11 @@
                <select id="${pfx}-pays" name="pays" aria-label="Pays" style="flex:0 1 42%;min-width:0" hidden>
                  ${PAYS.map((p) => `<option value="${p.code}">${p.ind ? `+${p.ind} ` : ""}${esc(p.nom)}</option>`).join("")}
                </select>
-               <input id="${pfx}-${c.id}" name="${c.id}" type="tel" autocomplete="${c.auto}" inputmode="tel" required style="flex:1 1 auto;min-width:0" aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">
+               <input id="${pfx}-${c.id}" name="${c.id}" type="tel" autocomplete="${c.auto}" inputmode="tel" enterkeyhint="next" required style="flex:1 1 auto;min-width:0" aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">
              </div>`
           : c.zone
-          ? `<textarea id="${pfx}-${c.id}" name="${c.id}" rows="2" autocomplete="${c.auto}" required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err"></textarea>`
-          : `<input id="${pfx}-${c.id}" name="${c.id}" type="${c.type || "text"}" autocomplete="${c.auto}" ${c.type === "tel" ? 'inputmode="tel"' : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">`}
+          ? `<textarea id="${pfx}-${c.id}" name="${c.id}" rows="2" autocomplete="${c.auto}" enterkeyhint="done"${c.exemple ? ` placeholder="${esc(c.exemple)}"` : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err"></textarea>`
+          : `<input id="${pfx}-${c.id}" name="${c.id}" type="${c.type || "text"}" autocomplete="${c.auto}" enterkeyhint="next"${c.cap ? ` autocapitalize="${c.cap}"` : ""} ${c.type === "tel" ? 'inputmode="tel"' : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">`}
         <p class="field-help" id="${pfx}-${c.id}-aide"><span data-aide-txt>${c.aide || ""}</span>${c.pays ? ` <button type="button" class="lien-pays" data-autre-pays>Numéro étranger ?</button>` : ""}</p>
         <p class="field-error" id="${pfx}-${c.id}-err" role="alert"></p>
       </div>`).join("");
@@ -330,8 +345,12 @@
 
           ${champs}
 
-          <p class="field-error order-send-error" role="alert"></p>
-          <button type="submit" class="btn btn-solid order-submit">Commander</button>
+          <!-- Le bouton reste collé en bas de la fenêtre : sur téléphone
+               le client le voit pendant toute la saisie.             -->
+          <div class="order-pied">
+            <p class="field-error order-send-error" role="alert"></p>
+            <button type="submit" class="btn btn-solid order-submit">Commander</button>
+          </div>
           <p class="order-fine">Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.</p>
           <p class="order-alt" hidden><a data-alt-wa target="_blank" rel="noopener">Commander sur WhatsApp à la place</a></p>
         </form>
@@ -382,26 +401,32 @@
       /* La couleur se choisit (ou se vérifie) ici, dans le formulaire :
          si le client n'a touché à aucune couleur, rien n'est choisi
          à sa place.                                                  */
+      /* Couleur et quantité sur UNE ligne, le total juste dessous :
+         le formulaire tient en moins de hauteur sur téléphone.     */
       const choixCouleur = p.couleurs && p.couleurs.length > 1
-        ? `<div class="order-line order-coul">
+        ? `<div class="oc-coul">
              <label for="of-coul">Couleur</label>
              <select id="of-coul" name="coul" required>
                <option value=""${couleur ? "" : " selected"}>Choisissez une couleur</option>
                ${p.couleurs.map((c) => `<option value="${esc(c.nom)}"${dispo(c) ? "" : " disabled"}${c.nom === couleur ? " selected" : ""}>${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}</option>`).join("")}
              </select>
-           </div>
-           <p class="field-error" id="of-coul-err" role="alert"></p>`
+           </div>`
         : "";
       resume.innerHTML = `
         <p class="order-product"><strong>${esc(p.nom)}</strong>${couleur && !choixCouleur ? `<span>${esc(couleur)}</span>` : ""}</p>
-        ${choixCouleur}
-        <div class="order-line">
-          <label for="of-qte">Quantité</label>
-          <select id="of-qte" name="qte">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n}</option>`).join("")}</select>
-          <span class="order-total"><span class="order-unit">${prix(p.prix)} l'unité</span><strong data-total>${prix(p.prix)}</strong></span>
+        <div class="order-choix${choixCouleur ? "" : " sans-coul"}">
+          ${choixCouleur}
+          <div class="oc-qte">
+            <label for="of-qte">Quantité</label>
+            <select id="of-qte" name="qte">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n}</option>`).join("")}</select>
+          </div>
         </div>
+        ${choixCouleur ? '<p class="field-error" id="of-coul-err" role="alert"></p>' : ""}
         ${offreLot(p) ? `<p data-offre hidden style="margin:6px 0 0;font-weight:600"></p>` : ""}
-        <p class="order-note">Livraison gratuite. Paiement à la livraison.</p>`;
+        <div class="order-line-tot order-tot-fiche">
+          <span>Livraison gratuite. Paiement à la livraison.</span>
+          <strong data-total>${prix(p.prix)}</strong>
+        </div>`;
 
       const majTotal = (qte) => {
         resume.querySelector("[data-total]").textContent = prix(prixTotal(p, qte));
@@ -521,9 +546,52 @@
       }).finally(() => clearTimeout(minuteur));
     };
 
-    const fermer = () => el.close();
+    /* Abandon : la fenêtre se ferme (ou le client quitte l'appli)
+       sans avoir envoyé. On note ce qui était rempli et le dernier
+       champ touché, pour voir où les clients s'arrêtent.
+       Une seule fois par ouverture.                                */
+    const noterAbandon = (comment) => {
+      if (etat.envoye || etat.abandonNote || !el.open) return;
+      etat.abandonNote = true;
+      const noms = ["coul", "client", "tel", "ville", "adresse"].filter((n) => form.elements[n]);
+      const plein = (n) => form.elements[n].value.trim() !== "";
+      pixelPerso("FormulaireAbandon", {
+        rempli: noms.filter(plein).join(",") || "rien",
+        vide: noms.filter((n) => !plein(n)).join(",") || "rien",
+        dernier: etat.dernierChamp || "aucun",
+        comment: comment
+      });
+    };
+    const fermer = () => { noterAbandon("ferme"); el.close(); };
     el.querySelectorAll(".order-close, .order-close-2").forEach((b) => b.addEventListener("click", fermer));
     el.addEventListener("click", (e) => { if (e.target === el) fermer(); });
+    el.addEventListener("cancel", () => noterAbandon("retour"));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") noterAbandon("quitte");
+    });
+
+    /* Chaque champ rempli, une fois par ouverture : l'étape où les
+       clients s'arrêtent se lit dans le Gestionnaire d'évènements. */
+    form.addEventListener("focusout", (e) => {
+      const n = e.target && e.target.name;
+      if (!n || n === "pays") return;
+      etat.dernierChamp = n;
+      if (!e.target.value.trim() || etat.champsVus[n]) return;
+      etat.champsVus[n] = true;
+      pixelPerso("FormulaireChamp", { champ: n });
+    });
+
+    /* Touche « Suivant » du clavier : passe au champ suivant au lieu
+       d'envoyer le formulaire à moitié rempli.                    */
+    form.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+      const liste = [...form.querySelectorAll("input, textarea")].filter((x) => !x.hidden && x.type !== "hidden");
+      const i = liste.indexOf(e.target);
+      if (i >= 0 && i < liste.length - 1) {
+        e.preventDefault();
+        liste[i + 1].focus();
+      }
+    });
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -545,6 +613,19 @@
         form.querySelector("#of-coul-err").textContent = "Choisissez une couleur.";
         premier = selC;
       }
+      /* Adresse trop courte (ou juste la ville) : on le signale UNE fois.
+         Si le client retouche « Commander », la commande part quand même :
+         l'équipe demandera l'adresse sur WhatsApp. Jamais bloquant.    */
+      if (!premier && form.dataset.adresseAverti !== "1" && adresseTropCourte(valeurs.adresse, valeurs.ville)) {
+        form.dataset.adresseAverti = "1";
+        const champA = form.elements.adresse;
+        form.querySelector("#of-adresse-err").textContent =
+          "Ajoutez le quartier et la rue (ou un repère) pour que le livreur vous trouve. Ou touchez Commander pour envoyer tel quel.";
+        pixelPerso("FormulaireErreur", { champs: "adresse-courte" });
+        champA.focus();
+        return;
+      }
+
       if (premier) {
         pixelPerso("FormulaireErreur", {
           champs: [...form.querySelectorAll('[aria-invalid="true"]')].map((x) => x.name).join(",")
@@ -594,6 +675,7 @@
               contents: [{ id: refProduit(etat.p), quantity: c.qte }]
             });
           }
+          etat.envoye = true;
           form.hidden = true;
           done.hidden = false;
           if (modeTest && !done.querySelector("[data-test-note]")) {
@@ -634,6 +716,11 @@
       const altReset = lienAlt.closest(".order-alt");
       if (altReset) altReset.hidden = true;
       form.dataset.commence = "";
+      form.dataset.adresseAverti = "";
+      etat.envoye = false;
+      etat.abandonNote = false;
+      etat.dernierChamp = "";
+      etat.champsVus = {};
       el.showModal();
       /* Pas de curseur dans un champ à l'ouverture : sur téléphone le
          clavier cacherait le prix et la couleur. */
@@ -1114,11 +1201,21 @@
         </div>
 
         <div class="detail-info">
-          ${p.meilleureVente ? '<p class="badge-vente badge-fiche">Meilleure vente</p>' : ""}
-          <p class="card-ref">${esc(p.motcle || p.categorie || "")}</p>
-          <h1>${esc(p.nom)}</h1>
-          <p class="detail-price">${prix(p.prix)}</p>
-          <p class="card-delivery">Livraison gratuite partout au Maroc · Paiement à la livraison</p>
+          <!-- Sur téléphone, ce bloc passe AU-DESSUS des photos (styles.css,
+               « Fiche : prix d'abord ») : le visiteur d'une pub voit le
+               prix et les conditions dès le premier écran.            -->
+          <div class="fiche-tete">
+            ${p.meilleureVente ? '<p class="badge-vente badge-fiche">Meilleure vente</p>' : ""}
+            <p class="card-ref">${esc(p.motcle || p.categorie || "")}</p>
+            <h1>${esc(p.nom)}</h1>
+            <p class="detail-price">${prix(p.prix)}</p>
+            <p class="card-delivery">Livraison gratuite partout au Maroc · Paiement à la livraison</p>
+            <ul class="tete-garanties">
+              <li>Livraison gratuite</li>
+              <li>Paiement à la livraison</li>
+              <li>Échange 7 jours</li>
+            </ul>
+          </div>
           ${offreLot(p) ? `<p class="card-delivery" style="font-weight:600">2 montres : ${prix(prixTotal(p, 2))} au lieu de ${prix(p.prix * 2)}. Chaque montre en plus coûte ${REMISE_SUPP} DH de moins.</p>` : ""}
 
           <!-- Prix, couleur et bouton d'abord : la description passe
