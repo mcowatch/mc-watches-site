@@ -26,6 +26,14 @@ window.MC = {
   remiseMontreSupp: 49,
 
   // Formulaire Google : identifiants des champs préremplis.
+  /* Envoi avec accusé de réception (script de la feuille « Commandes
+     MC Watches », fichier Meta.gs). Coller ici l'adresse /exec du
+     déploiement « Application Web ». Vide = ancien envoi direct au
+     formulaire Google, sans confirmation.                          */
+  commandes: {
+    webapp: ""
+  },
+
   formulaire: {
     base: "https://docs.google.com/forms/d/e/1FAIpQLSerO_SjWbLOsfbOhFkFcDC0gSQHaS_0Ss3w8ePUO94eo3wCzQ/viewform",
     reference: "entry.1548138927",

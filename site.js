@@ -85,6 +85,134 @@
 
   const refProduit = (p) => p.reference || p.nom || "";
 
+  /* ---------- Envoi d'une commande, avec accusé de réception ----------
+     Avant : la commande partait vers le formulaire Google en mode
+     « no-cors » : le site ne pouvait pas savoir si elle était arrivée,
+     et le pixel comptait un « Purchase » même quand la ligne n'arrivait
+     jamais dans la feuille.
+
+     Maintenant (dès que MC.commandes.webapp est rempli dans data.js) :
+     - chaque commande reçoit un numéro unique (ex. MC-261219-K3F9QZ) ;
+     - elle part vers le script de la feuille, qui la dépose dans le même
+       formulaire Google (mêmes colonnes, même numéro de ligne) et répond
+       « reçue » ;
+     - le pixel « Purchase » ne part QUE sur cette réponse, avec le même
+       numéro (eventID) que l'évènement serveur : Meta ne compte qu'une
+       commande ;
+     - sans réponse : la commande est quand même postée à l'ancienne
+       (copie de secours, sans pixel) et le client voit le bouton
+       « Commander sur WhatsApp » avec sa commande déjà écrite.
+
+     MC.commandes.webapp vide = exactement l'ancien fonctionnement.     */
+
+  const nouvelIdCommande = () => {
+    const d = new Date();
+    const p2 = (n) => String(n).padStart(2, "0");
+    const lettres = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = "";
+    const alea = (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(new Uint8Array(6)) : null;
+    for (let i = 0; i < 6; i++) s += lettres[(alea ? alea[i] : Math.floor(Math.random() * 256)) % lettres.length];
+    return "MC-" + String(d.getFullYear()).slice(2) + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + s;
+  };
+
+  const lireCookie = (nom) => {
+    const m = document.cookie.match(new RegExp("(?:^|; )" + nom + "=([^;]*)"));
+    return m ? decodeURIComponent(m[1]) : "";
+  };
+
+  /* fbclid de la publicité : gardé dès l'arrivée sur le site, pour le
+     cas où le cookie _fbc du pixel n'existe pas (bloqueur, Safari).   */
+  const CLE_FBC = "mc-fbc";
+  (function garderFbclid() {
+    try {
+      const id = new URLSearchParams(window.location.search).get("fbclid");
+      if (id) localStorage.setItem(CLE_FBC, "fb.1." + Date.now() + "." + id);
+    } catch (e) { /* stockage bloqué : tant pis */ }
+  })();
+  const valeurFbc = () => {
+    const c = lireCookie("_fbc");
+    if (c) return c;
+    try { return localStorage.getItem(CLE_FBC) || ""; } catch (e) { return ""; }
+  };
+
+  /* Ancien envoi, inchangé : formulaire Google, sans réponse lisible. */
+  const posterFormulaireGoogle = (cmd) => {
+    const f = MC.formulaire;
+    const corps = new URLSearchParams();
+    [
+      [f.reference, cmd.reference],
+      [f.couleur, cmd.couleur],
+      [f.prix, cmd.prix],
+      [f.prenom, cmd.prenom],
+      [f.nom, cmd.nom],
+      [f.telephone, cmd.tel],
+      [f.ville, cmd.ville],
+      [f.adresse, cmd.adresse],
+      [f.quantite, cmd.quantite]
+    ].forEach(([id, v]) => { if (id && String(v).trim() !== "") corps.append(id, String(v).trim()); });
+    corps.append("fvv", "1");
+    corps.append("pageHistory", "0");
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const minuteur = setTimeout(() => ctrl && ctrl.abort(), 15000);
+    return fetch(f.base.replace(/\/viewform.*$/, "/formResponse"), {
+      method: "POST",
+      mode: "no-cors",
+      body: corps,
+      signal: ctrl ? ctrl.signal : undefined
+    }).finally(() => clearTimeout(minuteur));
+  };
+
+  /* Un essai vers le script de la feuille. Réussit seulement si le
+     script répond {ok:true}. Corps en texte simple : pas de « preflight »,
+     le script Google y répond sans réglage particulier.               */
+  const essaiScript = (url, cmd, delai) => {
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const minuteur = setTimeout(() => ctrl && ctrl.abort(), delai);
+    return fetch(url, {
+      method: "POST",
+      body: JSON.stringify(cmd),
+      redirect: "follow",
+      signal: ctrl ? ctrl.signal : undefined
+    })
+      .then((r) => r.json())
+      .then((rep) => {
+        if (!rep || rep.ok !== true) throw new Error((rep && rep.erreur) || "refusée");
+        return rep;
+      })
+      .finally(() => clearTimeout(minuteur));
+  };
+
+  /* cmd : { id, reference, couleur, prix, prenom, nom, tel, ville,
+             adresse, quantite, contents:[{id, quantity}] }
+     Résout { confirme: true } quand la feuille a la commande,
+     { confirme: false } si on n'a pu faire que l'ancien envoi (sans
+     savoir s'il est arrivé : comme avant, sans pixel).
+     Rejette si rien n'a pu partir (pas de réseau).                    */
+  const envoyerCommandeConfirmee = (cmd) => {
+    const url = String((MC.commandes && MC.commandes.webapp) || "").trim();
+    if (!url) {
+      return posterFormulaireGoogle(cmd).then(() => ({ confirme: true, ancien: true }));
+    }
+    const donnees = Object.assign({}, cmd, {
+      fbp: lireCookie("_fbp"),
+      fbc: valeurFbc(),
+      ua: navigator.userAgent,
+      page: window.location.href.split("#")[0],
+      langue: document.documentElement.lang || ""
+    });
+    /* Deux essais avec le MÊME numéro : le script ignore un doublon. */
+    return essaiScript(url, donnees, 20000)
+      .catch(() => essaiScript(url, donnees, 20000))
+      .then(() => ({ confirme: true }))
+      .catch(() => posterFormulaireGoogle(cmd).then(() => ({ confirme: false })));
+  };
+
+  /* Purchase du navigateur, avec le numéro de commande comme eventID :
+     l'évènement serveur porte le même, Meta n'en garde qu'un.        */
+  const pixelAchat = (idCmd, donnees) => {
+    if (typeof window.fbq === "function") window.fbq("track", "Purchase", donnees, { eventID: idCmd });
+  };
+
   /* ---------- Prix d'une commande ----------
      UNE seule fonction calcule le total. Le récapitulatif, le formulaire
      Google, le pixel et WhatsApp s'en servent tous, pour qu'aucun des
@@ -504,54 +632,39 @@
     const boutonEnvoi = form.querySelector(".order-submit");
     const erreurEnvoi = form.querySelector(".order-send-error");
 
-    /* Envoie la commande au formulaire Google, sans quitter le site.
-       (mode no-cors : Google ne renvoie pas de réponse lisible, on sait
-       seulement si l'envoi a pu partir.)                              */
+    /* Prépare la commande et l'envoie (voir envoyerCommandeConfirmee).
+       Le numéro de commande reste le même tant que la fenêtre est
+       ouverte : un deuxième clic sur Commander ne fait pas de doublon. */
     const envoyerCommande = (c) => {
       /* En mode test (?notrack=1) la commande n'est envoyée nulle part :
          ni au formulaire Google, ni au pixel. Vous pouvez essayer tout le
          parcours sans salir votre feuille de commandes.                 */
-      if (modeTest) return Promise.resolve();
+      if (modeTest) return Promise.resolve({ confirme: true, test: true });
 
-      const f = MC.formulaire;
       const { p, couleur } = etat;
 
       /* Un panier tient dans les mêmes champs : la référence porte le
          détail lisible, le prix porte le total, la quantité le nombre
          d'articles. Rien à changer dans le formulaire Google.        */
-      let ref, coul, montant, nb;
+      let ref, coul, montant, nb, contenus;
       if (etat.panier) {
         const k = Panier.calcul();
         ref = Panier.resume(); coul = Panier.couleurs();
         montant = k.total; nb = Panier.nbArticles();
+        contenus = Panier.lignes.map(function (l) { return { id: l.ref, quantity: l.qte }; });
       } else {
         ref = p.reference; coul = couleur || p.couleur || "";
         montant = prixTotal(p, c.qte); nb = c.qte;
+        contenus = [{ id: refProduit(p), quantity: c.qte }];
       }
-
-      const corps = new URLSearchParams();
-      [
-        [f.reference, ref],
-        [f.couleur, coul],
-        [f.prix, montant],
-        [f.prenom, c.prenom],
-        [f.nom, c.nom],
-        [f.telephone, c.tel],
-        [f.ville, c.ville],
-        [f.adresse, c.adresse],
-        [f.quantite, nb]
-      ].forEach(([id, v]) => { if (id && String(v).trim() !== "") corps.append(id, String(v).trim()); });
-      corps.append("fvv", "1");
-      corps.append("pageHistory", "0");
-
-      const ctrl = typeof AbortController === "function" ? new AbortController() : null;
-      const minuteur = setTimeout(() => ctrl && ctrl.abort(), 15000);
-      return fetch(f.base.replace(/\/viewform.*$/, "/formResponse"), {
-        method: "POST",
-        mode: "no-cors",
-        body: corps,
-        signal: ctrl ? ctrl.signal : undefined
-      }).finally(() => clearTimeout(minuteur));
+      if (!etat.idCommande) etat.idCommande = nouvelIdCommande();
+      return envoyerCommandeConfirmee({
+        id: etat.idCommande,
+        reference: ref, couleur: coul, prix: montant,
+        prenom: c.prenom, nom: c.nom, tel: c.tel,
+        ville: c.ville, adresse: c.adresse, quantite: nb,
+        contents: contenus
+      });
     };
 
     /* Abandon : la fenêtre se ferme (ou le client quitte l'appli)
@@ -650,27 +763,43 @@
       boutonEnvoi.textContent = "Envoi en cours…";
 
       envoyerCommande(c)
-        .then(() => {
+        .then((r) => {
+          if (!r.confirme) {
+            /* Le script de la feuille n'a pas répondu : copie de secours
+               partie à l'ancienne, mais rien ne prouve qu'elle est
+               arrivée. Pas de pixel ; le client peut assurer sur WhatsApp. */
+            pixelPerso("CommandeNonConfirmee", { id: etat.idCommande });
+            erreurEnvoi.textContent =
+              "Nous n'avons pas pu confirmer la réception de votre commande. Pour être sûr, envoyez-la aussi sur WhatsApp (elle est déjà écrite) :";
+            lienAlt.href = lienWa();
+            const alt0 = lienAlt.closest(".order-alt");
+            if (alt0) alt0.hidden = false;
+            return;
+          }
+          const idCmd = etat.idCommande || nouvelIdCommande();
           if (etat.panier) {
             const k = Panier.calcul();
-            pixel("Purchase", {
+            pixelAchat(idCmd, {
               value: k.total,
               currency: "MAD",
               content_type: "product",
               content_ids: Panier.lignes.map(function (l) { return l.ref; }),
               contents: Panier.lignes.map(function (l) { return { id: l.ref, quantity: l.qte }; }),
-              num_items: Panier.nbArticles()
+              num_items: Panier.nbArticles(),
+              order_id: idCmd
             });
             Panier.vider();
           } else {
-            pixel("Purchase", {
+            pixelAchat(idCmd, {
               value: prixTotal(etat.p, c.qte),
               currency: "MAD",
               content_type: "product",
               content_ids: [refProduit(etat.p)],
-              contents: [{ id: refProduit(etat.p), quantity: c.qte }]
+              contents: [{ id: refProduit(etat.p), quantity: c.qte }],
+              order_id: idCmd
             });
           }
+          etat.idCommande = "";
           etat.envoye = true;
           form.hidden = true;
           done.hidden = false;
@@ -713,6 +842,7 @@
       if (altReset) altReset.hidden = true;
       form.dataset.commence = "";
       etat.envoye = false;
+      etat.idCommande = "";
       etat.abandonNote = false;
       etat.dernierChamp = "";
       etat.champsVus = {};
@@ -1720,31 +1850,16 @@
      Le parcours complet sur une vraie page : les articles, le
      récapitulatif, puis les coordonnées de livraison. Pas de fenêtre. */
 
-  function envoiPanier(c) {
-    if (modeTest) return Promise.resolve();
-    var f = MC.formulaire, k = Panier.calcul();
-    var corps = new URLSearchParams();
-    [
-      [f.reference, Panier.resume()],
-      [f.couleur, Panier.couleurs()],
-      [f.prix, k.total],
-      [f.prenom, c.prenom],
-      [f.nom, c.nom],
-      [f.telephone, c.tel],
-      [f.ville, c.ville],
-      [f.adresse, c.adresse],
-      [f.quantite, Panier.nbArticles()]
-    ].forEach(function (p) {
-      if (p[0] && String(p[1]).trim() !== "") corps.append(p[0], String(p[1]).trim());
+  function envoiPanier(c, idCmd) {
+    if (modeTest) return Promise.resolve({ confirme: true, test: true });
+    var k = Panier.calcul();
+    return envoyerCommandeConfirmee({
+      id: idCmd,
+      reference: Panier.resume(), couleur: Panier.couleurs(), prix: k.total,
+      prenom: c.prenom, nom: c.nom, tel: c.tel,
+      ville: c.ville, adresse: c.adresse, quantite: Panier.nbArticles(),
+      contents: Panier.lignes.map(function (l) { return { id: l.ref, quantity: l.qte }; })
     });
-    corps.append("fvv", "1");
-    corps.append("pageHistory", "0");
-    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
-    var t = setTimeout(function () { ctrl && ctrl.abort(); }, 15000);
-    return fetch(f.base.replace(/\/viewform.*$/, "/formResponse"), {
-      method: "POST", mode: "no-cors", body: corps,
-      signal: ctrl ? ctrl.signal : undefined
-    }).finally(function () { clearTimeout(t); });
   }
 
   function initPagePanier() {
@@ -1765,7 +1880,8 @@
 
     var err = formEl.querySelector(".order-send-error"),
         bouton = formEl.querySelector(".pg-envoyer"),
-        envoye = false;
+        envoye = false,
+        idPanier = "";
 
     function dessiner() {
       if (envoye) return;
@@ -1883,11 +1999,27 @@
       bouton.disabled = true;
       bouton.textContent = "Envoi en cours…";
 
-      envoiPanier(c).then(function () {
-        pixel("Purchase", {
+      if (!idPanier) idPanier = nouvelIdCommande();
+      envoiPanier(c, idPanier).then(function (r) {
+        if (!r.confirme) {
+          /* Pas d'accusé de réception : copie de secours partie à
+             l'ancienne, sans pixel. Le client assure sur WhatsApp. */
+          pixelPerso("CommandeNonConfirmee", { id: idPanier });
+          err.innerHTML = "";
+          err.appendChild(document.createTextNode(
+            "Nous n'avons pas pu confirmer la réception de votre commande. Pour être sûr, envoyez-la aussi sur WhatsApp (elle est déjà écrite) : "));
+          var aWa = document.createElement("a");
+          aWa.href = lienMerci; aWa.target = "_blank"; aWa.rel = "noopener";
+          aWa.className = "btn btn-ghost";
+          aWa.textContent = "Commander sur WhatsApp";
+          err.appendChild(aWa);
+          return;
+        }
+        pixelAchat(idPanier, {
           value: k.total, currency: "MAD", content_type: "product",
-          content_ids: refs, contents: contenus, num_items: nb
+          content_ids: refs, contents: contenus, num_items: nb, order_id: idPanier
         });
+        idPanier = "";
         var wa = merci.querySelector("[data-merci-wa]");
         if (wa) wa.href = lienMerci;
         if (modeTest && !merci.querySelector("[data-test-note]")) {
@@ -1903,7 +2035,12 @@
         merci.hidden = false;
         merci.scrollIntoView({ behavior: "smooth", block: "start" });
       }).catch(function () {
-        err.textContent = "L'envoi n'a pas abouti. Vérifiez votre connexion et réessayez.";
+        err.innerHTML = "";
+        err.appendChild(document.createTextNode("L'envoi n'a pas abouti. Vérifiez votre connexion et réessayez, ou commandez sur WhatsApp : "));
+        var aW = document.createElement("a");
+        aW.href = lienMerci; aW.target = "_blank"; aW.rel = "noopener";
+        aW.textContent = "Commander sur WhatsApp";
+        err.appendChild(aW);
       }).finally(function () {
         bouton.disabled = false;
         bouton.textContent = "Commander";
