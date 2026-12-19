@@ -221,7 +221,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Bleu", vignette: "images/mc08/ACCUEIL-BLEU.jpg",
+          nom: "Bleu", vignette: "images/mc08/ACCUEIL-BLEU.jpg", epuise: true,
           code: "#243D68",
           photos: [
             "images/mc08/BLEU1.jpg",
