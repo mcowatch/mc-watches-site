@@ -909,7 +909,7 @@ function majTableau_(cmds, colis, k, factures, raisons) {
     'Livrés', 'Refusés à la porte', 'Annulés chez Sendit', 'En cours / pas encore ramassés',
     'Taux de livraison (livrés ÷ colis terminés)', 'Refus à la porte (refusés ÷ arrivés chez le client)',
     'Chiffre d\'affaires livré (DH)', 'Coût des produits livrés (DH)', 'Frais de livraison Sendit (DH)',
-    'Emballage (DH, tous colis partis)', 'Frais de virement Sendit (DH)', 'Pub (DH)', 'Frais par commande (DH, Coûts G10 × commandes)',
+    'Emballage (DH, tous colis partis)', 'Frais de virement Sendit (DH)', 'Pub (DH)', 'Frais par commande livrée (DH, Coûts G10 × livrés)',
     'PROFIT (DH)', 'Profit par commande livrée (DH)', 'Argent reçu de Sendit (DH)', 'Coûts inconnus (pièces livrées sans coût)'
   ];
   var cols = periodes.map(function (p) {
@@ -932,7 +932,7 @@ function majTableau_(cmds, colis, k, factures, raisons) {
     var fac = factures.filter(function (f) { return dans(dateSendit_(f.date + ' 12:00:00'), p); });
     var vir = fac.length * k.virement, recu = fac.reduce(function (s, f) { return s + (Number(f.amount) || 0); }, 0);
     var pubDh = pub.filter(function (w) { return dans(w[0], p); }).reduce(function (s, w) { return s + w[1]; }, 0) * k.taux;
-    var fCmd = site.length * k.fraisCmd;
+    var fCmd = liv.length * k.fraisCmd;
     var profit = ca - cp - frais - emb - vir - pubDh - fCmd;
     return [site.length, annAv, hors, pc.length, liv.length, ref.length, ann.length, enCours,
       fin ? liv.length / fin : '', (liv.length + ref.length) ? ref.length / (liv.length + ref.length) : '',
@@ -1060,7 +1060,7 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
       if (x.status !== 'PENDING') cEmb += emballage_(x.articles, k).dh;
     });
     var cVir = factures.filter(function (f) { return dans(dateSendit_(f.date + ' 12:00:00')); }).length * k.virement;
-    var fCmd = site * k.fraisCmd;
+    var fCmd = liv * k.fraisCmd;
     var pubDh = pubUsd * k.taux, profit = ca - cMontres - cLiv - cEmb - cVir - pubDh - fCmd;
     var fin = liv + ref + ann;
     var parCmd = site ? pubUsd / site : (pubUsd > 0 ? 999 : '');
@@ -1076,7 +1076,7 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
 
   var head = ['Période', 'Pub ($)', 'Achats Meta', 'Commandes (site + IG + WhatsApp)', '$ pub / commande', 'Colis créés',
     'Livrés', 'Refusés', 'Annulés', 'En cours', 'Taux livraison', 'CA livré (DH)',
-    '− Coût des montres (Coûts col. C)', '− Livraison Sendit (frais réels)', '− Emballage (Coûts G2:G5)', '− Frais virement Sendit (Coûts G6)', '− Pub (DH, Pub × Coûts G7)', '− Frais par commande (Coûts G10 × commandes)',
+    '− Coût des montres (Coûts col. C)', '− Livraison Sendit (frais réels)', '− Emballage (Coûts G2:G5)', '− Frais virement Sendit (Coûts G6)', '− Pub (DH, Pub × Coûts G7)', '− Frais par commande livrée (Coûts G10 × livrés)',
     'PROFIT (DH) = CA − coûts', 'Profit / livré (DH)', 'Argent en route (DH)', 'Pièces sans coût', 'Voyant'];
   var W = head.length, out = [], fmt = [];
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
