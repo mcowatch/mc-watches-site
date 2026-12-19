@@ -288,6 +288,9 @@ function traiterFeuille_(nom, dist, colis, creer, seuleLigne, liens, forcer) {
     if (col && col.status === 'PENDING' && col.created && (now - col.created) / 864e5 > jPending) alerte.push('PAS RAMASSÉ > ' + jPending + ' j');
     if (c.statut === 'Envoyé' && !col && !c.code) alerte.push('ENVOYÉ MAIS PAS DANS SENDIT');
     if (c.statut === 'Confirmé' && !col && !c.code && !creer) alerte.push('CONFIRMÉE, COLIS À CRÉER');
+    // annulée dans la feuille mais colis encore actif chez Sendit → à annuler / bloquer dans Sendit (le script n'annule jamais)
+    if (/^annul/i.test(c.statut) && col && !/^(CANCELED|DELIVERED|REJECTED|RETURNED)$/.test(col.status))
+      alerte.push(col.status === 'PENDING' ? 'ANNULÉE : ANNULER LE COLIS DANS SENDIT' : 'ANNULÉE MAIS COLIS EN ROUTE');
     if (col && !groupe[c.row]) liens[col.code] = (nom === FR ? c.reference : 'Coller ici L' + c.row);
     var heures = (col && c.ts && col.created) ? Math.round((col.created - c.ts) / 36e5) : '';
     var ligne = [c.code || (col ? col.code : ''), c.villeSendit || '', c.probleme || 'OK',
