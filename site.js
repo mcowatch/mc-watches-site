@@ -285,15 +285,6 @@
     return { prenom: m[0] || "", nom: m.slice(1).join(" ") || "-" };
   };
 
-  /* Adresse qui ne suffit pas au livreur : moins de 8 lettres,
-     un seul mot, ou la ville recopiée (vu deux fois en décembre). */
-  const adresseTropCourte = (adresse, ville) => {
-    const a = String(adresse || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const v = String(ville || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    if (!a) return false; /* vide : l'erreur normale s'en charge */
-    return a.length < 8 || a.split(" ").length < 2 || a === v;
-  };
-
   /* Erreur du téléphone : simple pour le Maroc, détaillée sinon. */
   const erreurTel = (pays) => pays === "MA"
     ? "Numéro marocain : 10 chiffres, par exemple 06 12 34 56 78."
@@ -613,19 +604,6 @@
         form.querySelector("#of-coul-err").textContent = "Choisissez une couleur.";
         premier = selC;
       }
-      /* Adresse trop courte (ou juste la ville) : on le signale UNE fois.
-         Si le client retouche « Commander », la commande part quand même :
-         l'équipe demandera l'adresse sur WhatsApp. Jamais bloquant.    */
-      if (!premier && form.dataset.adresseAverti !== "1" && adresseTropCourte(valeurs.adresse, valeurs.ville)) {
-        form.dataset.adresseAverti = "1";
-        const champA = form.elements.adresse;
-        form.querySelector("#of-adresse-err").textContent =
-          "Ajoutez le quartier et la rue (ou un repère) pour que le livreur vous trouve. Ou touchez Commander pour envoyer tel quel.";
-        pixelPerso("FormulaireErreur", { champs: "adresse-courte" });
-        champA.focus();
-        return;
-      }
-
       if (premier) {
         pixelPerso("FormulaireErreur", {
           champs: [...form.querySelectorAll('[aria-invalid="true"]')].map((x) => x.name).join(",")
@@ -716,7 +694,6 @@
       const altReset = lienAlt.closest(".order-alt");
       if (altReset) altReset.hidden = true;
       form.dataset.commence = "";
-      form.dataset.adresseAverti = "";
       etat.envoye = false;
       etat.abandonNote = false;
       etat.dernierChamp = "";
