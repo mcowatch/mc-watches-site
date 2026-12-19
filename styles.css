@@ -2260,27 +2260,26 @@ select[name="pays"][hidden] { display: none; }
 .wa-float { color: var(--bone); background: var(--case); box-shadow: 0 6px 20px rgba(18, 18, 18, 0.35), inset 0 0 0 1px rgba(234, 228, 214, 0.35); }
 .wa-float:hover { color: var(--case); background: var(--bone); }
 
-/* Formulaire : choix de la couleur en vignettes photo (19 déc.) */
+/* Formulaire : choix de la couleur, un rond de couleur + le nom (19 déc.) */
 .oc-coul { margin-top: 12px; }
 .oc-titre { margin: 0 0 8px; font-family: var(--f-display); font-size: 0.9375rem; font-weight: 600; }
 .oc-titre strong { color: var(--gold-ink); }
 .coul-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .coul-tuile {
-  display: grid; gap: 4px; padding: 4px 4px 6px; min-width: 0;
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 6px;
+  min-width: 0; min-height: 84px; padding: 10px 4px 8px;
   background: #fff; border: 1px solid var(--line); border-radius: 4px;
-  font-family: var(--f-display); font-size: 0.78rem; font-weight: 600; line-height: 1.2;
+  font-family: var(--f-display); font-size: 0.8rem; font-weight: 600; line-height: 1.2;
   color: var(--ink); cursor: pointer; text-align: center;
 }
-.coul-tuile img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 2px; }
-.coul-tuile span { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; }
-.coul-tuile .chip-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; display: inline-block; }
-.coul-tuile[aria-checked="true"] { border: 2px solid var(--gold); box-shadow: 0 0 0 2px rgba(201, 162, 75, 0.35); padding: 3px 3px 5px; position: relative; }
+.coul-rond { width: 34px; height: 34px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(18, 18, 18, 0.25); }
+.coul-tuile[aria-checked="true"] { border: 2px solid var(--gold); box-shadow: 0 0 0 2px rgba(201, 162, 75, 0.35); padding: 9px 3px 7px; }
 .coul-tuile[aria-checked="true"]::after {
-  content: "✓"; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px;
+  content: "✓"; position: absolute; top: 4px; right: 4px; width: 20px; height: 20px;
   display: grid; place-items: center; border-radius: 50%;
-  background: var(--gold); color: var(--case); font-size: 13px; font-weight: 700;
+  background: var(--gold); color: var(--case); font-size: 12px; font-weight: 700;
 }
-[dir="rtl"] .coul-tuile[aria-checked="true"]::after { right: auto; left: 6px; }
+[dir="rtl"] .coul-tuile[aria-checked="true"]::after { right: auto; left: 4px; }
 .coul-tuile[disabled] { opacity: 0.45; cursor: not-allowed; }
 .oc-coul.is-erreur .coul-tuiles { outline: 2px solid #A3261A; outline-offset: 3px; }
 @media (min-width: 480px) { .coul-tuiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

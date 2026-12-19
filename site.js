@@ -394,7 +394,7 @@
          à sa place.                                                  */
       /* Couleur et quantité sur UNE ligne, le total juste dessous :
          le formulaire tient en moins de hauteur sur téléphone.     */
-      /* Couleur : des vignettes photo à toucher (une liste déroulante
+      /* Couleur : des ronds de couleur à toucher (sans photo, demande de Sabah) (une liste déroulante
          passait inaperçue). La couleur choisie est encadrée en or et
          son nom s'affiche à côté de « Couleur ».                     */
       const choixCouleur = p.couleurs && p.couleurs.length > 1
@@ -403,8 +403,8 @@
              <input type="hidden" id="of-coul" name="coul" value="${esc(couleur)}">
              <div class="coul-tuiles">
                ${p.couleurs.map((c) => `<button type="button" class="coul-tuile" role="radio" aria-checked="${c.nom === couleur}" data-coul="${esc(c.nom)}"${dispo(c) ? "" : " disabled"}>
-                 <img ${attrsPhoto(c.photos[0], TAILLE.mini)} width="160" height="120" loading="lazy" decoding="async" alt="">
-                 <span><i class="chip-dot" style="${style(c)}"></i>${esc(c.nom)}${dispo(c) ? "" : " <small>(épuisé)</small>"}</span>
+                 <i class="coul-rond" style="${style(c)}"></i>
+                 <span>${esc(c.nom)}${dispo(c) ? "" : " <small>(épuisé)</small>"}</span>
                </button>`).join("")}
              </div>
            </div>`
