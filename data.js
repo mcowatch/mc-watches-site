@@ -182,7 +182,7 @@ window.MC = {
       prix: 249,
       couleurs: [
         {
-          nom: "Marron",
+          nom: "Marron", vignette: "images/mc08/ACCUEIL-MARRON.jpg",
           code: "#7A4B2B",
           photos: [
             "images/mc08/MARRON1.jpg",
@@ -195,7 +195,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Noir cadran blanc",
+          nom: "Noir cadran blanc", vignette: "images/mc08/ACCUEIL-NOIR.jpg",
           code: "#171717",
           code2: "#F4F1E8",
           photos: [
@@ -210,7 +210,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Gris",
+          nom: "Gris", vignette: "images/mc08/ACCUEIL-GRIS.jpg",
           code: "#6E7276",
           photos: [
             "images/mc08/gris1.jpg",
@@ -221,7 +221,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Bleu",
+          nom: "Bleu", vignette: "images/mc08/ACCUEIL-BLEU.jpg",
           code: "#243D68",
           photos: [
             "images/mc08/BLEU1.jpg",
@@ -230,7 +230,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Vert",
+          nom: "Vert", vignette: "images/mc08/ACCUEIL-VERT.jpg",
           code: "#2F5E48",
           photos: [
             "images/mc08/VERT1.jpg",
@@ -241,7 +241,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Noir cadran noir",
+          nom: "Noir cadran noir", vignette: "images/mc08/ACCUEIL-NOIRNOIR.jpg",
           code: "#171717",
           code2: "#3A3D42",
           photos: [

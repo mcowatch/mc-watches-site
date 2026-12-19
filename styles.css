@@ -2259,3 +2259,24 @@ select[name="pays"][hidden] { display: none; }
 .nav .nav-cta:hover { color: var(--case); background: var(--bone); }
 .wa-float { color: var(--bone); background: var(--case); box-shadow: 0 6px 20px rgba(18, 18, 18, 0.35), inset 0 0 0 1px rgba(234, 228, 214, 0.35); }
 .wa-float:hover { color: var(--case); background: var(--bone); }
+
+/* Formulaire : couleur en liste déroulante + photo de la couleur choisie (19 déc.) */
+.oc-coul { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: end; margin-top: 12px; }
+.oc-photo {
+  width: 84px; height: 84px; overflow: hidden; border-radius: 4px;
+  background: #fff; border: 1px solid var(--line); display: grid; place-items: center;
+  color: var(--muted); font-family: var(--f-display); font-size: 1.6rem; font-weight: 700;
+}
+.oc-photo img { width: 100%; height: 100%; object-fit: cover; }
+.oc-choix label { display: block; margin-bottom: 5px; font-family: var(--f-display); font-size: 0.875rem; font-weight: 600; }
+.oc-select { position: relative; }
+.coul-rond {
+  position: absolute; left: 12px; top: 50%; width: 20px; height: 20px; margin-top: -10px;
+  border-radius: 50%; pointer-events: none; background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(18, 18, 18, 0.3);
+}
+.coul-rond:not([style]), .coul-rond[style=""] { box-shadow: inset 0 0 0 1px rgba(18, 18, 18, 0.2); background: repeating-linear-gradient(45deg, #eee 0 3px, #fff 3px 6px); }
+.order-dialog .oc-select select { padding-left: 42px; }
+[dir="rtl"] .coul-rond { left: auto; right: 12px; }
+[dir="rtl"] .order-dialog .oc-select select { padding-left: 12px; padding-right: 42px; }
+.oc-coul.is-erreur select { border-color: #A3261A; box-shadow: inset 0 0 0 1px #A3261A; }

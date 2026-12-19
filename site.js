@@ -394,25 +394,35 @@
          à sa place.                                                  */
       /* Couleur et quantité sur UNE ligne, le total juste dessous :
          le formulaire tient en moins de hauteur sur téléphone.     */
+      /* Couleur : une liste déroulante, avec à côté la photo de la
+         couleur choisie et son rond de couleur (demande de Sabah).
+         La photo change à chaque choix.                              */
+      const cDe = (nom) => p.couleurs.find((c) => c.nom === nom);
       const choixCouleur = p.couleurs && p.couleurs.length > 1
         ? `<div class="oc-coul">
-             <label for="of-coul">Couleur</label>
-             <select id="of-coul" name="coul" required>
-               <option value=""${couleur ? "" : " selected"}>Choisissez une couleur</option>
-               ${p.couleurs.map((c) => `<option value="${esc(c.nom)}"${dispo(c) ? "" : " disabled"}${c.nom === couleur ? " selected" : ""}>${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}</option>`).join("")}
-             </select>
+             <div class="oc-photo" data-coul-photo>${cDe(couleur) ? `<img ${attrsPhoto(cDe(couleur).vignette || cDe(couleur).photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(couleur)}">` : "<span>?</span>"}</div>
+             <div class="oc-choix">
+               <label for="of-coul">Couleur</label>
+               <div class="oc-select">
+                 <i class="coul-rond" data-coul-rond${cDe(couleur) ? ` style="${style(cDe(couleur))}"` : ""}></i>
+                 <select id="of-coul" name="coul" required>
+                   <option value=""${couleur ? "" : " selected"}>Choisir</option>
+                   ${p.couleurs.map((c) => `<option value="${esc(c.nom)}"${dispo(c) ? "" : " disabled"}${c.nom === couleur ? " selected" : ""}>${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}</option>`).join("")}
+                 </select>
+               </div>
+             </div>
            </div>`
         : "";
       resume.innerHTML = `
         <p class="order-product"><strong>${esc(p.nom)}</strong>${couleur && !choixCouleur ? `<span>${esc(couleur)}</span>` : ""}</p>
-        <div class="order-choix${choixCouleur ? "" : " sans-coul"}">
-          ${choixCouleur}
+        ${choixCouleur}
+        ${choixCouleur ? '<p class="field-error" id="of-coul-err" role="alert"></p>' : ""}
+        <div class="order-choix sans-coul">
           <div class="oc-qte">
             <label for="of-qte">Quantité</label>
             <select id="of-qte" name="qte">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}">${n}</option>`).join("")}</select>
           </div>
         </div>
-        ${choixCouleur ? '<p class="field-error" id="of-coul-err" role="alert"></p>' : ""}
         ${offreLot(p) ? `<p data-offre hidden style="margin:6px 0 0;font-weight:600"></p>` : ""}
         <div class="order-line-tot order-tot-fiche">
           <span>Livraison gratuite. Paiement à la livraison.</span>
@@ -433,10 +443,17 @@
       resume.querySelector("#of-qte").addEventListener("change", (e) => majTotal(Number(e.target.value)));
       const selCoul = resume.querySelector("#of-coul");
       if (selCoul) selCoul.addEventListener("change", () => {
-        etat.couleur = selCoul.value;
+        const nom = selCoul.value;
+        const c = cDe(nom);
+        etat.couleur = nom;
+        const cadre = resume.querySelector("[data-coul-photo]");
+        cadre.innerHTML = c ? `<img ${attrsPhoto(c.vignette || c.photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(nom)}">` : "<span>?</span>";
+        const rond = resume.querySelector("[data-coul-rond]");
+        rond.setAttribute("style", c ? style(c) : "");
         selCoul.removeAttribute("aria-invalid");
+        resume.querySelector(".oc-coul").classList.remove("is-erreur");
         resume.querySelector("#of-coul-err").textContent = "";
-        if (etat.surCouleur) etat.surCouleur(selCoul.value);
+        if (etat.surCouleur) etat.surCouleur(nom);
       });
       majTotal(1);
     };
@@ -602,6 +619,7 @@
       if (selC && !selC.value) {
         selC.setAttribute("aria-invalid", "true");
         form.querySelector("#of-coul-err").textContent = "Choisissez une couleur.";
+        form.querySelector(".oc-coul").classList.add("is-erreur");
         premier = selC;
       }
       if (premier) {
