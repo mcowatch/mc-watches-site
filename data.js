@@ -230,7 +230,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Vert", vignette: "images/mc08/ACCUEIL-VERT.jpg",
+          nom: "Vert", vignette: "images/mc08/ACCUEIL-VERT.jpg", epuise: true,
           code: "#2F5E48",
           photos: [
             "images/mc08/VERT1.jpg",
