@@ -739,6 +739,7 @@ function installerPhase2_() {
   var sys = ss.getSheetByName(T_SYS);
   if (!reglageExiste_('Restock : stock sous')) sys.appendRow(['Restock : stock sous', 5, 'Règle de Sabah : moins de 5 pièces ET commandes qui continuent.']);
   if (!reglageExiste_('Santé : à partir du')) sys.appendRow(['Santé : à partir du', new Date(2026, 11, 17), 'Onglet Santé commence à cette date (relance du 17 déc.). Avant = onglet « Santé – historique ».']);
+  if (!reglageExiste_('Dû à Meta ($)')) sys.appendRow(['Dû à Meta ($)', 0, 'Facture Meta non payée. Affiché dans Santé comme dette, pas comme coût (la pub est déjà comptée par jour dans Pub).']);
   if (!reglageExiste_('Voyant vert : $ pub par commande ≤')) sys.appendRow(['Voyant vert : $ pub par commande ≤', 5.5, 'Règle « ça marche » MC-08 (Ads Manager).']);
   if (!reglageExiste_('Voyant rouge : $ pub par commande >')) sys.appendRow(['Voyant rouge : $ pub par commande >', 7.08, 'Seuil de rentabilité MC-08 (Finance, 18 déc., emballage 8 DH ESTIMATION).']);
   if (!reglageExiste_('Restock : commandes min sur 7 j')) sys.appendRow(['Restock : commandes min sur 7 j', 1, '« Les commandes continuent » = au moins X commandes de cette couleur sur 7 jours (à confirmer par Sabah).']);
@@ -1054,8 +1055,8 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
         liv++; ca += x.amount; cLiv += x.fee;
         if (!x.articles.length) inconnu++;
         x.articles.forEach(function (a2) { var c = k.prod[a2.modele]; if (c && c.cout !== null && !isNaN(c.cout)) cMontres += c.cout * a2.qte; else inconnu += a2.qte; });
-      } else if (x.status === 'REJECTED') ref++;
-      else if (x.status === 'CANCELED') ann++;
+      } else if (x.status === 'REJECTED') { ref++; cLiv += x.fee; }
+      else if (x.status === 'CANCELED') { ann++; cLiv += x.fee; } // 10 DH si annulé après ramassage (Sendit, déc. 2026)
       else { cours++; aEnc += x.amount; }
       if (x.status !== 'PENDING') cEmb += emballage_(x.articles, k).dh;
     });
@@ -1088,8 +1089,9 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
   var periode = 'du ' + dd(debut) + '/' + debut.getFullYear() + (finMax ? ' au ' + dd(new Date(finMax.getTime() - 1)) : ' à aujourd\'hui') + (finMax ? ' (avant la relance)' : ' (changer la date : ⚙ Système « Santé : à partir du »)');
   out.push(['MC WATCHES – SANTÉ DE L\'ENTREPRISE, ' + periode].concat(Array(W - 1).fill(''))); fmt.push('h1');
   out.push(['Mis à jour ' + Utilities.formatDate(now, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') +
-    '. Voyant = $ de pub par commande du site : 🟢 ≤ ' + vert + ' $, 🟠 ≤ ' + rouge + ' $ (seuil de rentabilité MC-08), 🔴 au-dessus. ⏳ = la plupart des colis sont encore en route : profit pas encore final.'].concat(Array(W - 1).fill(''))); fmt.push('note');
-  out.push(['Lire de gauche à droite : CA livré − chaque coût = PROFIT. Les coûts viennent de l\'onglet Coûts (montres, emballage, virement, taux $, frais par commande G10), de Sendit (frais de livraison réels) et de l\'onglet Pub. Retours et annulations : 0 DH chez Sendit. Montres sans coût dans Coûts = non comptées (colonne « Pièces sans coût »).'].concat(Array(W - 1).fill(''))); fmt.push('note');
+    '. Voyant = $ de pub par commande : 🟢 ≤ ' + vert + ' $, 🟠 ≤ ' + rouge + ' $ (seuil de rentabilité, TVA comprise), 🔴 au-dessus. ⏳ = la plupart des colis sont encore en route : profit pas encore final.' +
+    (function () { var dette = Number(reglage_('Dû à Meta ($)')) || 0; return (!finMax && dette > 0) ? ' ⚠ Dû à Meta : ' + dette + ' $ (déjà compté dans la pub ci-dessous, ce n\'est pas un coût en plus).' : ''; })()].concat(Array(W - 1).fill(''))); fmt.push('note');
+  out.push(['Lire de gauche à droite : CA livré − chaque coût = PROFIT. Les coûts viennent de l\'onglet Coûts (montres, emballage, virement, taux $, frais par commande G10), de Sendit (frais de livraison réels) et de l\'onglet Pub. Livraison Sendit = frais réels de chaque colis, y compris 10 DH par colis annulé après ramassage. Montres sans coût dans Coûts = non comptées (colonne « Pièces sans coût »).'].concat(Array(W - 1).fill(''))); fmt.push('note');
 
   bloc('PAR MOIS');
   for (var m = new Date(now.getFullYear(), now.getMonth(), 1); m >= new Date(debut.getFullYear(), debut.getMonth(), 1); m = new Date(m.getFullYear(), m.getMonth() - 1, 1)) {
