@@ -53,13 +53,11 @@ window.MC = {
      code2 = deuxième teinte pour les pastilles bicolores
      rang = place dans les listes (1 = en premier). L'accueil montre
        les 6 premiers. Ordre actuel : ventes du 7 nov. au 17 déc.
-     couverture = LA photo de la carte : toutes les couleurs ensemble, 4:5.
+     couverture = LA photo de la carte : toutes les couleurs ensemble, 3:4.
      forme ("ronde" / "carree") et bracelet ("maillons" / "autre") =
        les filtres de la page produits.
      photosCommunes = les couleurs ensemble. La PREMIÈRE est celle que
        le client voit en ouvrant la fiche, avant de choisir une couleur.
-       cadrageGroupe (facultatif) = la partie de cette photo à garder
-       visible, en largeur puis en hauteur ("50% 80%" = vers le bas).
      epuise: true = couleur en rupture : marquée « épuisé », le client
        peut la choisir mais seulement nous écrire sur WhatsApp. Exemple :
          { nom: "Marron", code: "#7A4B2B", epuise: true, photos: [...] }
@@ -69,7 +67,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-01",
-      rang: 6, forme: "ronde", bracelet: "maillons", couverture: "images/couvertures/MC-01-TOUTES.jpg", cadrageGroupe: "50% 75%",
+      rang: 6, forme: "ronde", bracelet: "maillons", couverture: "images/couvertures/MC-01-TOUTES.jpg",
       nom: "Collection MC-01",
       motcle: "Montre homme sport chic",
       description: "Un cadran rond à trois compteurs, dans un boîtier argenté qui se prolonge jusqu'au bracelet à maillons. Elle se porte aussi bien avec une chemise qu'avec un t-shirt. En noir, en blanc, ou en blanc avec des compteurs bleus.",
@@ -194,7 +192,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-08",
-      rang: 1, forme: "ronde", bracelet: "autre", couverture: "images/couvertures/MC-08-TOUTES.jpg", cadrageGroupe: "50% 82%",
+      rang: 1, forme: "ronde", bracelet: "autre", couverture: "images/couvertures/MC-08-TOUTES.jpg",
       nom: "Collection MC-08",
       // Meilleure vente : badge sur le site, et le modèle passe en premier.
       meilleureVente: true,

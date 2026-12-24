@@ -646,7 +646,7 @@
       const cDe = (nom) => p.couleurs.find((c) => c.nom === nom);
       const choixCouleur = p.couleurs && p.couleurs.length > 1
         ? `<div class="oc-coul">
-             <div class="oc-photo" data-coul-photo>${cDe(couleur) ? `<img ${attrsPhoto(cDe(couleur).vignette || cDe(couleur).photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(couleur)}">` : (p.couverture ? `<img ${attrsPhoto(p.couverture, "96px")} width="160" height="200" decoding="async" alt="">` : "<span>?</span>")}</div>
+             <div class="oc-photo" data-coul-photo>${cDe(couleur) ? `<img ${attrsPhoto(cDe(couleur).vignette || cDe(couleur).photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(couleur)}">` : (p.couverture ? `<img ${attrsPhoto(p.couverture, "96px")} width="150" height="200" decoding="async" alt="">` : "<span>?</span>")}</div>
              <div class="oc-choix">
                <label for="of-coul">Couleur</label>
                <div class="oc-select">
@@ -694,7 +694,7 @@
         const c = cDe(nom);
         etat.couleur = nom;
         const cadre = resume.querySelector("[data-coul-photo]");
-        cadre.innerHTML = c ? `<img ${attrsPhoto(c.vignette || c.photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(nom)}">` : (p.couverture ? `<img ${attrsPhoto(p.couverture, "96px")} width="160" height="200" decoding="async" alt="">` : "<span>?</span>");
+        cadre.innerHTML = c ? `<img ${attrsPhoto(c.vignette || c.photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(nom)}">` : (p.couverture ? `<img ${attrsPhoto(p.couverture, "96px")} width="150" height="200" decoding="async" alt="">` : "<span>?</span>");
         const rond = resume.querySelector("[data-coul-rond]");
         rond.setAttribute("style", c ? style(c) : "");
         selCoul.removeAttribute("aria-invalid");
@@ -1123,7 +1123,7 @@
      Une vraie piste qu'on fait glisser du doigt (scroll-snap) : la
      photo suivante suit le doigt. Flèches et miniatures sur ordinateur. */
 
-  function galerie({ media, photos, alt, cadrage, onChange }) {
+  function galerie({ media, photos, alt, onChange }) {
     const piste = media.querySelector(".piste");
     const compteur = media.querySelector(".count");
     let index = 0;
@@ -1170,7 +1170,7 @@
     const reset = () => {
       const liste = photos();
       piste.innerHTML = liste.map((src, i) =>
-        `<img class="detail-img" ${attrsPhoto(src, TAILLE.fiche)} width="1200" height="1500" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"${cadrage(src) ? ` style="object-position:${esc(cadrage(src))}"` : ""} alt="${esc(alt())} - photo ${i + 1} sur ${liste.length}">`
+        `<img class="detail-img" ${attrsPhoto(src, TAILLE.fiche)} width="1200" height="1600" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" alt="${esc(alt())} - photo ${i + 1} sur ${liste.length}">`
       ).join("");
       allerA(0, true);
     };
@@ -1198,10 +1198,10 @@
     const photo = () => (c ? c.photos[0] : p.couverture || (montre ? p.couleurs[0].photos[0] : p.photos[0]));
 
     const carte = html(`
-      <article class="card">
+      <article class="card${montre ? "" : " card-boite"}">
         <${montre ? "a" : "div"} class="card-media" data-lien ${montre ? 'tabindex="-1" aria-hidden="true"' : ""}>
           ${p.meilleureVente ? '<span class="badge-vente">Meilleure vente</span>' : ""}
-          <img class="card-img" width="800" height="1000" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="${esc(p.nom)}">
+          <img class="card-img" width="900" height="1200" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="${esc(p.nom)}">
         </${montre ? "a" : "div"}>
         <div class="card-body">
           <h3 class="card-title">${montre ? `<a data-lien>${esc(p.reference)}</a>` : esc(p.nomCourt || p.nom)}</h3>
@@ -1439,7 +1439,7 @@
       .slice(0, 4)
       .map((x) => `
         <a class="mini" href="produit.html?ref=${encodeURIComponent(x.reference)}">
-          <img ${attrsPhoto(x.couverture || x.couleurs[0].photos[0], TAILLE.autre)} width="800" height="1000" loading="lazy" decoding="async" alt="">
+          <img ${attrsPhoto(x.couverture || x.couleurs[0].photos[0], TAILLE.autre)} width="900" height="1200" loading="lazy" decoding="async" alt="">
           <span class="mini-name">${esc(x.reference)}</span>
           <span class="mini-price">${prix(x.prix)}</span>
         </a>`)
@@ -1563,7 +1563,6 @@
       media: racine.querySelector(".detail-media"),
       photos,
       alt: () => (couleurChoisie ? `${p.nom}, ${p.couleurs[ci].nom}` : p.nom),
-      cadrage: (src) => (src === groupe[0] ? p.cadrageGroupe : ""),
       onChange: (i) => {
         thumbs.querySelectorAll(".thumb").forEach((t, k) => {
           t.classList.toggle("is-active", k === i);
@@ -1606,7 +1605,7 @@
     ordre.forEach((i) => {
       const c = p.couleurs[i];
       const b = html(
-        `<button type="button" class="tuile${dispo(c) ? "" : " est-epuisee"}" data-nom="${esc(c.nom)}" aria-pressed="false"><img ${attrsPhoto(c.vignette || c.photos[0], "120px")} width="160" height="160" decoding="async" alt=""><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<small>épuisé</small>"}</button>`
+        `<button type="button" class="tuile${dispo(c) ? "" : " est-epuisee"}${c.vignette ? " tuile-carree" : ""}" data-nom="${esc(c.nom)}" aria-pressed="false"><img ${attrsPhoto(c.vignette || c.photos[0], "120px")} width="160" height="160" decoding="async" alt=""><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<small>épuisé</small>"}</button>`
       );
       b.addEventListener("click", () => { ci = i; couleurChoisie = true; majCouleur(); });
       zone.appendChild(b);

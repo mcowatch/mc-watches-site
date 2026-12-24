@@ -41,7 +41,7 @@ DEUX LANGUES : FRANÇAIS ET ARABE
 
 CE QUE SITE.JS LIT DANS DATA.JS
   rang        ordre des montres. L'accueil montre les 6 premières.
-  couverture  photo de la carte (images/couvertures, 800 x 1000 px, avec
+  couverture  photo de la carte (images/couvertures, 900 x 1200 px, avec
               deux copies .webp : -480 et -800). Toutes les couleurs dessus.
   forme, bracelet   filtres de la page produits.
   epuise      couleur en rupture : elle reste visible, marquée « épuisé ».

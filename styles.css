@@ -2212,9 +2212,6 @@ select[name="pays"][hidden] { display: none; }
     transform: rotate(-45deg);
   }
 
-  /* Photo carrée sur téléphone : plus de montre visible, et le
-     bloc du dessous remonte. */
-  .detail-media { aspect-ratio: 1 / 1; }
 }
 
 /* Formulaire : couleur et quantité côte à côte, total dessous. */
@@ -2478,7 +2475,6 @@ body.a-barre-cmd .pan-flot { bottom: 24px; }
   /* la photo va d'un bord à l'autre ; les miniatures cèdent la place
      aux couleurs, on fait glisser les photos du doigt */
   .detail-gallery { margin-inline: calc(-1 * var(--gutter)); }
-  .detail-media { aspect-ratio: 1 / 0.82; }
   .thumbs { display: none; }
   .detail-media .car-btn { display: none; }
   .detail-info > .swatch-group { margin-top: 16px; }
@@ -2601,3 +2597,15 @@ body:has([data-pg]) .wa-float { display: none; }
   content: ""; position: absolute; inset: 0; border-radius: inherit;
   background: linear-gradient(to top right, transparent calc(50% - 1.5px), #fff calc(50% - 1.5px), #fff calc(50% + 1.5px), transparent calc(50% + 1.5px));
 }
+
+/* ---------- Photos entières, jamais coupées (demande de Sabah) ----------
+   Les photos du téléphone sont en 3:4 : les cadres aussi. Une photo
+   d'un autre format est montrée en entier, avec un fond clair autour. */
+
+.card-media, .detail-media { aspect-ratio: 3 / 4; background: #E9E3D6; }
+.card-boite .card-media { aspect-ratio: 4 / 3; }
+.card-img, .detail-img, .thumb img, .tuile img, .mini img, .oc-photo img,
+.pan-img, .pg-img { object-fit: contain; }
+.mini img, .tuile img { aspect-ratio: 3 / 4; background: #E9E3D6; }
+.tuile-carree img { aspect-ratio: 1; }
+.thumb { aspect-ratio: 3 / 4; width: 60px; background: #E9E3D6; }
