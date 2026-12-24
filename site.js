@@ -182,6 +182,22 @@
       : TPL("Bonjour MC Watches, je commande {produit} à {prix} DH. Je vous envoie mon nom, mon téléphone, ma ville et mon adresse.",
           { produit: T(p.nom), prix: p.prix });
 
+  /* Couleur épuisée : le client nous écrit, aucune commande n'est créée
+     et aucune date de retour n'est promise.                          */
+  const lienEpuise = (p, c) => lienWhatsApp(TPL("Bonjour MC Watches, je voudrais la montre {reference} couleur {couleur}, marquée épuisée sur le site. Sera-t-elle de nouveau disponible ?",
+    { reference: p.reference, couleur: T(c.nom) }));
+  /* Le bouton « Commander » cède la place à WhatsApp quand la couleur
+     choisie est épuisée, et revient avec une couleur en stock.       */
+  const majBoutonEpuise = (bouton, lien, p, c) => {
+    const rupture = !!c && !dispo(c);
+    bouton.hidden = rupture;
+    lien.hidden = !rupture;
+    if (!rupture) return;
+    lien.href = lienEpuise(p, c);
+    lien.dataset.prevenir = c.nom;
+    lien.dataset.ref = p.reference;
+  };
+
   const style = (c) =>
     c.code2
       ? `background:linear-gradient(135deg, ${c.code} 0 50%, ${c.code2} 50% 100%)`
@@ -563,6 +579,7 @@
           <div class="order-pied">
             <p class="field-error order-send-error" role="alert"></p>
             <button type="submit" class="btn btn-solid btn-achat order-submit">Commander</button>
+            <a class="btn btn-ecrire" data-ecrire target="_blank" rel="noopener" hidden>Écrire sur WhatsApp</a>
           </div>
           <p class="order-fine">Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.</p>
           <p class="order-alt" hidden><a data-alt-wa target="_blank" rel="noopener">Commander sur WhatsApp à la place</a></p>
@@ -586,6 +603,15 @@
     const resume = el.querySelector(".order-summary");
     const etat = { p: null, couleur: "", panier: false };
     const listeVille = initListeVille(form, "of");
+
+    /* Couleur épuisée choisie dans le formulaire : WhatsApp à la place
+       de l'envoi, aucune commande ne part.                          */
+    const majRupture = () => {
+      const c = etat.p && etat.p.couleurs ? etat.p.couleurs.find((x) => x.nom === etat.couleur) : null;
+      const note = resume.querySelector("[data-note-epuise]");
+      if (note) note.hidden = !c || dispo(c);
+      majBoutonEpuise(el.querySelector(".order-submit"), el.querySelector(".order-pied [data-ecrire]"), etat.p, c);
+    };
 
     const dessiner = () => {
       /* mode panier : on récapitule les lignes, la quantité se règle
@@ -620,14 +646,14 @@
       const cDe = (nom) => p.couleurs.find((c) => c.nom === nom);
       const choixCouleur = p.couleurs && p.couleurs.length > 1
         ? `<div class="oc-coul">
-             <div class="oc-photo" data-coul-photo>${cDe(couleur) ? `<img ${attrsPhoto(cDe(couleur).vignette || cDe(couleur).photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(couleur)}">` : "<span>?</span>"}</div>
+             <div class="oc-photo" data-coul-photo>${cDe(couleur) ? `<img ${attrsPhoto(cDe(couleur).vignette || cDe(couleur).photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(couleur)}">` : (p.couverture ? `<img ${attrsPhoto(p.couverture, "96px")} width="160" height="200" decoding="async" alt="">` : "<span>?</span>")}</div>
              <div class="oc-choix">
                <label for="of-coul">Couleur</label>
                <div class="oc-select">
                  <i class="coul-rond" data-coul-rond${cDe(couleur) ? ` style="${style(cDe(couleur))}"` : ""}></i>
                  <select id="of-coul" name="coul" required>
                    <option value=""${couleur ? "" : " selected"}>Choisir</option>
-                   ${p.couleurs.map((c) => `<option value="${esc(c.nom)}"${dispo(c) ? "" : " disabled"}${c.nom === couleur ? " selected" : ""}>${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}</option>`).join("")}
+                   ${p.couleurs.map((c) => `<option value="${esc(c.nom)}"${c.nom === couleur ? " selected" : ""}>${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}</option>`).join("")}
                  </select>
                </div>
              </div>
@@ -637,6 +663,7 @@
         <p class="order-product"><strong>${esc(p.nom)}</strong>${couleur && !choixCouleur ? `<span>${esc(couleur)}</span>` : ""}</p>
         ${choixCouleur}
         ${choixCouleur ? '<p class="field-error" id="of-coul-err" role="alert"></p>' : ""}
+        <p class="note-epuise" data-note-epuise role="status" hidden>Cette couleur est épuisée. Écrivez-nous, ou choisissez une autre couleur.</p>
         <div class="order-choix sans-coul">
           <div class="oc-qte">
             <label for="of-qte">Quantité</label>
@@ -667,12 +694,13 @@
         const c = cDe(nom);
         etat.couleur = nom;
         const cadre = resume.querySelector("[data-coul-photo]");
-        cadre.innerHTML = c ? `<img ${attrsPhoto(c.vignette || c.photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(nom)}">` : "<span>?</span>";
+        cadre.innerHTML = c ? `<img ${attrsPhoto(c.vignette || c.photos[0], "96px")} width="160" height="160" decoding="async" alt="${esc(p.nom)} ${esc(nom)}">` : (p.couverture ? `<img ${attrsPhoto(p.couverture, "96px")} width="160" height="200" decoding="async" alt="">` : "<span>?</span>");
         const rond = resume.querySelector("[data-coul-rond]");
         rond.setAttribute("style", c ? style(c) : "");
         selCoul.removeAttribute("aria-invalid");
         resume.querySelector(".oc-coul").classList.remove("is-erreur");
         resume.querySelector("#of-coul-err").textContent = "";
+        majRupture();
         if (etat.surCouleur) etat.surCouleur(nom);
       });
       majTotal(1);
@@ -823,6 +851,7 @@
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (form.querySelector(".order-submit").hidden) return; /* couleur épuisée */
       const valeurs = {};
       let premier = null;
       CHAMPS.forEach((c) => {
@@ -923,6 +952,7 @@
 
     const preparer = () => {
       dessiner();
+      majRupture();
       listeVille.fermer(); listeVille.majAide();
       form.hidden = false;
       done.hidden = true;
@@ -1164,7 +1194,7 @@
     let c = null; /* rien tant que le client n'a pas touché une pastille */
 
     const fiche = () => `produit.html?ref=${encodeURIComponent(p.reference)}` +
-      (c ? `&couleur=${encodeURIComponent(c.nom)}` : "");
+      (c ? `&couleur=${encodeURIComponent(c.nom)}${dispo(c) ? "" : "&epuise=1"}` : "");
     const photo = () => (c ? c.photos[0] : p.couverture || (montre ? p.couleurs[0].photos[0] : p.photos[0]));
 
     const carte = html(`
@@ -1177,8 +1207,10 @@
           <h3 class="card-title">${montre ? `<a data-lien>${esc(p.reference)}</a>` : esc(p.nomCourt || p.nom)}</h3>
           <p class="card-ref">${esc(p.motcle || "Couvercle transparent")}</p>
           <p class="card-price">${prix(p.prix)}</p>
-          ${dispos.length > 1 ? '<div class="swatches" role="group" aria-label="Choisir une couleur"></div>' : ""}
+          ${montre && p.couleurs.length > 1 ? `<div class="swatches" role="group" aria-label="Choisir une couleur"></div>` : ""}
+          ${montre && p.couleurs.some((x) => !dispo(x)) ? `<p class="card-epuise" aria-live="polite" hidden><span data-nom></span> <span>épuisé</span></p>` : ""}
           <button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
+          <a class="btn btn-ecrire" data-ecrire target="_blank" rel="noopener" hidden>Écrire sur WhatsApp</a>
         </div>
       </article>`);
 
@@ -1187,11 +1219,20 @@
       poserPhoto(img, photo());
       if (c) img.alt = `${p.nom}, ${c.nom}`;
       carte.querySelectorAll("a[data-lien]").forEach((a) => { a.href = fiche(); });
+      if (!montre) return;
+      majBoutonEpuise(carte.querySelector("[data-order]"), carte.querySelector("[data-ecrire]"), p, c);
+      const note = carte.querySelector(".card-epuise");
+      if (!note) return;
+      note.hidden = !c || dispo(c);
+      note.querySelector("[data-nom]").textContent = c ? T(c.nom) : "";
     };
 
     const zone = carte.querySelector(".swatches");
-    if (zone) dispos.forEach((x) => {
-      const b = html(`<button type="button" class="swatch" style="${style(x)}" aria-label="${esc(x.nom)}" title="${esc(x.nom)}" aria-pressed="false"></button>`);
+    /* les couleurs en stock d'abord ; les épuisées, barrées, se
+       choisissent aussi                                             */
+    if (zone) dispos.concat(p.couleurs.filter((x) => !dispo(x))).forEach((x) => {
+      const nom = T(x.nom) + (dispo(x) ? "" : " (" + T("épuisé") + ")");
+      const b = html(`<button type="button" class="swatch${dispo(x) ? "" : " est-epuisee"}" style="${style(x)}" aria-label="${esc(nom)}" title="${esc(nom)}" aria-pressed="false"></button>`);
       b.addEventListener("click", () => {
         c = x;
         zone.querySelectorAll(".swatch").forEach((s) => s.setAttribute("aria-pressed", String(s === b)));
@@ -1276,7 +1317,10 @@
       return;
     }
 
-    const couleurDemandee = p.couleurs.findIndex((c) => c.nom === params.get("couleur") && dispo(c));
+    /* Un lien de pub vers une couleur épuisée ouvre la photo de toutes les
+       couleurs. Avec &epuise=1 (nos propres liens), le client l'a choisie
+       en connaissance de cause : on la montre.                      */
+    const couleurDemandee = p.couleurs.findIndex((c) => c.nom === params.get("couleur") && (dispo(c) || params.get("epuise") === "1"));
     const premiereDispo = Math.max(0, p.couleurs.findIndex(dispo));
     let ci = couleurDemandee >= 0 ? couleurDemandee : premiereDispo;
     // Une couleur dans l'adresse = le client a deja choisi. Sinon, les deux d'abord.
@@ -1401,10 +1445,7 @@
         </a>`)
       .join("");
 
-    const epuisees = p.couleurs.filter((c) => !dispo(c));
     const badge = p.meilleureVente ? '<span class="badge-vente">Meilleure vente</span>' : "";
-    const lienPrevenir = (c) => lienWhatsApp(TPL("Bonjour MC Watches, prévenez-moi quand la {reference} couleur {couleur} est de retour.",
-      { reference: p.reference, couleur: T(c.nom) }));
 
     racine.innerHTML = `
       <nav class="crumbs" aria-label="Fil d'Ariane">
@@ -1440,21 +1481,15 @@
           </div>
 
           <div class="swatch-group">
-            <p class="swatch-label">Couleur : <strong data-couleur></strong></p>
+            <p class="swatch-label">Couleur : <strong data-couleur></strong> <span class="marque-epuise" data-epuisee hidden>épuisé</span></p>
             <div class="tuiles" role="group" aria-label="Choisir une couleur"></div>
             <p class="field-error" data-coul-err role="alert"></p>
-            ${epuisees.length ? `
-            <details class="epuisees">
-              <summary><span>Couleurs épuisées</span> <span dir="ltr">(${epuisees.length})</span></summary>
-              <p>Touchez une couleur : nous vous écrivons quand elle revient.</p>
-              <div class="chips">${epuisees.map((c) => `
-                <a class="chip" data-prevenir="${esc(c.nom)}" data-ref="${esc(p.reference)}" href="${esc(lienPrevenir(c))}" target="_blank" rel="noopener"><span class="chip-dot" style="${style(c)}"></span><span>${esc(c.nom)}</span></a>`).join("")}
-              </div>
-            </details>` : ""}
           </div>
 
           <div class="detail-actions">
+            <p class="note-epuise" data-epuisee hidden>Cette couleur est épuisée. Écrivez-nous, ou choisissez une autre couleur.</p>
             <button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
+            <a class="btn btn-ecrire" data-ecrire target="_blank" rel="noopener" hidden>Écrire sur WhatsApp</a>
             <div class="actions-duo">
               <button type="button" class="btn btn-ghost" data-panier>Ajouter au panier</button>
               <a class="btn btn-ghost" data-wa target="_blank" rel="noopener">Poser une question</a>
@@ -1505,6 +1540,7 @@
           <span data-barre-coul>Livraison gratuite</span>
         </div>
         <button type="button" class="btn btn-solid btn-achat" data-order-barre>Commander</button>
+        <a class="btn btn-ecrire" data-ecrire-barre target="_blank" rel="noopener" hidden>WhatsApp</a>
       </div>`;
 
     const thumbs = racine.querySelector(".thumbs");
@@ -1546,21 +1582,31 @@
       liensWa.forEach((a) => { a.href = lienWhatsApp(messageQuestion(p, couleurChoisie ? c : "")); });
       zone.querySelectorAll(".tuile").forEach((s) => s.setAttribute("aria-pressed", String(couleurChoisie && s.dataset.nom === c)));
       barreCoul.textContent = couleurChoisie ? c : "Livraison gratuite";
+      const choisie = couleurChoisie ? p.couleurs[ci] : null;
+      const rupture = !!choisie && !dispo(choisie);
+      majBoutonEpuise(racine.querySelector("[data-order]"), racine.querySelector("[data-ecrire]"), p, choisie);
+      majBoutonEpuise(racine.querySelector("[data-order-barre]"), racine.querySelector("[data-ecrire-barre]"), p, choisie);
+      racine.querySelectorAll("[data-epuisee]").forEach((x) => { x.hidden = !rupture; });
+      racine.querySelector(".actions-duo").hidden = rupture;
+      racine.querySelector(".barre-wa").hidden = rupture;
       if (couleurChoisie) {
         erreurCoul.textContent = "";
         const url = new URL(window.location.href);
         url.searchParams.set("couleur", c);
+        if (rupture) url.searchParams.set("epuise", "1"); else url.searchParams.delete("epuise");
         window.history.replaceState(null, "", url);
       }
       dessinerMiniatures();
       car.reset();
     };
 
-    /* Chaque couleur disponible montre la montre elle-même. */
-    p.couleurs.forEach((c, i) => {
-      if (!dispo(c)) return;
+    /* Chaque couleur montre la montre elle-même, les épuisées à la fin
+       et signalées : elles se choisissent aussi (demande de Sabah). */
+    const ordre = p.couleurs.map((c, i) => i).sort((a, b) => dispo(p.couleurs[b]) - dispo(p.couleurs[a]));
+    ordre.forEach((i) => {
+      const c = p.couleurs[i];
       const b = html(
-        `<button type="button" class="tuile" data-nom="${esc(c.nom)}" aria-pressed="false"><img ${attrsPhoto(c.vignette || c.photos[0], "120px")} width="160" height="160" decoding="async" alt=""><span>${esc(c.nom)}</span></button>`
+        `<button type="button" class="tuile${dispo(c) ? "" : " est-epuisee"}" data-nom="${esc(c.nom)}" aria-pressed="false"><img ${attrsPhoto(c.vignette || c.photos[0], "120px")} width="160" height="160" decoding="async" alt=""><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<small>épuisé</small>"}</button>`
       );
       b.addEventListener("click", () => { ci = i; couleurChoisie = true; majCouleur(); });
       zone.appendChild(b);
@@ -1935,7 +1981,7 @@
         lienCoul.querySelector("[data-nom]").textContent = coloris[i].nom;
         lienCoul.querySelector("[data-epuise]").hidden = dispo(coloris[i]);
         lienCoul.href = "produit.html?ref=" + encodeURIComponent(vedette.reference) +
-          (dispo(coloris[i]) ? "&couleur=" + encodeURIComponent(coloris[i].nom) : "");
+          "&couleur=" + encodeURIComponent(coloris[i].nom) + (dispo(coloris[i]) ? "" : "&epuise=1");
         [].forEach.call(points.children, function (b, k) { b.setAttribute("aria-pressed", String(k === i)); });
       };
       coloris.forEach(function (c, i) {

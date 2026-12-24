@@ -2425,11 +2425,6 @@ a.card-media:hover .card-img { transform: scale(1.03); }
 .tuile:hover { border-color: var(--ink); }
 .tuile[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink); font-weight: 700; }
 
-.epuisees { margin-top: 12px; font-family: var(--f-display); font-size: 0.875rem; color: var(--muted); }
-.epuisees summary { display: inline-block; padding: 8px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
-.epuisees p { margin: 2px 0 10px; }
-.epuisees .chip { font-size: 0.875rem; text-decoration: none; }
-.epuisees .chip-dot { opacity: 0.6; }
 
 .detail-actions { margin-top: 22px; }
 .detail-actions .btn-achat { min-height: 56px; font-size: 1.0625rem; }
@@ -2585,3 +2580,24 @@ body:has([data-pg]) .wa-float { display: none; }
 .villes button:hover, .villes button[aria-selected="true"] { background: #F3EDDF; }
 .field:has(.villes) { scroll-margin-top: 12px; }
 .pg-form .field:has(.villes) { scroll-margin-top: 90px; }
+
+/* ---------- Couleurs épuisées : on peut les choisir et nous écrire ---------- */
+
+.btn-ecrire { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.btn-ecrire:hover { color: var(--paper); background: #000; border-color: #000; }
+.btn-ecrire[hidden], .btn-achat[hidden], .actions-duo[hidden], .barre-wa[hidden],
+.note-epuise[hidden], .marque-epuise[hidden], .card-epuise[hidden] { display: none; }
+.card .btn-ecrire, .order-pied .btn-ecrire { width: 100%; margin-top: auto; }
+.order-dialog .btn-ecrire { color: var(--paper); }
+.barre-cmd .btn-ecrire { color: var(--case); background: var(--bone); border-color: var(--bone); }
+.note-epuise { margin: 0 0 10px; font-family: var(--f-display); font-size: 0.9375rem; font-weight: 600; }
+.marque-epuise { margin-inline-start: 6px; color: var(--muted); font-weight: 500; }
+.card-epuise { margin: -2px 0 10px; color: var(--muted); font-family: var(--f-display); font-size: 0.8125rem; line-height: 1.3; }
+.tuile.est-epuisee img { opacity: 0.55; }
+.tuile.est-epuisee[aria-pressed="true"] img { opacity: 1; }
+.tuile small { color: var(--muted); font-size: 0.75rem; font-weight: 500; }
+.swatch.est-epuisee { position: relative; }
+.swatch.est-epuisee::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(to top right, transparent calc(50% - 1.5px), #fff calc(50% - 1.5px), #fff calc(50% + 1.5px), transparent calc(50% + 1.5px));
+}
