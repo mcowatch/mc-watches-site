@@ -25,9 +25,6 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&family=Newsreader:wght@400;500&display=swap">
   <script>
   /* La langue choisie, posee AVANT l'affichage : la version arabe ne
      montre jamais le francais une fraction de seconde. Les polices
@@ -53,10 +50,10 @@
     } catch (e) {}
   })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=73">
-  <script src="data.js?v=73" defer></script>
-  <script src="i18n.js?v=73" defer></script>
-  <script src="site.js?v=73" defer></script>
+  <link rel="stylesheet" href="styles.css?v=76">
+  <script src="data.js?v=76" defer></script>
+  <script src="i18n.js?v=76" defer></script>
+  <script src="site.js?v=76" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -99,16 +96,20 @@
     <div class="wrap">
       <div class="page-head">
         <h1>Toutes nos montres.</h1>
-        <p>Livraison gratuite : 24 à 48 h à Casablanca et Rabat, 3 jours ailleurs au Maroc. Paiement à la livraison. Choisissez une couleur pour voir ses photos.</p>
-        <p class="photo-note">Toutes les photos sont les nôtres : chaque montre est photographiée ici, telle que vous la recevrez.</p>
+        <p>Prix final, livraison comprise. 24 à 48 h à Casablanca et Rabat, 3 jours ailleurs.</p>
         <div class="jump">
-          <a class="btn btn-ghost" href="#montres">Montres</a>
-          <a class="btn btn-ghost" href="#boites">Boîtes de rangement</a>
+          <a href="#boites">Boîtes de rangement</a>
         </div>
       </div>
 
       <section class="group" id="montres" aria-labelledby="t-montres">
-        <h2 id="t-montres">Montres</h2>
+        <h2 id="t-montres" class="sr-only">Montres</h2>
+        <div class="filtres" data-filtres role="group" aria-label="Filtrer les montres">
+          <button type="button" data-filtre="" aria-pressed="true">Toutes</button>
+          <button type="button" data-filtre="forme:ronde" aria-pressed="false">Rondes</button>
+          <button type="button" data-filtre="forme:carree" aria-pressed="false">Carrées</button>
+          <button type="button" data-filtre="bracelet:maillons" aria-pressed="false">Bracelet à maillons</button>
+        </div>
         <div class="grid" data-produits="montre"></div>
       </section>
 

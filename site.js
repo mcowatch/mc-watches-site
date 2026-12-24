@@ -110,13 +110,16 @@
      Si une copie manque (script oublié), on retombe sur la photo JPG.  */
 
   const TAILLE = {
-    carte: "(max-width: 640px) calc(100vw - 32px), (max-width: 1000px) 50vw, 380px",
+    carte: "(max-width: 1000px) 46vw, 370px",
     fiche: "(max-width: 820px) 100vw, 580px",
     autre: "(max-width: 640px) 50vw, 280px",
     mini: "120px"
   };
 
   const versionsWebp = (src) => {
+    /* Photos de carte (images/couvertures) : 480 et 800 px suffisent. */
+    const c = /^(images\/couvertures\/.+)\.jpg$/i.exec(src || "");
+    if (c) return c[1] + "-480.webp 480w, " + c[1] + "-800.webp 800w";
     const m = /^(images\/.+)\.jpe?g$/i.exec(src || "");
     return m ? m[1] + "-800.webp 800w, " + m[1] + "-1200.webp 1200w" : "";
   };
@@ -217,6 +220,30 @@
       T("Merci de confirmer ma commande.")
     ].filter((l) => l !== null).join("\n");
 
+  /* Après la commande : le même message, tourné en confirmation. Le
+     client l'envoie lui-même, la conversation WhatsApp est ouverte et
+     la commande est confirmée sans attendre notre message.          */
+  const enConfirmation = (lien) => {
+    try {
+      const u = new URL(lien);
+      let t = u.searchParams.get("text") || "";
+      [T("Bonjour MC Watches, je souhaite passer commande :"), T("Bonjour MC Watches, je commande :")].forEach((d) => {
+        if (t.startsWith(d)) t = T("Bonjour MC Watches, je confirme ma commande passée sur le site :") + t.slice(d.length);
+      });
+      t = t.replace(T("Merci de confirmer ma commande."), "").trim();
+      return u.origin + u.pathname + "?text=" + encodeURIComponent(t);
+    } catch (e) { return lien; }
+  };
+
+  /* L'écran « commande envoyée », le même pour la fenêtre et le panier. */
+  const suiteCommande = (attribut) => `
+    <ol class="suite">
+      <li><strong>Confirmez sur WhatsApp</strong><span>Votre message est déjà écrit, il suffit de l'envoyer.</span>
+        <a class="btn btn-solid btn-wa-plein" ${attribut} target="_blank" rel="noopener">Confirmer sur WhatsApp</a></li>
+      <li><strong>Nous préparons votre colis</strong><span>24 à 48 h à Casablanca et Rabat, 3 jours ailleurs.</span></li>
+      <li><strong>Vous payez au livreur</strong><span>Gardez votre téléphone allumé pour le livreur.</span></li>
+    </ol>`;
+
   /* ---------- Telephone : pays + numero ----------
      Chaque pays donne son indicatif et la longueur du numero national
      (sans le 0 de debut). "debuts" limite les premiers chiffres quand
@@ -272,7 +299,7 @@
     { id: "tel", label: "Téléphone", auto: "tel", type: "tel", pays: true,
       aide: "Exemple : 06 12 34 56 78",
       erreur: "Numéro marocain : 10 chiffres, par exemple 06 12 34 56 78." },
-    { id: "ville", label: "Ville", auto: "address-level2", cap: "words", erreur: "Indiquez votre ville." },
+    { id: "ville", label: "Ville", auto: "address-level2", cap: "words", liste: true, erreur: "Indiquez votre ville." },
     { id: "adresse", label: "Adresse de livraison", auto: "street-address", zone: true,
       aide: "Quartier, rue, numéro, repère.", exemple: "Ex. : Hay Salam, rue 12, n° 5, près de la mosquée",
       erreur: "Indiquez votre adresse de livraison." }
@@ -315,10 +342,205 @@
              </div>`
           : c.zone
           ? `<textarea id="${pfx}-${c.id}" name="${c.id}" rows="2" autocomplete="${c.auto}" enterkeyhint="done"${c.exemple ? ` placeholder="${esc(c.exemple)}"` : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err"></textarea>`
-          : `<input id="${pfx}-${c.id}" name="${c.id}" type="${c.type || "text"}" autocomplete="${c.auto}" enterkeyhint="next"${c.cap ? ` autocapitalize="${c.cap}"` : ""} ${c.type === "tel" ? 'inputmode="tel"' : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">`}
+          : `<input id="${pfx}-${c.id}" name="${c.id}" type="${c.type || "text"}" autocomplete="${c.auto}" enterkeyhint="next"${c.cap ? ` autocapitalize="${c.cap}"` : ""} ${c.type === "tel" ? 'inputmode="tel"' : ""}${c.liste ? ` role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${pfx}-${c.id}-liste"` : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">${c.liste ? `
+             <div class="villes" id="${pfx}-${c.id}-liste" role="listbox" aria-label="Villes et quartiers" hidden></div>` : ""}`}
         <p class="field-help" id="${pfx}-${c.id}-aide"><span data-aide-txt>${c.aide || ""}</span>${c.pays ? ` <button type="button" class="lien-pays" data-autre-pays>Numéro étranger ?</button>` : ""}</p>
         <p class="field-error" id="${pfx}-${c.id}-err" role="alert"></p>
       </div>`).join("");
+  }
+
+  /* ---------- Liste des villes (facultative) ----------
+     Pendant que le client écrit sa ville, on lui propose les noms
+     exacts de Sendit (villes.js), quartiers de Casablanca compris.
+     S'il en choisit un, ce nom part dans « Ville ». Sinon, ce qu'il a
+     écrit part tel quel : la liste ne bloque jamais la commande.
+     villes.js ne se charge qu'au premier champ touché.             */
+
+  const GRANDES_VILLES = ["Casablanca", "Rabat", "Marrakech", "Tanger", "Agadir", "Fes", "Meknes",
+    "Sale", "Temara", "Kenitra", "Mohammedia", "Tetouan", "Oujda", "El jadida", "Nador", "Beni Mellal", "Safi"];
+  const CASA_AR = "الدار البيضاء";
+  /* « Autres quartiers » n'est pas proposé : en laissant « Casablanca »,
+     la feuille de commandes cherche encore le quartier dans l'adresse. */
+  const CASA_AUTRES = "Casablanca - Autres quartiers";
+
+  /* Même texte sans accents, majuscules ni variantes d'écriture arabe. */
+  const normVille = (s) => String(s || "").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f\u064B-\u0655\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ݣگڭک]/g, "ك")
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim();
+  /* Mots utiles : les articles (el, al, ال) ne comptent pas. */
+  const motsVille = (s) => {
+    const m = normVille(s).split(" ").filter(Boolean).map((x) => x.replace(/^ال(?=..)/, ""));
+    const utiles = m.filter((x) => !/^(el|al|l|la|le|les|de|du|ال?)$/.test(x));
+    return utiles.length ? utiles : m;
+  };
+  /* Le son d'un mot : « Larrache », « Laarache » et « l3arach » se ressemblent. */
+  const sonVille = (m) => m.replace(/sh|ch/g, "x").replace(/ck|[cq]/g, "k").replace(/ph/g, "f")
+    .replace(/[aeiouywh0-9]/g, "").replace(/(.)\1+/g, "$1");
+
+  let villes = null, villesDemandees = false;
+  const chargerVilles = (pret) => {
+    if (villes) { pret(); return; }
+    document.addEventListener("villes:pretes", pret, { once: true });
+    if (villesDemandees) return;
+    villesDemandees = true;
+    const s = document.createElement("script");
+    const v = (document.querySelector('script[src*="site.js"]') || { src: "" }).src.split("?")[1];
+    s.src = "villes.js" + (v ? "?" + v : "");
+    s.onload = () => {
+      if (!Array.isArray(window.MC_VILLES)) return;
+      villes = window.MC_VILLES.filter((x) => x[0] !== CASA_AUTRES).map((x) => ({
+        nom: x[0], ar: x[1] || "", casa: x[0].indexOf("Casablanca - ") === 0,
+        mots: motsVille(x[0]).concat(motsVille(x[1]))
+      }));
+      villes.push({ nom: "Casablanca", ar: CASA_AR, casa: false, tout: true, mots: ["casablanca", "casa", "kaza"].concat(motsVille(CASA_AR), ["كازا"]) });
+      villes.forEach((x) => { x.sons = x.mots.map(sonVille); });
+      document.dispatchEvent(new Event("villes:pretes"));
+    };
+    /* liste introuvable : le champ reste un champ normal */
+    s.onerror = () => { villesDemandees = false; };
+    document.head.appendChild(s);
+  };
+
+  /* Le client a écrit « Casa », « Casablanca », « الدار البيضاء »... :
+     renvoie ce qui suit ("" si rien), ou null si ce n'est pas Casablanca. */
+  const suiteCasa = (s) => {
+    const m = /^(casablanca|casa blanca|casa|kaza|dar (?:el |al )?b[ae]i?da|dar lbida|الدار البيضاء|دار البيضاء|كازا(?: ?بلانكا)?)(?: (.*))?$/.exec(normVille(s));
+    return m ? (m[2] || "") : null;
+  };
+
+  const chercherVilles = (saisi) => {
+    const parNom = (a, b) => a.nom.localeCompare(b.nom, "fr");
+    const casa = suiteCasa(saisi);
+    let pool = villes, texte = saisi;
+    if (casa !== null) {
+      pool = villes.filter((x) => x.casa);
+      if (!casa) return { casa: true, liste: pool.sort(parNom) };
+      texte = casa;
+    }
+    const q = motsVille(texte);
+    if (!q.length) {
+      const g = GRANDES_VILLES.map((n) => villes.find((x) => x.nom === n)).filter(Boolean);
+      return { liste: g.concat(villes.filter((x) => g.indexOf(x) < 0 && !x.casa).sort(parNom)) };
+    }
+    const trouves = [];
+    pool.forEach((x) => {
+      let score = 0;
+      const ok = q.every((m) => {
+        let mieux = 0;
+        x.mots.forEach((w, i) => {
+          let n = w === m ? 4 : w.indexOf(m) === 0 ? 3 : 0;
+          const son = !n && m.length > 2 ? sonVille(m) : "";
+          if (son.length > 1 && x.sons[i] === son) n = 2;
+          else if (son.length > 2 && x.sons[i].indexOf(son) === 0) n = 1;
+          mieux = Math.max(mieux, n);
+        });
+        score += mieux;
+        return mieux > 0;
+      });
+      if (!ok) return;
+      if (GRANDES_VILLES.indexOf(x.nom) >= 0) score += 2;
+      trouves.push({ x, score: score / q.length });
+    });
+    const max = Math.max(0, ...trouves.map((t) => t.score));
+    /* une vraie correspondance écarte les ressemblances de son */
+    const garde = max >= 3 ? trouves.filter((t) => t.score >= 3) : trouves;
+    return { casa: casa !== null, liste: garde.sort((a, b) => b.score - a.score || parNom(a.x, b.x)).map((t) => t.x) };
+  };
+
+  function initListeVille(form, pfx) {
+    const champ = form.elements.ville;
+    const boite = form.querySelector(`#${pfx}-ville-liste`);
+    const aide = form.querySelector(`#${pfx}-ville-aide [data-aide-txt]`);
+    const arabe = document.documentElement.lang === "ar";
+    let options = [], actif = -1;
+
+    const fermer = () => {
+      boite.hidden = true; actif = -1;
+      champ.setAttribute("aria-expanded", "false");
+      champ.removeAttribute("aria-activedescendant");
+    };
+    const titre = (t) => `<p class="villes-titre" role="presentation">${t}</p>`;
+    /* sous le titre « Votre quartier à Casablanca », le nom du quartier
+       suffit ; ailleurs, « Casablanca - Maarif » en entier */
+    const ligne = (court) => (x, i) => {
+      const nom = court ? x.nom.replace("Casablanca - ", "") : x.nom;
+      const ar = court ? x.ar.replace(/^الدار البيضاء - /, "") : x.ar;
+      const grand = arabe && ar ? ar : nom, petit = arabe && ar ? nom : ar;
+      return `<button type="button" role="option" tabindex="-1" aria-selected="false" id="${pfx}-v${i}" data-v="${i}"><span dir="auto">${esc(grand)}</span>${petit ? `<small dir="auto">${esc(petit)}</small>` : ""}</button>`;
+    };
+    const dessiner = () => {
+      if (!villes || document.activeElement !== champ) return;
+      const r = chercherVilles(champ.value.trim());
+      const autre = r.casa ? `<button type="button" role="option" tabindex="-1" aria-selected="false" id="${pfx}-vx" data-v="x">Mon quartier n'est pas dans la liste</button>` : "";
+      options = r.liste;
+      if (!options.length && !r.casa) { fermer(); return; }
+      boite.innerHTML =
+        titre(r.casa ? "Votre quartier à Casablanca (facultatif)" : "Choisissez, ou écrivez votre ville") +
+        `<div data-pas-de-traduction>${options.map(ligne(r.casa)).join("")}</div>` + autre;
+      boite.scrollTop = 0; boite.hidden = false; actif = -1;
+      champ.setAttribute("aria-expanded", "true");
+      champ.removeAttribute("aria-activedescendant");
+    };
+    /* sur téléphone, le champ monte en haut pour laisser voir la liste
+       au-dessus du clavier */
+    const monter = () => {
+      if (window.innerWidth <= 820) setTimeout(() => {
+        if (document.activeElement === champ && !boite.hidden) champ.closest(".field").scrollIntoView({ block: "start" });
+      }, 300);
+    };
+    const majAide = () => {
+      aide.textContent = suiteCasa(champ.value) === "" ? "Pensez à écrire votre quartier dans l'adresse." : "";
+    };
+    const choisir = (v) => {
+      const x = v === "x" ? { nom: "Casablanca" } : options[Number(v)];
+      if (!x) return;
+      champ.value = x.nom;
+      champ.removeAttribute("aria-invalid");
+      form.querySelector(`#${pfx}-ville-err`).textContent = "";
+      majAide();
+      if (x.tout) { champ.focus({ preventScroll: true }); dessiner(); return; }  /* Casablanca : on propose ses quartiers */
+      fermer();
+      form.elements.adresse.focus();
+    };
+
+    form.addEventListener("focusin", (e) => {
+      chargerVilles(dessiner);
+      if (e.target === champ) { dessiner(); monter(); }
+      else if (!boite.contains(e.target)) fermer();
+    });
+    /* toucher ailleurs ferme la liste ; la faire défiler ne la ferme pas */
+    document.addEventListener("pointerdown", (e) => {
+      if (!boite.hidden && !boite.contains(e.target) && e.target !== champ) fermer();
+    });
+    champ.addEventListener("click", () => { if (boite.hidden) dessiner(); });
+    champ.addEventListener("input", () => { majAide(); dessiner(); });
+    /* le curseur reste dans le champ : le clavier du téléphone ne se
+       referme pas quand on touche la liste */
+    boite.addEventListener("mousedown", (e) => e.preventDefault());
+    boite.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-v]");
+      if (b) choisir(b.getAttribute("data-v"));
+    });
+    champ.addEventListener("keydown", (e) => {
+      if (boite.hidden) return;
+      const b = boite.querySelectorAll("[data-v]");
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (b[actif]) b[actif].setAttribute("aria-selected", "false");
+        actif = (actif + (e.key === "ArrowDown" ? 1 : actif < 0 ? 0 : -1) + b.length) % b.length;
+        b[actif].setAttribute("aria-selected", "true");
+        champ.setAttribute("aria-activedescendant", b[actif].id);
+        b[actif].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter" && b[actif]) {
+        e.preventDefault(); e.stopPropagation();
+        choisir(b[actif].getAttribute("data-v"));
+      } else if (e.key === "Escape") {
+        e.preventDefault(); e.stopPropagation();
+        fermer();
+      }
+    });
+    return { fermer, majAide };
   }
 
   function creerDialogue() {
@@ -352,12 +574,9 @@
             <button type="button" class="order-close" aria-label="Fermer">${ICON_CLOSE}</button>
           </div>
           <div class="order-recap"></div>
-          <p>Merci, votre commande est enregistrée.</p>
-          <p>Nous vous envoyons très vite un message WhatsApp pour la confirmer. Vous payez au livreur à la réception.</p>
-          <p class="order-fine order-fine-tight">Notre numéro WhatsApp : <span dir="ltr" data-pas-de-traduction>${esc(MC.whatsappAffiche)}</span></p>
-          <button type="button" class="btn btn-solid order-close-2">Fermer</button>
-          <p class="order-fine order-fine-tight">Pas de nouvelles de notre part ?</p>
-          <a class="btn btn-ghost" data-open-wa target="_blank" rel="noopener">Nous écrire sur WhatsApp</a>
+          ${suiteCommande("data-open-wa")}
+          <p class="order-fine order-fine-tight">Pas maintenant ? Nous vous écrivons depuis le <span class="num-tel" dir="ltr" data-pas-de-traduction>${esc(MC.whatsappAffiche)}</span>.</p>
+          <button type="button" class="btn btn-ghost order-close-2">Fermer</button>
         </div>
       </dialog>`);
 
@@ -366,6 +585,7 @@
     const done = el.querySelector(".order-done");
     const resume = el.querySelector(".order-summary");
     const etat = { p: null, couleur: "", panier: false };
+    const listeVille = initListeVille(form, "of");
 
     const dessiner = () => {
       /* mode panier : on récapitule les lignes, la quantité se règle
@@ -631,20 +851,20 @@
       }
 
       const c = saisie();
-      valeurs.client = c.client;
+      valeurs.client = c.client; valeurs.tel = c.tel;
       const recap = done.querySelector(".order-recap");
       if (etat.panier) {
         const k = Panier.calcul();
         recap.innerHTML = '<ul class="order-panier">' + Panier.lignes.map(function (l) {
-          return "<li><span>" + esc(l.nom) + (l.couleur ? " · " + esc(l.couleur) : "") + " <b>&times;" + l.qte + "</b></span></li>";
+          return "<li><span>" + esc(T(l.nom)) + (l.couleur ? " · " + esc(T(l.couleur)) : "") + " <b>&times;" + l.qte + "</b></span></li>";
         }).join("") + '</ul><div class="order-line order-line-tot"><span>Total</span><strong>' + prix(k.total) + "</strong></div>";
       } else {
-        recap.innerHTML = `<ul class="order-panier"><li><span>${esc(etat.p.nom)}${etat.couleur ? " · " + esc(etat.couleur) : ""} <b>&times;${c.qte}</b></span></li></ul>
+        recap.innerHTML = `<ul class="order-panier"><li><span>${esc(T(etat.p.nom))}${etat.couleur ? " · " + esc(T(etat.couleur)) : ""} <b>&times;${c.qte}</b></span></li></ul>
           <div class="order-line order-line-tot"><span>Total</span><strong>${prix(prixTotal(etat.p, c.qte))}</strong></div>`;
       }
-      done.querySelector("[data-open-wa]").href = etat.panier
+      done.querySelector("[data-open-wa]").href = enConfirmation(etat.panier
         ? lienWa()
-        : lienWhatsApp(messageDetaille(etat.p, etat.couleur, c.qte, valeurs));
+        : lienWhatsApp(messageDetaille(etat.p, etat.couleur, c.qte, valeurs)));
       erreurEnvoi.textContent = "";
       boutonEnvoi.disabled = true;
       boutonEnvoi.textContent = "Envoi en cours…";
@@ -682,7 +902,10 @@
             done.insertBefore(note, done.children[1] || null);
           }
           el.setAttribute("aria-labelledby", "order-done-title");
-          done.querySelector(".btn").focus();
+          const titreFait = done.querySelector("#order-done-title");
+          titreFait.setAttribute("tabindex", "-1");
+          titreFait.focus();
+          el.scrollTop = 0;
         })
         .catch(() => {
           erreurEnvoi.textContent =
@@ -700,6 +923,7 @@
 
     const preparer = () => {
       dessiner();
+      listeVille.fermer(); listeVille.majAide();
       form.hidden = false;
       done.hidden = true;
       const note = done.querySelector("[data-test-note]");
@@ -801,6 +1025,15 @@
     pixelPerso("FormulaireCommence", { champ: e.target.name || "" });
   });
 
+  /* Combien confirment d'eux-mêmes, et quelles couleurs épuisées sont
+     demandées : à lire dans les évènements personnalisés du pixel.  */
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("[data-open-wa], [data-merci-wa], [data-prevenir]");
+    if (!a) return;
+    if (a.hasAttribute("data-prevenir")) pixelPerso("CouleurEpuiseeDemandee", { produit: a.dataset.ref, couleur: a.dataset.prevenir });
+    else pixelPerso("ConfirmeWhatsApp");
+  });
+
   /* "Numéro étranger ?" : affiche la liste des pays (Maroc par défaut). */
   document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest("[data-autre-pays]");
@@ -856,50 +1089,63 @@
     });
   }
 
-  /* ---------- Carrousel (partagé par les cartes et la fiche) ----------
-     Gère : flèches, balayage tactile, flèches clavier, compteur.      */
+  /* ---------- Galerie de la fiche ----------
+     Une vraie piste qu'on fait glisser du doigt (scroll-snap) : la
+     photo suivante suit le doigt. Flèches et miniatures sur ordinateur. */
 
-  function carrousel({ media, image, compteur, photos, alt, onChange }) {
+  function galerie({ media, photos, alt, cadrage, onChange }) {
+    const piste = media.querySelector(".piste");
+    const compteur = media.querySelector(".count");
     let index = 0;
 
-    const afficher = () => {
-      const liste = photos();
-      if (!liste.length) return;
-      if (index >= liste.length) index = 0;
-      poserPhoto(image, liste[index]);
-      image.alt = `${alt()} - photo ${index + 1} sur ${liste.length}`;
-      compteur.textContent = `${index + 1} / ${liste.length}`;
-      if (onChange) onChange(index);
-    };
-
-    const aller = (delta) => {
-      const n = photos().length;
-      if (!n) return;
-      index = (index + delta + n) % n;
-      afficher();
-    };
-
-    const allerA = (i) => {
+    const montrer = (i) => {
       index = i;
-      afficher();
+      compteur.textContent = `${i + 1} / ${piste.children.length}`;
+      if (onChange) onChange(i);
     };
+    /* Position calculée à l'écran : marche aussi de droite à gauche. */
+    const ecart = (el) => el.getBoundingClientRect().left - piste.getBoundingClientRect().left;
+    const allerA = (i, direct) => {
+      const el = piste.children[i];
+      if (!el) return;
+      piste.scrollTo({ left: piste.scrollLeft + ecart(el), behavior: direct ? "instant" : "smooth" });
+      montrer(i);
+    };
+    const aller = (d) => {
+      const n = piste.children.length;
+      if (n) allerA((index + d + n) % n);
+    };
+
+    let attente = 0;
+    piste.addEventListener("scroll", () => {
+      clearTimeout(attente);
+      attente = setTimeout(() => {
+        let proche = 0, mini = Infinity;
+        [...piste.children].forEach((el, i) => {
+          const e = Math.abs(ecart(el));
+          if (e < mini) { mini = e; proche = i; }
+        });
+        if (proche !== index) montrer(proche);
+      }, 80);
+    }, { passive: true });
 
     media.querySelector(".car-prev").addEventListener("click", () => aller(-1));
     media.querySelector(".car-next").addEventListener("click", () => aller(1));
-
-    media.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowLeft") { aller(-1); e.preventDefault(); }
-      if (e.key === "ArrowRight") { aller(1); e.preventDefault(); }
+    piste.addEventListener("keydown", (e) => {
+      const rtl = document.documentElement.dir === "rtl" ? -1 : 1;
+      if (e.key === "ArrowLeft") { aller(-1 * rtl); e.preventDefault(); }
+      if (e.key === "ArrowRight") { aller(rtl); e.preventDefault(); }
     });
 
-    let x0 = 0;
-    media.addEventListener("touchstart", (e) => { x0 = e.changedTouches[0].clientX; }, { passive: true });
-    media.addEventListener("touchend", (e) => {
-      const ecart = e.changedTouches[0].clientX - x0;
-      if (Math.abs(ecart) >= 45) aller(ecart < 0 ? 1 : -1);
-    }, { passive: true });
+    const reset = () => {
+      const liste = photos();
+      piste.innerHTML = liste.map((src, i) =>
+        `<img class="detail-img" ${attrsPhoto(src, TAILLE.fiche)} width="1200" height="1500" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"${cadrage(src) ? ` style="object-position:${esc(cadrage(src))}"` : ""} alt="${esc(alt())} - photo ${i + 1} sur ${liste.length}">`
+      ).join("");
+      allerA(0, true);
+    };
 
-    return { afficher, reset: () => allerA(0), allerA };
+    return { reset, allerA };
   }
 
   /* Les photos communes (les coloris ensemble) suivent chaque couleur,
@@ -908,130 +1154,104 @@
     return c && c.sansCommunes ? [] : (p.photosCommunes || []);
   }
 
-  /* ---------- Carte produit (accueil et page produits) ---------- */
+  /* ---------- Carte produit (accueil et page produits) ----------
+     Une photo, un prix, un bouton. La photo et le nom ouvrent la fiche ;
+     les pastilles changent la photo et la couleur envoyée au formulaire. */
 
   function creerCarte(p) {
-    const avecCouleurs = p.type === "montre";
-    let ci = 0;
-    // Tant que le client n'a pas clique une couleur, on montre les deux coloris d'abord.
-    let couleurChoisie = false;
+    const montre = p.type === "montre";
+    const dispos = montre ? p.couleurs.filter(dispo) : [];
+    let c = null; /* rien tant que le client n'a pas touché une pastille */
 
-    const photos = () =>
-      avecCouleurs ? (couleurChoisie
-            ? [...p.couleurs[ci].photos, ...communes(p, p.couleurs[ci])]
-            : [...communes(p, p.couleurs[ci]), ...p.couleurs[ci].photos]) : p.photos;
-    const alt = () => (avecCouleurs ? `${p.nom}, ${p.couleurs[ci].nom}` : p.nom);
-
-    const pastilles = avecCouleurs
-      ? `<div class="swatch-group">
-           <p class="swatch-label">Couleur : <strong data-couleur></strong></p>
-           <div class="swatches" role="group" aria-label="Choisir une couleur"></div>
-         </div>`
-      : "";
-
-    /* Le panier passe en premier et en bouton plein : c'est l'action
-       qu'on veut voir choisie. Commander reste possible d'un seul clic. */
-    /* Trois actions, dans l'ordre où on les choisit : le panier d'abord
-       et en bouton plein, « Commander » juste dessous pour qui veut
-       cette seule montre tout de suite, puis les détails. Tous de la
-       même taille : « Voir les détails » se voyait à peine en petit
-       lien. Seul « Commander » est plein et doré : l'or veut dire
-       « acheter » partout sur le site (décision de Sabah, 19 déc.).                                          */
-    const actions = avecCouleurs
-      ? `<button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
-         <button type="button" class="btn btn-ghost" data-panier>Ajouter au panier</button>
-         <a class="btn btn-ghost" data-details>Voir les détails</a>`
-      : `<button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
-         <button type="button" class="btn btn-ghost" data-panier>Ajouter au panier</button>
-         <a class="btn btn-ghost" data-wa target="_blank" rel="noopener">Poser une question</a>`;
+    const fiche = () => `produit.html?ref=${encodeURIComponent(p.reference)}` +
+      (c ? `&couleur=${encodeURIComponent(c.nom)}` : "");
+    const photo = () => (c ? c.photos[0] : p.couverture || (montre ? p.couleurs[0].photos[0] : p.photos[0]));
 
     const carte = html(`
       <article class="card">
-        <div class="card-media" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Photos : ${esc(p.nom)}">
+        <${montre ? "a" : "div"} class="card-media" data-lien ${montre ? 'tabindex="-1" aria-hidden="true"' : ""}>
           ${p.meilleureVente ? '<span class="badge-vente">Meilleure vente</span>' : ""}
-          <img class="card-img" width="1600" height="1200" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="">
-          <button type="button" class="car-btn car-prev" aria-label="Photo précédente">${ICON_PREV}</button>
-          <button type="button" class="car-btn car-next" aria-label="Photo suivante">${ICON_NEXT}</button>
-          <span class="count" aria-live="polite"></span>
-        </div>
+          <img class="card-img" width="800" height="1000" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="${esc(p.nom)}">
+        </${montre ? "a" : "div"}>
         <div class="card-body">
-          <p class="card-ref">${esc(p.motcle || p.categorie || "")}</p>
-          <h3 class="card-title">${esc(p.nom)}</h3>
+          <h3 class="card-title">${montre ? `<a data-lien>${esc(p.reference)}</a>` : esc(p.nomCourt || p.nom)}</h3>
+          <p class="card-ref">${esc(p.motcle || "Couvercle transparent")}</p>
           <p class="card-price">${prix(p.prix)}</p>
-          <p class="card-delivery">Livraison gratuite</p>
-          ${pastilles}
-          <div class="card-actions">${actions}</div>
+          ${dispos.length > 1 ? '<div class="swatches" role="group" aria-label="Choisir une couleur"></div>' : ""}
+          <button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
         </div>
       </article>`);
 
-    const media = carte.querySelector(".card-media");
-    const mettreAJourLiens = () => {
-      const c = avecCouleurs ? p.couleurs[ci].nom : "";
-      if (avecCouleurs) {
-        carte.querySelector("[data-details]").href =
-          `produit.html?ref=${encodeURIComponent(p.reference)}&couleur=${encodeURIComponent(c)}`;
-        carte.querySelector("[data-couleur]").textContent = c;
-      } else {
-        carte.querySelector("[data-wa]").href = lienWhatsApp(messageQuestion(p, ""));
-      }
+    const img = carte.querySelector(".card-img");
+    const maj = () => {
+      poserPhoto(img, photo());
+      if (c) img.alt = `${p.nom}, ${c.nom}`;
+      carte.querySelectorAll("a[data-lien]").forEach((a) => { a.href = fiche(); });
     };
 
-    const cmdCarte = carte.querySelector("[data-order]");
-    if (cmdCarte) cmdCarte.addEventListener("click", () =>
-      ouvrirCommande(p, avecCouleurs ? (couleurChoisie ? p.couleurs[ci].nom : "") : p.couleur || "")
-    );
-
-    carte.querySelector("[data-panier]").addEventListener("click", function () {
-      const c = avecCouleurs ? p.couleurs[ci].nom : p.couleur || "";
-      Panier.ajouter(p, c, 1);
-      confirmerAjout(carte.querySelector(".card-actions"));
-      pixel("AddToCart", {
-        value: p.prix, currency: "MAD",
-        content_type: "product", content_ids: [refProduit(p)]
+    const zone = carte.querySelector(".swatches");
+    if (zone) dispos.forEach((x) => {
+      const b = html(`<button type="button" class="swatch" style="${style(x)}" aria-label="${esc(x.nom)}" title="${esc(x.nom)}" aria-pressed="false"></button>`);
+      b.addEventListener("click", () => {
+        c = x;
+        zone.querySelectorAll(".swatch").forEach((s) => s.setAttribute("aria-pressed", String(s === b)));
+        maj();
       });
+      zone.appendChild(b);
     });
 
-    const car = carrousel({
-      media,
-      image: carte.querySelector(".card-img"),
-      compteur: carte.querySelector(".count"),
-      photos,
-      alt
-    });
+    const bouton = carte.querySelector("[data-order]");
+    if (montre && !dispos.length) { bouton.disabled = true; bouton.textContent = "épuisé"; }
+    bouton.addEventListener("click", () => ouvrirCommande(p, montre ? (c ? c.nom : "") : p.couleur || ""));
 
-    if (avecCouleurs) {
-      const zone = carte.querySelector(".swatches");
-      ci = Math.max(0, p.couleurs.findIndex(dispo));
-      p.couleurs.forEach((c, i) => {
-        const b = html(
-          `<button type="button" class="swatch${dispo(c) ? "" : " is-epuise"}" style="${style(c)}" aria-label="${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}" title="${esc(c.nom)}${dispo(c) ? "" : " (épuisé)"}" aria-pressed="${i === ci}"${dispo(c) ? "" : " disabled"}></button>`
-        );
-        if (dispo(c)) b.addEventListener("click", () => {
-          ci = i;
-          couleurChoisie = true;
-          zone.querySelectorAll(".swatch").forEach((s) => s.setAttribute("aria-pressed", "false"));
-          b.setAttribute("aria-pressed", "true");
-          mettreAJourLiens();
-          car.reset();
-        });
-        zone.appendChild(b);
-      });
-    }
-
-    mettreAJourLiens();
-    car.afficher();
+    maj();
     return carte;
+  }
+
+  /* Les montres dans l'ordre de « rang » (data.js). */
+  const parRang = (type) => MC.produits.filter((p) => p.type === type)
+    .slice().sort((a, b) => (a.rang || 99) - (b.rang || 99));
+
+  /* ---------- Avis clients ----------
+     Vide dans data.js = rien sur le site. Jamais d'avis inventé.    */
+  const blocAvis = (liste) => (liste.length ? `
+    <section class="avis" aria-labelledby="avis-titre">
+      <h2 id="avis-titre">Ils portent leur montre.</h2>
+      <div class="avis-liste">${liste.map((a) => `
+        <figure class="avis-un">
+          ${a.photo ? `<img src="${esc(a.photo)}" width="400" height="400" loading="lazy" decoding="async" alt="">` : ""}
+          <blockquote>${esc(a.texte)}</blockquote>
+          <figcaption>${esc(a.prenom)}${a.ville ? ", " + esc(a.ville) : ""}</figcaption>
+        </figure>`).join("")}
+      </div>
+    </section>` : "");
+
+  function initAvis() {
+    const zone = document.querySelector("[data-avis]");
+    if (zone) zone.innerHTML = blocAvis((MC.avis || []).slice(0, 6));
   }
 
   function initCatalogue() {
     document.querySelectorAll("[data-produits]").forEach((zone) => {
-      const type = zone.getAttribute("data-produits");
-      /* Les meilleures ventes d'abord, puis l'ordre de data.js. */
-      const liste = MC.produits.filter((p) => p.type === type)
-        .map((p, i) => [p, i])
-        .sort((a, b) => (b[0].meilleureVente ? 1 : 0) - (a[0].meilleureVente ? 1 : 0) || a[1] - b[1])
-        .map((x) => x[0]);
-      liste.forEach((p) => zone.appendChild(creerCarte(p)));
+      const max = Number(zone.getAttribute("data-max")) || Infinity;
+      parRang(zone.getAttribute("data-produits")).slice(0, max).forEach((p) => {
+        const carte = creerCarte(p);
+        carte.dataset.forme = p.forme || "";
+        carte.dataset.bracelet = p.bracelet || "";
+        zone.appendChild(carte);
+      });
+    });
+
+    /* Filtres de la page produits. */
+    const filtres = document.querySelector("[data-filtres]");
+    if (!filtres) return;
+    const cartes = document.querySelectorAll('[data-produits="montre"] .card');
+    filtres.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      filtres.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      const [cle, valeur] = (b.dataset.filtre || "").split(":");
+      cartes.forEach((c) => { c.hidden = !!cle && c.dataset[cle] !== valeur; });
     });
   }
 
@@ -1061,9 +1281,15 @@
     let ci = couleurDemandee >= 0 ? couleurDemandee : premiereDispo;
     // Une couleur dans l'adresse = le client a deja choisi. Sinon, les deux d'abord.
     let couleurChoisie = couleurDemandee >= 0;
+    /* Avant le choix (demande de Sabah) : d'abord la photo où toutes les
+       couleurs sont ensemble, puis UNE photo par couleur en stock, puis
+       les autres photos de groupe. Choisir une couleur passe à ses
+       photos ; un lien avec ?couleur= ouvre directement dessus.     */
+    const groupe = p.photosCommunes || [];
+    const apercu = [...new Set([groupe[0] || p.couverture, ...p.couleurs.filter(dispo).map((c) => c.photos[0]), ...groupe])].filter(Boolean);
     const photos = () => (couleurChoisie
             ? [...p.couleurs[ci].photos, ...communes(p, p.couleurs[ci])]
-            : [...communes(p, p.couleurs[ci]), ...p.couleurs[ci].photos]);
+            : apercu);
 
     /* Titre, description, JSON-LD */
     document.title = `${p.motcle || "Montre homme"} ${p.reference}, ${prix(p.prix)} au Maroc | MC Watches`;
@@ -1163,16 +1389,22 @@
     });
     document.head.appendChild(fil);
 
-    /* Les autres modèles */
-    const autres = MC.produits
-      .filter((x) => x.type === "montre" && x.reference !== p.reference)
+    /* Les autres modèles, les plus vendus d'abord */
+    const autres = parRang("montre")
+      .filter((x) => x.reference !== p.reference && x.couleurs.some(dispo))
+      .slice(0, 4)
       .map((x) => `
         <a class="mini" href="produit.html?ref=${encodeURIComponent(x.reference)}">
-          <img ${attrsPhoto(x.couleurs[0].photos[0], TAILLE.autre)} width="1600" height="1200" loading="lazy" decoding="async" alt="${esc(x.nom)}">
-          <span class="mini-name">${esc(x.nom)}</span>
+          <img ${attrsPhoto(x.couverture || x.couleurs[0].photos[0], TAILLE.autre)} width="800" height="1000" loading="lazy" decoding="async" alt="">
+          <span class="mini-name">${esc(x.reference)}</span>
           <span class="mini-price">${prix(x.prix)}</span>
         </a>`)
       .join("");
+
+    const epuisees = p.couleurs.filter((c) => !dispo(c));
+    const badge = p.meilleureVente ? '<span class="badge-vente">Meilleure vente</span>' : "";
+    const lienPrevenir = (c) => lienWhatsApp(TPL("Bonjour MC Watches, prévenez-moi quand la {reference} couleur {couleur} est de retour.",
+      { reference: p.reference, couleur: T(c.nom) }));
 
     racine.innerHTML = `
       <nav class="crumbs" aria-label="Fil d'Ariane">
@@ -1185,67 +1417,68 @@
 
       <div class="detail">
         <div class="detail-gallery">
-          <div class="detail-media" tabindex="0" role="group" aria-roledescription="carrousel" aria-label="Photos : ${esc(p.nom)}">
-            <img class="detail-img" width="1600" height="1200" sizes="${TAILLE.fiche}" decoding="async" alt="">
+          <div class="detail-media" role="group" aria-roledescription="carrousel" aria-label="Photos : ${esc(p.nom)}">
+            ${badge}
+            <div class="piste" tabindex="0"></div>
             <button type="button" class="car-btn car-prev" aria-label="Photo précédente">${ICON_PREV}</button>
             <button type="button" class="car-btn car-next" aria-label="Photo suivante">${ICON_NEXT}</button>
             <span class="count" aria-live="polite"></span>
           </div>
           <div class="thumbs" role="group" aria-label="Choisir une photo"></div>
-          <p class="photo-note">Toutes les photos sont les nôtres : chaque montre est photographiée ici, telle que vous la recevrez.</p>
         </div>
 
         <div class="detail-info">
-          <!-- Sur téléphone, ce bloc passe AU-DESSUS des photos (styles.css,
-               « Fiche : prix d'abord ») : le visiteur d'une pub voit le
-               prix et les conditions dès le premier écran.            -->
+          <!-- Sur téléphone, ce bloc passe AU-DESSUS des photos (styles.css) :
+               le visiteur d'une pub voit le prix dès le premier écran. -->
           <div class="fiche-tete">
-            ${p.meilleureVente ? '<p class="badge-vente badge-fiche">Meilleure vente</p>' : ""}
-            <p class="card-ref">${esc(p.motcle || p.categorie || "")}</p>
-            <h1>${esc(p.nom)}</h1>
+            <div>
+              <h1>${esc(p.nom)}</h1>
+              <p class="card-ref">${esc(p.motcle || p.categorie || "")}</p>
+            </div>
             <p class="detail-price">${prix(p.prix)}</p>
-            <p class="card-delivery">Livraison gratuite partout au Maroc · Paiement à la livraison</p>
-            <ul class="tete-garanties">
-              <li>Livraison gratuite</li>
-              <li>Paiement à la livraison</li>
-              <li>Échange 7 jours</li>
-            </ul>
+            <p class="tete-promesse">Livraison gratuite · Vous payez au livreur</p>
           </div>
-          ${offreLot(p) ? `<p class="card-delivery" style="font-weight:600">2 montres : ${prix(prixTotal(p, 2))} au lieu de ${prix(p.prix * 2)}. Chaque montre en plus coûte ${REMISE_SUPP} DH de moins.</p>` : ""}
 
-          <!-- Prix, couleur et bouton d'abord : la description passe
-               dessous, pour que « Commander » se voie sans chercher. -->
           <div class="swatch-group">
             <p class="swatch-label">Couleur : <strong data-couleur></strong></p>
-            <div class="chips" role="group" aria-label="Choisir une couleur"></div>
+            <div class="tuiles" role="group" aria-label="Choisir une couleur"></div>
             <p class="field-error" data-coul-err role="alert"></p>
+            ${epuisees.length ? `
+            <details class="epuisees">
+              <summary><span>Couleurs épuisées</span> <span dir="ltr">(${epuisees.length})</span></summary>
+              <p>Touchez une couleur : nous vous écrivons quand elle revient.</p>
+              <div class="chips">${epuisees.map((c) => `
+                <a class="chip" data-prevenir="${esc(c.nom)}" data-ref="${esc(p.reference)}" href="${esc(lienPrevenir(c))}" target="_blank" rel="noopener"><span class="chip-dot" style="${style(c)}"></span><span>${esc(c.nom)}</span></a>`).join("")}
+              </div>
+            </details>` : ""}
           </div>
 
           <div class="detail-actions">
             <button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
-            <button type="button" class="btn btn-ghost" data-panier>Ajouter au panier</button>
-            <a class="btn btn-ghost btn-wa" data-wa target="_blank" rel="noopener">Poser une question sur WhatsApp</a>
+            <div class="actions-duo">
+              <button type="button" class="btn btn-ghost" data-panier>Ajouter au panier</button>
+              <a class="btn btn-ghost" data-wa target="_blank" rel="noopener">Poser une question</a>
+            </div>
           </div>
+          ${offreLot(p) ? `<p class="offre-lot">2 montres : ${prix(prixTotal(p, 2))} au lieu de ${prix(p.prix * 2)}. Chaque montre en plus coûte ${REMISE_SUPP} DH de moins.</p>` : ""}
 
-          <!-- Les trois raisons de commander, juste sous le bouton. -->
-          <ul class="garanties">
-            <li><strong>Rien à payer en ligne</strong><span>Vous payez au livreur</span></li>
-            <li><strong>Livraison gratuite</strong><span>Partout au Maroc</span></li>
-            <li><strong>Échange 7 jours</strong><span>Sans motif</span></li>
-          </ul>
-
-          <div class="service">
-            <p class="service-title">Livraison et retours</p>
-            <dl class="service-list">
-              <div><dt>Casablanca, Rabat et environs</dt><dd>24 à 48 h</dd></div>
-              <div><dt>Autres villes du Maroc</dt><dd>3 jours</dd></div>
-              <div><dt>Paiement</dt><dd>À la livraison</dd></div>
-              <div><dt>Échange ou retour</dt><dd>Sans motif, sous 7 jours</dd></div>
-            </dl>
-            <p class="service-note">Prix final. Vous payez à la livraison, rien à l'avance. <a href="livraison.html">Voir toutes les conditions</a></p>
-          </div>
+          <!-- Ce que le client se demande avant de laisser son numéro. -->
+          <section class="deroule" aria-labelledby="deroule-titre">
+            <h2 id="deroule-titre">Comment ça se passe</h2>
+            <ol>
+              <li><strong>Vous commandez ici</strong><span>Nom, téléphone, ville, adresse. Rien à payer en ligne.</span></li>
+              <li><strong>Nous confirmons sur WhatsApp</strong><span>Rien ne part sans votre accord.</span></li>
+              <li><strong>Vous payez au livreur</strong><span>24 à 48 h à Casablanca et Rabat, 3 jours ailleurs.</span></li>
+            </ol>
+          </section>
 
           ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ""}
+
+          <div class="faq faq-fiche">
+            <details><summary>Quel est le délai de livraison ?</summary><p>Casablanca, Rabat et environs : 24 à 48 heures. Autres villes du Maroc : 3 jours. Les délais sont comptés en jours ouvrables à partir de la confirmation de votre commande.</p></details>
+            <details><summary>Puis-je échanger ou retourner une montre ?</summary><p>Oui, sans avoir à donner de motif, dans un délai de 7 jours après réception. L'échange coûte 45 DH de frais de livraison, le retour 80 DH retenus sur le remboursement. La montre doit être non portée, en parfait état, avec son emballage et ses accessoires d'origine. Contactez-nous sur WhatsApp avant de la renvoyer. Le remboursement est effectué sous 48 heures après réception et vérification. Si la montre est défectueuse ou si nous nous sommes trompés, l'échange ou le retour est gratuit.</p></details>
+            <details><summary>Combien coûte la livraison ?</summary><p>Rien : la livraison est gratuite partout au Maroc.</p></details>
+          </div>
         </div>
       </div>
 
@@ -1255,43 +1488,46 @@
         <video controls playsinline muted preload="metadata" src="${esc(p.video)}"${p.videoImage ? ` poster="${esc(p.videoImage)}"` : ""}></video>
       </section>` : ""}
 
-      <!-- Barre du bas, sur téléphone seulement : le prix et
-           « Commander » restent toujours à portée de pouce. -->
-      <div class="barre-cmd" data-barre hidden>
-        <div class="barre-txt">
-          <strong>${prix(p.prix)}</strong>
-          <span>Livraison gratuite · Paiement à la livraison</span>
-        </div>
-        <button type="button" class="btn btn-solid btn-achat" data-order-barre>Commander</button>
-      </div>
+      ${blocAvis((MC.avis || []).filter((a) => a.ref === p.reference))}
 
       <section class="others" aria-labelledby="autres-titre">
         <h2 id="autres-titre">Autres modèles</h2>
         <div class="others-grid">${autres}</div>
-      </section>`;
+        <p class="more-link"><a class="btn btn-ghost" href="produits.html">Voir toutes les montres</a></p>
+      </section>
 
-    const media = racine.querySelector(".detail-media");
+      <!-- Barre du bas, sur téléphone seulement : WhatsApp, le prix et
+           « Commander » restent toujours à portée de pouce. -->
+      <div class="barre-cmd" data-barre hidden>
+        <a class="barre-wa" data-wa target="_blank" rel="noopener" aria-label="Poser une question sur WhatsApp"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4.5h16v11H9.5L5 19.5v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a>
+        <div class="barre-txt">
+          <strong>${prix(p.prix)}</strong>
+          <span data-barre-coul>Livraison gratuite</span>
+        </div>
+        <button type="button" class="btn btn-solid btn-achat" data-order-barre>Commander</button>
+      </div>`;
+
     const thumbs = racine.querySelector(".thumbs");
-    const wa = racine.querySelector("[data-wa]");
-    const zone = racine.querySelector(".chips");
+    const liensWa = racine.querySelectorAll("[data-wa]");
+    const zone = racine.querySelector(".tuiles");
+    const barreCoul = racine.querySelector("[data-barre-coul]");
 
     const dessinerMiniatures = () => {
       thumbs.innerHTML = "";
       photos().forEach((src, i) => {
         const b = html(
-          `<button type="button" class="thumb" aria-label="Voir la photo ${i + 1}"><img ${attrsPhoto(src, TAILLE.mini)} width="160" height="120" loading="lazy" decoding="async" alt="${esc(`Montre homme ${p.reference} ${p.couleurs[ci].nom.toLowerCase()} - photo ${i + 1}`)}"></button>`
+          `<button type="button" class="thumb" aria-label="Voir la photo ${i + 1}"><img ${attrsPhoto(src, TAILLE.mini)} width="160" height="120" loading="lazy" decoding="async" alt=""></button>`
         );
         b.addEventListener("click", () => car.allerA(i));
         thumbs.appendChild(b);
       });
     };
 
-    const car = carrousel({
-      media,
-      image: racine.querySelector(".detail-img"),
-      compteur: racine.querySelector(".count"),
+    const car = galerie({
+      media: racine.querySelector(".detail-media"),
       photos,
-      alt: () => `${p.nom}, ${p.couleurs[ci].nom}`,
+      alt: () => (couleurChoisie ? `${p.nom}, ${p.couleurs[ci].nom}` : p.nom),
+      cadrage: (src) => (src === groupe[0] ? p.cadrageGroupe : ""),
       onChange: (i) => {
         thumbs.querySelectorAll(".thumb").forEach((t, k) => {
           t.classList.toggle("is-active", k === i);
@@ -1307,8 +1543,9 @@
       /* Tant que le client n'a touché à aucune couleur, aucune n'est
          marquée comme choisie : il la choisit ici ou dans le formulaire. */
       racine.querySelector("[data-couleur]").textContent = couleurChoisie ? c : "à choisir";
-      wa.href = lienWhatsApp(messageQuestion(p, couleurChoisie ? c : ""));
-      zone.querySelectorAll(".chip").forEach((s, i) => s.setAttribute("aria-pressed", String(couleurChoisie && i === ci)));
+      liensWa.forEach((a) => { a.href = lienWhatsApp(messageQuestion(p, couleurChoisie ? c : "")); });
+      zone.querySelectorAll(".tuile").forEach((s) => s.setAttribute("aria-pressed", String(couleurChoisie && s.dataset.nom === c)));
+      barreCoul.textContent = couleurChoisie ? c : "Livraison gratuite";
       if (couleurChoisie) {
         erreurCoul.textContent = "";
         const url = new URL(window.location.href);
@@ -1319,11 +1556,13 @@
       car.reset();
     };
 
+    /* Chaque couleur disponible montre la montre elle-même. */
     p.couleurs.forEach((c, i) => {
+      if (!dispo(c)) return;
       const b = html(
-        `<button type="button" class="chip${dispo(c) ? "" : " is-epuise"}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><span class="chip-dot" style="${style(c)}"></span><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<small>épuisé</small>"}</button>`
+        `<button type="button" class="tuile" data-nom="${esc(c.nom)}" aria-pressed="false"><img ${attrsPhoto(c.vignette || c.photos[0], "120px")} width="160" height="160" decoding="async" alt=""><span>${esc(c.nom)}</span></button>`
       );
-      if (dispo(c)) b.addEventListener("click", () => { ci = i; couleurChoisie = true; majCouleur(); });
+      b.addEventListener("click", () => { ci = i; couleurChoisie = true; majCouleur(); });
       zone.appendChild(b);
     });
 
@@ -1666,39 +1905,70 @@
     trotteuse.setAttribute("class", "tk tk-sec trotteuse");
     g.appendChild(trotteuse);
 
-    /* Les photos de toutes les couleurs MC-08 défilent dans le cadran
-       (fondu toutes les 7 s). Même recadrage pour toutes : montre au
-       centre, bracelet horizontal, donc toutes suivent la trotteuse. */
+    /* Le cadran montre TOUTES les couleurs de la meilleure vente
+       (data.js : vignette), les épuisées signalées. Elles défilent en fondu ; les
+       pastilles sous le cadran arrêtent le défilé sur une couleur.
+       Même recadrage pour toutes : montre au centre, bracelet
+       horizontal, donc toutes suivent la trotteuse.                */
     var premiere = document.querySelector(".dial-photo");
     var photos = premiere ? [premiere] : [];
-    var COULEURS = [
-      ["MARRON", "marron"], ["BLEU", "bleu"], ["VERT", "verte"],
-      ["GRIS", "grise"], ["NOIRNOIR", "noir, cadran noir"]
-    ];
     var calmeDefile = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (premiere && !calmeDefile) {
-      window.addEventListener("load", function () {
-        COULEURS.forEach(function (c) {
+    var vedette = MC.produits.find(function (x) { return x.type === "montre" && x.meilleureVente; });
+    var coloris = vedette ? vedette.couleurs.filter(function (c) { return c.vignette; }) : [];
+    var choix = document.querySelector("[data-dial-choix]");
+    if (premiere && choix && coloris.length) {
+      var nomFichier = function (src) { return src.split("/").pop(); };
+      /* la photo écrite dans la page d'abord */
+      coloris.sort(function (a, b) {
+        var f = nomFichier(premiere.getAttribute("src"));
+        return (nomFichier(b.vignette) === f) - (nomFichier(a.vignette) === f);
+      });
+      if (nomFichier(coloris[0].vignette) !== nomFichier(premiere.getAttribute("src"))) poserPhoto(premiere, coloris[0].vignette);
+      var lienCoul = choix.querySelector("a");
+      var points = choix.querySelector(".dial-points");
+      var n = 0, minuterie = 0;
+      var montrerCoul = function (i) {
+        var im = photos[i];
+        if (!im) return;
+        photos.forEach(function (x, k) { x.classList.toggle("visible", k === i); });
+        n = i;
+        lienCoul.querySelector("[data-nom]").textContent = coloris[i].nom;
+        lienCoul.querySelector("[data-epuise]").hidden = dispo(coloris[i]);
+        lienCoul.href = "produit.html?ref=" + encodeURIComponent(vedette.reference) +
+          (dispo(coloris[i]) ? "&couleur=" + encodeURIComponent(coloris[i].nom) : "");
+        [].forEach.call(points.children, function (b, k) { b.setAttribute("aria-pressed", String(k === i)); });
+      };
+      coloris.forEach(function (c, i) {
+        if (i) {
           var im = document.createElement("img");
-          im.className = "dial-photo dial-photo-suite";
-          im.src = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=2";
-          im.srcset = "images/mc08/ACCUEIL-" + c[0] + "-800.webp?v=2 800w, images/mc08/ACCUEIL-" + c[0] + "-1200.webp?v=2 1200w";
-          im.sizes = premiere.sizes;
-          im.alt = "";
-          im.setAttribute("aria-hidden", "true");
-          im.width = 1200; im.height = 1200;
-          premiere.parentNode.insertBefore(im, premiere.nextSibling);
+          im.className = "dial-photo";
+          im.alt = ""; im.setAttribute("aria-hidden", "true");
+          im.width = 1200; im.height = 1200; im.decoding = "async";
+          premiere.parentNode.insertBefore(im, photos[photos.length - 1].nextSibling);
           photos.push(im);
-        });
-        var ordre = [premiere].concat(photos.slice(1));
-        var n = 0;
-        setInterval(function () {
-          var suivant = ordre[(n + 1) % ordre.length];
-          if (!suivant.complete || !suivant.naturalWidth) return;
-          ordre[n].classList.remove("visible");
-          n = (n + 1) % ordre.length;
-          suivant.classList.add("visible");
-        }, 7000);
+        }
+        var b = html('<button type="button" class="swatch" style="' + style(c) + '" aria-label="' + esc(c.nom) + '"></button>');
+        b.addEventListener("click", function () { clearInterval(minuterie); charger(); montrerCoul(i); });
+        points.appendChild(b);
+      });
+      /* les autres couleurs ne se chargent qu'une fois la page prête */
+      var charge = false;
+      var charger = function () {
+        if (charge) return;
+        charge = true;
+        photos.forEach(function (im, i) { if (i) { im.sizes = premiere.sizes; poserPhoto(im, coloris[i].vignette); } });
+      };
+      premiere.classList.add("dial-fondu");
+      photos.forEach(function (im) { im.classList.add("dial-fondu"); });
+      montrerCoul(0);
+      choix.hidden = false;
+      window.addEventListener("load", function () {
+        charger();
+        if (calmeDefile || coloris.length < 2) return;
+        minuterie = setInterval(function () {
+          var k = (n + 1) % coloris.length;
+          if (photos[k].complete && photos[k].naturalWidth) montrerCoul(k);
+        }, 5000);
       });
     }
     var AXE = 90;
@@ -1762,6 +2032,11 @@
       '<p class="field-error order-send-error" role="alert"></p>' +
       '<button type="submit" class="btn btn-solid btn-achat pg-envoyer">Commander</button>' +
       '<p class="order-fine">Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.</p>';
+
+    initListeVille(formEl, "pg");
+
+    var suite = merci && merci.querySelector("[data-suite]");
+    if (suite) suite.innerHTML = suiteCommande("data-merci-wa");
 
     var err = formEl.querySelector(".order-send-error"),
         bouton = formEl.querySelector(".pg-envoyer"),
@@ -1889,7 +2164,7 @@
           content_ids: refs, contents: contenus, num_items: nb
         });
         var wa = merci.querySelector("[data-merci-wa]");
-        if (wa) wa.href = lienMerci;
+        if (wa) wa.href = enConfirmation(lienMerci);
         if (modeTest && !merci.querySelector("[data-test-note]")) {
           var note = document.createElement("p");
           note.setAttribute("data-test-note", "");
@@ -2017,5 +2292,6 @@
   initBandeau();
   initMenu();
   initCatalogue();
+  initAvis();
   initFiche();
 })();
