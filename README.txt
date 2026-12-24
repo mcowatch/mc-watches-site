@@ -41,12 +41,12 @@ DEUX LANGUES : FRANÇAIS ET ARABE
 
 CE QUE SITE.JS LIT DANS DATA.JS
   rang        ordre des montres. L'accueil montre les 6 premières.
-  couverture  photo de la carte (images/couvertures, 800 x 1000 px, avec
-              deux copies .webp : -480 et -800). Une seule montre dessus.
+  couverture  photo de la carte (images/couvertures, 900 x 1200 px, avec
+              deux copies .webp : -480 et -800). Toutes les couleurs dessus.
   forme, bracelet   filtres de la page produits.
-  epuise      couleur retirée des cartes et du choix (le cadran de
-              l'accueil la montre encore, avec la mention « épuisé ») ; elle reste visible sous « Couleurs épuisées », où le
-              client peut demander sur WhatsApp à être prévenu.
+  epuise      couleur en rupture : elle reste visible, marquée « épuisé ».
+              Le client peut la choisir ; le bouton Commander devient
+              « Écrire sur WhatsApp ». Aucune commande n'est créée.
   avis        vrais avis clients (avec leur accord). Vide = rien ne s'affiche.
   Les polices sont dans le dossier polices/ (Archivo et Newsreader, licence
   libre SIL OFL) : le site français n'appelle plus Google Fonts.

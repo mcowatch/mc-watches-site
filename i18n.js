@@ -320,8 +320,8 @@
     "Une boutique de Casablanca.": "متجر من الدار البيضاء.",
     "Livraison gratuite · Vous payez au livreur": "توصيل مجاني · تدفع لعامل التوصيل",
     "Couvercle transparent": "غطاء شفاف",
-    "Couleurs épuisées": "ألوان نفدت",
-    "Touchez une couleur : nous vous écrivons quand elle revient.": "اضغط على لون: نراسلك عندما يتوفر من جديد.",
+    "Écrire sur WhatsApp": "راسلنا على واتساب",
+    "Cette couleur est épuisée. Écrivez-nous, ou choisissez une autre couleur.": "هذا اللون نفد. راسلنا أو اختر لوناً آخر.",
     "Comment ça se passe": "كيف يتم الطلب",
     "Vous commandez ici": "تطلب من هنا",
     "Nom, téléphone, ville, adresse. Rien à payer en ligne.": "الاسم، الهاتف، المدينة، العنوان. لا دفع عبر الإنترنت.",
@@ -340,7 +340,7 @@
     "Carrées": "مربعة",
     "Bracelet à maillons": "سوار بحلقات",
     "Bonjour MC Watches, je confirme ma commande passée sur le site :": "مرحباً MC Watches، أؤكد طلبي الذي قمت به على الموقع:",
-    "Bonjour MC Watches, prévenez-moi quand la {reference} couleur {couleur} est de retour.": "مرحباً MC Watches، أخبروني عندما تتوفر {reference} باللون {couleur} من جديد.",
+    "Bonjour MC Watches, je voudrais la montre {reference} couleur {couleur}, marquée épuisée sur le site. Sera-t-elle de nouveau disponible ?": "مرحباً MC Watches، أريد الساعة {reference} باللون {couleur}، مكتوب في الموقع أنها نفدت. هل ستتوفر من جديد؟",
     "Montre carrée homme bracelet argenté": "ساعة رجالية مربعة بسوار فضي اللون",
 
     /* --- la liste des pays du formulaire --- */
