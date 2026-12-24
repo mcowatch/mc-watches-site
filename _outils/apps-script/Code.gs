@@ -896,12 +896,17 @@ function majTableau_(cmds, colis, k, factures, raisons) {
   var now = new Date();
   var lundi = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   var debutMois = new Date(now.getFullYear(), now.getMonth(), 1);
+  // Nouveau départ (⚙ Système « Santé : à partir du ») : tout avant = colonne Historique.
+  var d0 = reglage_('Santé : à partir du');
+  var depart = d0 instanceof Date ? new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()) : new Date(2000, 0, 1);
+  var apres = function (d) { return d < depart ? depart : d; };
+  var jj = Utilities.formatDate(depart, Session.getScriptTimeZone(), 'dd/MM');
   var periodes = [
-    ['Cette semaine', lundi, now],
-    ['Semaine dernière', new Date(lundi.getTime() - 7 * 864e5), lundi],
-    ['Ce mois', debutMois, now],
-    ['Mois dernier', new Date(now.getFullYear(), now.getMonth() - 1, 1), debutMois],
-    ['Depuis le début', new Date(2000, 0, 1), now]
+    ['Depuis le nouveau départ (' + jj + ')', depart, now],
+    ['Cette semaine', apres(lundi), now],
+    ['Semaine dernière', apres(new Date(lundi.getTime() - 7 * 864e5)), lundi],
+    ['Ce mois', apres(debutMois), now],
+    ['Historique (avant le ' + jj + ')', new Date(2000, 0, 1), depart]
   ];
   var pub = lirePub_();
   var dans = function (d, p) { return d && d >= p[1] && d < p[2]; };
@@ -923,6 +928,7 @@ function majTableau_(cmds, colis, k, factures, raisons) {
     var enCours = pc.length - liv.length - ref.length - ann.length;
     var fin = liv.length + ref.length + ann.length;
     var ca = 0, cp = 0, frais = 0, inconnu = 0;
+    ref.concat(ann).forEach(function (x) { frais += x.fee; }); // 10 DH si annulé après ramassage
     liv.forEach(function (x) {
       ca += x.amount; frais += x.fee;
       if (!x.articles.length) inconnu += 1;
@@ -946,10 +952,10 @@ function majTableau_(cmds, colis, k, factures, raisons) {
 
   // par produit (depuis le début)
   tab.push(['', '', '', '', '', '']);
-  tab.push(['PAR PRODUIT (depuis le début)', 'Livrés', 'Refusés', 'Annulés', 'En cours', 'Marge avant pub par livré (DH)']);
+  tab.push(['PAR PRODUIT (depuis le ' + jj + ')', 'Livrés', 'Refusés', 'Annulés', 'En cours', 'Marge avant pub par livré (DH)']);
   var parP = {};
   colis.liste.forEach(function (x) {
-    if (x.exclu) return;
+    if (x.exclu || !dans(x.created, periodes[0])) return;
     x.articles.forEach(function (a) {
       var key = a.modele + (a.couleur === '?' ? ' (couleur ?)' : a.couleur !== '-' ? ' ' + a.couleur : '');
       if (!parP[key]) parP[key] = { m: a.modele, l: 0, r: 0, a: 0, e: 0 };
@@ -965,9 +971,9 @@ function majTableau_(cmds, colis, k, factures, raisons) {
 
   // raisons d'annulation / refus (ce mois)
   tab.push(['', '', '', '', '', '']);
-  tab.push(['RAISONS ANNULÉ / REFUSÉ (ce mois)', 'Nombre', '', '', '', '']);
+  tab.push(['RAISONS ANNULÉ / REFUSÉ (depuis le ' + jj + ')', 'Nombre', '', '', '', '']);
   var rc = {};
-  cmds.forEach(function (c) { var r = raisons[c.row]; if (r && dans(c.ts, periodes[2])) rc[r] = (rc[r] || 0) + 1; });
+  cmds.forEach(function (c) { var r = raisons[c.row]; if (r && dans(c.ts, periodes[0])) rc[r] = (rc[r] || 0) + 1; });
   var rk = Object.keys(rc);
   if (!rk.length) tab.push(['(remplir la colonne X « Raison » dans Form Responses 1)', '', '', '', '', '']);
   rk.sort(function (a, b) { return rc[b] - rc[a]; }).forEach(function (r) { tab.push([r, rc[r], '', '', '', '']); });
@@ -976,11 +982,16 @@ function majTableau_(cmds, colis, k, factures, raisons) {
   tab.push(['', '', '', '', '', '']);
   tab.push(['À FAIRE / ALERTES', 'Nombre', 'Détail', '', '', '']);
   var al = SpreadsheetApp.getActive().getSheetByName(FR).getRange(2, C_CODE, Math.max(1, cmds.length + 5), NOUV.length).getValues();
-  var compte = function (re) { var n = 0, l = []; al.forEach(function (r, i) { if (re.test(String(r[7]))) { n++; l.push('L' + (i + 2)); } }); return [n, l.slice(0, 15).join(', ')]; };
+  var tsLigne = {}; cmds.forEach(function (c) { tsLigne[c.row] = c.ts; });
+  var compte = function (re, nouv) { var n = 0, l = []; al.forEach(function (r, i) { if (re.test(String(r[7])) && (!nouv || (tsLigne[i + 2] && tsLigne[i + 2] >= depart))) { n++; l.push('L' + (i + 2)); } }); return [n, l.slice(0, 15).join(', ')]; };
   var pend = colis.liste.filter(function (x) { return !x.exclu && x.status === 'PENDING' && (now - x.created) > 864e5; });
+  var fini = { DELIVERED: 1, REJECTED: 1, CANCELED: 1 };
+  var anciens = colis.liste.filter(function (x) { return !x.exclu && x.created && x.created < depart && !fini[x.status]; });
   [['Commandes pas confirmées', compte(/NON CONFIRM/)],
    ['Colis pas ramassés depuis + 1 jour', [pend.length, pend.reduce(function (s, x) { return s + x.amount; }, 0) + ' DH bloqués']],
-   ['Envoyé dans la feuille mais pas dans Sendit', compte(/ENVOYÉ MAIS PAS/)],
+   ['Colis d\'avant le ' + jj + ' encore en route (à suivre : argent à venir, profit dans l\'historique)', [anciens.length,
+     anciens.reduce(function (s, x) { return s + x.amount; }, 0) + ' DH · ' + anciens.map(function (x) { return x.code + ' ' + x.ville + ' (' + (ISSUE[x.status] || x.status) + ')'; }).join(' · ')]],
+   ['Envoyé dans la feuille mais pas dans Sendit (depuis le ' + jj + ')', compte(/ENVOYÉ MAIS PAS/, true)],
    ['Confirmé mais colis pas créé (voir colonne R)', compte(/PAS CRÉÉ/)]
   ].forEach(function (a) { tab.push([a[0], a[1][0], a[1][1], '', '', '']); });
   var st = SpreadsheetApp.getActive().getSheetByName(T_STOCK).getRange(2, 1, 28, 14).getValues();
