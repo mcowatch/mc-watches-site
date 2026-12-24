@@ -1495,3 +1495,55 @@ function testLectureWA() {
   var ex = "[18/12/2026, 14:04] Ahmed: bghit lmontre mc08 lkahla\n[18/12/2026, 14:05] Ahmed: Karim Bennani\n[18/12/2026, 14:05] Ahmed: tanja hay bnimakada zan9a 5 rqm 12\n[18/12/2026, 14:06] Ahmed: 06 61 22 33 44";
   console.log(JSON.stringify(extraireWA_(ex, lireVilles_())));
 }
+
+/* =====================================================================
+ * LIEN PRIVÉ POUR L'EXTENSION CHROME (avertissement client Sendit)
+ * L'extension (Tampermonkey, dans le Chrome de Sabah, onglet Sendit ouvert)
+ * demande les numéros pas encore vérifiés, interroge Sendit, puis écrit
+ * le résultat. Ce lien ne peut QUE : lister ligne + téléphone des commandes
+ * non expédiées sans avertissement, et écrire la colonne Y (Form Responses 1)
+ * ou S (Coller ici). Protégé par une clé (seule son empreinte est ici).
+ * ===================================================================== */
+var ADDON_CLE_SHA256 = '53aac7bdc83a00cbcd17a3cdb4012714cd456f880957fb813fa61f74747f449b';
+var C_AVERT_FR = 25; // Y
+var C_AVERT_CC = 19; // S
+
+function addonCleOk_(k) {
+  if (!k) return false;
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(k), Utilities.Charset.UTF_8);
+  var h = d.map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
+  return h === ADDON_CLE_SHA256;
+}
+
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  var out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
+  if (!addonCleOk_(p.k)) return out({ ok: false, erreur: 'clé' });
+  var ss = SpreadsheetApp.getActive();
+  if (p.a === 'liste') {
+    var res = [];
+    [[FR, 12, C_CODE, C_AVERT_FR], [COLLER, 3, CC_CODE, C_AVERT_CC]].forEach(function (f) {
+      var sh = ss.getSheetByName(f[0]);
+      if (!sh || sh.getLastRow() < 2) return;
+      var v = sh.getRange(2, 1, sh.getLastRow() - 1, f[3]).getValues();
+      v.forEach(function (r, i) {
+        var tel = normTel(String(r[7]));
+        var statut = String(r[f[1] - 1]).trim();
+        if (!tel || String(r[f[2] - 1]).trim() || /^(annul|envoy)/i.test(statut) || String(r[f[3] - 1]).trim()) return;
+        res.push({ f: f[0] === FR ? 'FR' : 'CC', l: i + 2, tel: tel });
+      });
+    });
+    return out({ ok: true, liste: res.slice(0, 30) });
+  }
+  if (p.a === 'ecrire') {
+    var nom = p.f === 'FR' ? FR : p.f === 'CC' ? COLLER : null;
+    var l = parseInt(p.l, 10);
+    if (!nom || !(l >= 2) || !p.v) return out({ ok: false, erreur: 'paramètres' });
+    var sh2 = ss.getSheetByName(nom);
+    var cell = sh2.getRange(l, nom === FR ? C_AVERT_FR : C_AVERT_CC);
+    if (normTel(String(sh2.getRange(l, 8).getValue())) !== normTel(String(p.tel))) return out({ ok: false, erreur: 'ligne changée' });
+    cell.setValue(String(p.v).replace(/^[=+\-@]/, "'").slice(0, 300));
+    return out({ ok: true });
+  }
+  return out({ ok: false, erreur: 'action' });
+}
