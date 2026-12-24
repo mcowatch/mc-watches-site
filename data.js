@@ -56,6 +56,10 @@ window.MC = {
      couverture = LA photo de la carte : une seule montre, 4:5.
      forme ("ronde" / "carree") et bracelet ("maillons" / "autre") =
        les filtres de la page produits.
+     photosCommunes = les couleurs ensemble. La PREMIÈRE est celle que
+       le client voit en ouvrant la fiche, avant de choisir une couleur.
+       cadrageGroupe (facultatif) = la partie de cette photo à garder
+       visible, en largeur puis en hauteur ("50% 80%" = vers le bas).
      epuise: true = couleur en rupture : grisée sur le site et
        impossible à commander. Exemple :
          { nom: "Marron", code: "#7A4B2B", epuise: true, photos: [...] }
@@ -65,7 +69,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-01",
-      rang: 6, forme: "ronde", bracelet: "maillons", couverture: "images/couvertures/MC-01.jpg",
+      rang: 6, forme: "ronde", bracelet: "maillons", couverture: "images/couvertures/MC-01.jpg", cadrageGroupe: "50% 78%",
       nom: "Collection MC-01",
       motcle: "Montre homme sport chic",
       description: "Un cadran rond à trois compteurs, dans un boîtier argenté qui se prolonge jusqu'au bracelet à maillons. Elle se porte aussi bien avec une chemise qu'avec un t-shirt. En noir, en blanc, ou en blanc avec des compteurs bleus.",
@@ -190,7 +194,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-08",
-      rang: 1, forme: "ronde", bracelet: "autre", couverture: "images/couvertures/MC-08.jpg",
+      rang: 1, forme: "ronde", bracelet: "autre", couverture: "images/couvertures/MC-08.jpg", cadrageGroupe: "50% 82%",
       nom: "Collection MC-08",
       // Meilleure vente : badge sur le site, et le modèle passe en premier.
       meilleureVente: true,

@@ -2561,3 +2561,27 @@ body:has([data-pg]) .wa-float { display: none; }
    page ne saute plus pendant le chargement. */
 #fiche-produit:not(:has(.detail, .notfound)) { min-height: 180vh; }
 [data-produits]:empty { min-height: 120vh; }
+
+/* ---------- Liste des villes du formulaire (facultative) ---------- */
+
+.villes {
+  max-height: 264px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid #8E8777; border-top: 0; background: #fff;
+}
+.villes[hidden] { display: none; }
+.villes-titre {
+  position: sticky; top: 0; z-index: 1; padding: 8px 12px;
+  color: var(--muted); background: var(--paper);
+  font-family: var(--f-display); font-size: 0.8125rem; font-weight: 600;
+}
+.villes button {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: 44px; padding: 11px 12px;
+  color: var(--ink); background: none; border: 0; border-top: 1px solid #E6E0D3;
+  font-family: var(--f-display); font-size: 1rem; text-align: start; cursor: pointer;
+}
+.villes button small { color: var(--muted); font-size: 0.8125rem; }
+.villes button[data-v="x"] { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.villes button:hover, .villes button[aria-selected="true"] { background: #F3EDDF; }
+.field:has(.villes) { scroll-margin-top: 12px; }
+.pg-form .field:has(.villes) { scroll-margin-top: 90px; }

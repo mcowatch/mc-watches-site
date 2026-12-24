@@ -299,7 +299,7 @@
     { id: "tel", label: "Téléphone", auto: "tel", type: "tel", pays: true,
       aide: "Exemple : 06 12 34 56 78",
       erreur: "Numéro marocain : 10 chiffres, par exemple 06 12 34 56 78." },
-    { id: "ville", label: "Ville", auto: "address-level2", cap: "words", erreur: "Indiquez votre ville." },
+    { id: "ville", label: "Ville", auto: "address-level2", cap: "words", liste: true, erreur: "Indiquez votre ville." },
     { id: "adresse", label: "Adresse de livraison", auto: "street-address", zone: true,
       aide: "Quartier, rue, numéro, repère.", exemple: "Ex. : Hay Salam, rue 12, n° 5, près de la mosquée",
       erreur: "Indiquez votre adresse de livraison." }
@@ -342,10 +342,205 @@
              </div>`
           : c.zone
           ? `<textarea id="${pfx}-${c.id}" name="${c.id}" rows="2" autocomplete="${c.auto}" enterkeyhint="done"${c.exemple ? ` placeholder="${esc(c.exemple)}"` : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err"></textarea>`
-          : `<input id="${pfx}-${c.id}" name="${c.id}" type="${c.type || "text"}" autocomplete="${c.auto}" enterkeyhint="next"${c.cap ? ` autocapitalize="${c.cap}"` : ""} ${c.type === "tel" ? 'inputmode="tel"' : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">`}
+          : `<input id="${pfx}-${c.id}" name="${c.id}" type="${c.type || "text"}" autocomplete="${c.auto}" enterkeyhint="next"${c.cap ? ` autocapitalize="${c.cap}"` : ""} ${c.type === "tel" ? 'inputmode="tel"' : ""}${c.liste ? ` role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${pfx}-${c.id}-liste"` : ""} required aria-describedby="${pfx}-${c.id}-aide ${pfx}-${c.id}-err">${c.liste ? `
+             <div class="villes" id="${pfx}-${c.id}-liste" role="listbox" aria-label="Villes et quartiers" hidden></div>` : ""}`}
         <p class="field-help" id="${pfx}-${c.id}-aide"><span data-aide-txt>${c.aide || ""}</span>${c.pays ? ` <button type="button" class="lien-pays" data-autre-pays>Numéro étranger ?</button>` : ""}</p>
         <p class="field-error" id="${pfx}-${c.id}-err" role="alert"></p>
       </div>`).join("");
+  }
+
+  /* ---------- Liste des villes (facultative) ----------
+     Pendant que le client écrit sa ville, on lui propose les noms
+     exacts de Sendit (villes.js), quartiers de Casablanca compris.
+     S'il en choisit un, ce nom part dans « Ville ». Sinon, ce qu'il a
+     écrit part tel quel : la liste ne bloque jamais la commande.
+     villes.js ne se charge qu'au premier champ touché.             */
+
+  const GRANDES_VILLES = ["Casablanca", "Rabat", "Marrakech", "Tanger", "Agadir", "Fes", "Meknes",
+    "Sale", "Temara", "Kenitra", "Mohammedia", "Tetouan", "Oujda", "El jadida", "Nador", "Beni Mellal", "Safi"];
+  const CASA_AR = "الدار البيضاء";
+  /* « Autres quartiers » n'est pas proposé : en laissant « Casablanca »,
+     la feuille de commandes cherche encore le quartier dans l'adresse. */
+  const CASA_AUTRES = "Casablanca - Autres quartiers";
+
+  /* Même texte sans accents, majuscules ni variantes d'écriture arabe. */
+  const normVille = (s) => String(s || "").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f\u064B-\u0655\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ݣگڭک]/g, "ك")
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim();
+  /* Mots utiles : les articles (el, al, ال) ne comptent pas. */
+  const motsVille = (s) => {
+    const m = normVille(s).split(" ").filter(Boolean).map((x) => x.replace(/^ال(?=..)/, ""));
+    const utiles = m.filter((x) => !/^(el|al|l|la|le|les|de|du|ال?)$/.test(x));
+    return utiles.length ? utiles : m;
+  };
+  /* Le son d'un mot : « Larrache », « Laarache » et « l3arach » se ressemblent. */
+  const sonVille = (m) => m.replace(/sh|ch/g, "x").replace(/ck|[cq]/g, "k").replace(/ph/g, "f")
+    .replace(/[aeiouywh0-9]/g, "").replace(/(.)\1+/g, "$1");
+
+  let villes = null, villesDemandees = false;
+  const chargerVilles = (pret) => {
+    if (villes) { pret(); return; }
+    document.addEventListener("villes:pretes", pret, { once: true });
+    if (villesDemandees) return;
+    villesDemandees = true;
+    const s = document.createElement("script");
+    const v = (document.querySelector('script[src*="site.js"]') || { src: "" }).src.split("?")[1];
+    s.src = "villes.js" + (v ? "?" + v : "");
+    s.onload = () => {
+      if (!Array.isArray(window.MC_VILLES)) return;
+      villes = window.MC_VILLES.filter((x) => x[0] !== CASA_AUTRES).map((x) => ({
+        nom: x[0], ar: x[1] || "", casa: x[0].indexOf("Casablanca - ") === 0,
+        mots: motsVille(x[0]).concat(motsVille(x[1]))
+      }));
+      villes.push({ nom: "Casablanca", ar: CASA_AR, casa: false, tout: true, mots: ["casablanca", "casa", "kaza"].concat(motsVille(CASA_AR), ["كازا"]) });
+      villes.forEach((x) => { x.sons = x.mots.map(sonVille); });
+      document.dispatchEvent(new Event("villes:pretes"));
+    };
+    /* liste introuvable : le champ reste un champ normal */
+    s.onerror = () => { villesDemandees = false; };
+    document.head.appendChild(s);
+  };
+
+  /* Le client a écrit « Casa », « Casablanca », « الدار البيضاء »... :
+     renvoie ce qui suit ("" si rien), ou null si ce n'est pas Casablanca. */
+  const suiteCasa = (s) => {
+    const m = /^(casablanca|casa blanca|casa|kaza|dar (?:el |al )?b[ae]i?da|dar lbida|الدار البيضاء|دار البيضاء|كازا(?: ?بلانكا)?)(?: (.*))?$/.exec(normVille(s));
+    return m ? (m[2] || "") : null;
+  };
+
+  const chercherVilles = (saisi) => {
+    const parNom = (a, b) => a.nom.localeCompare(b.nom, "fr");
+    const casa = suiteCasa(saisi);
+    let pool = villes, texte = saisi;
+    if (casa !== null) {
+      pool = villes.filter((x) => x.casa);
+      if (!casa) return { casa: true, liste: pool.sort(parNom) };
+      texte = casa;
+    }
+    const q = motsVille(texte);
+    if (!q.length) {
+      const g = GRANDES_VILLES.map((n) => villes.find((x) => x.nom === n)).filter(Boolean);
+      return { liste: g.concat(villes.filter((x) => g.indexOf(x) < 0 && !x.casa).sort(parNom)) };
+    }
+    const trouves = [];
+    pool.forEach((x) => {
+      let score = 0;
+      const ok = q.every((m) => {
+        let mieux = 0;
+        x.mots.forEach((w, i) => {
+          let n = w === m ? 4 : w.indexOf(m) === 0 ? 3 : 0;
+          const son = !n && m.length > 2 ? sonVille(m) : "";
+          if (son.length > 1 && x.sons[i] === son) n = 2;
+          else if (son.length > 2 && x.sons[i].indexOf(son) === 0) n = 1;
+          mieux = Math.max(mieux, n);
+        });
+        score += mieux;
+        return mieux > 0;
+      });
+      if (!ok) return;
+      if (GRANDES_VILLES.indexOf(x.nom) >= 0) score += 2;
+      trouves.push({ x, score: score / q.length });
+    });
+    const max = Math.max(0, ...trouves.map((t) => t.score));
+    /* une vraie correspondance écarte les ressemblances de son */
+    const garde = max >= 3 ? trouves.filter((t) => t.score >= 3) : trouves;
+    return { casa: casa !== null, liste: garde.sort((a, b) => b.score - a.score || parNom(a.x, b.x)).map((t) => t.x) };
+  };
+
+  function initListeVille(form, pfx) {
+    const champ = form.elements.ville;
+    const boite = form.querySelector(`#${pfx}-ville-liste`);
+    const aide = form.querySelector(`#${pfx}-ville-aide [data-aide-txt]`);
+    const arabe = document.documentElement.lang === "ar";
+    let options = [], actif = -1;
+
+    const fermer = () => {
+      boite.hidden = true; actif = -1;
+      champ.setAttribute("aria-expanded", "false");
+      champ.removeAttribute("aria-activedescendant");
+    };
+    const titre = (t) => `<p class="villes-titre" role="presentation">${t}</p>`;
+    /* sous le titre « Votre quartier à Casablanca », le nom du quartier
+       suffit ; ailleurs, « Casablanca - Maarif » en entier */
+    const ligne = (court) => (x, i) => {
+      const nom = court ? x.nom.replace("Casablanca - ", "") : x.nom;
+      const ar = court ? x.ar.replace(/^الدار البيضاء - /, "") : x.ar;
+      const grand = arabe && ar ? ar : nom, petit = arabe && ar ? nom : ar;
+      return `<button type="button" role="option" tabindex="-1" aria-selected="false" id="${pfx}-v${i}" data-v="${i}"><span dir="auto">${esc(grand)}</span>${petit ? `<small dir="auto">${esc(petit)}</small>` : ""}</button>`;
+    };
+    const dessiner = () => {
+      if (!villes || document.activeElement !== champ) return;
+      const r = chercherVilles(champ.value.trim());
+      const autre = r.casa ? `<button type="button" role="option" tabindex="-1" aria-selected="false" id="${pfx}-vx" data-v="x">Mon quartier n'est pas dans la liste</button>` : "";
+      options = r.liste;
+      if (!options.length && !r.casa) { fermer(); return; }
+      boite.innerHTML =
+        titre(r.casa ? "Votre quartier à Casablanca (facultatif)" : "Choisissez, ou écrivez votre ville") +
+        `<div data-pas-de-traduction>${options.map(ligne(r.casa)).join("")}</div>` + autre;
+      boite.scrollTop = 0; boite.hidden = false; actif = -1;
+      champ.setAttribute("aria-expanded", "true");
+      champ.removeAttribute("aria-activedescendant");
+    };
+    /* sur téléphone, le champ monte en haut pour laisser voir la liste
+       au-dessus du clavier */
+    const monter = () => {
+      if (window.innerWidth <= 820) setTimeout(() => {
+        if (document.activeElement === champ && !boite.hidden) champ.closest(".field").scrollIntoView({ block: "start" });
+      }, 300);
+    };
+    const majAide = () => {
+      aide.textContent = suiteCasa(champ.value) === "" ? "Pensez à écrire votre quartier dans l'adresse." : "";
+    };
+    const choisir = (v) => {
+      const x = v === "x" ? { nom: "Casablanca" } : options[Number(v)];
+      if (!x) return;
+      champ.value = x.nom;
+      champ.removeAttribute("aria-invalid");
+      form.querySelector(`#${pfx}-ville-err`).textContent = "";
+      majAide();
+      if (x.tout) { champ.focus({ preventScroll: true }); dessiner(); return; }  /* Casablanca : on propose ses quartiers */
+      fermer();
+      form.elements.adresse.focus();
+    };
+
+    form.addEventListener("focusin", (e) => {
+      chargerVilles(dessiner);
+      if (e.target === champ) { dessiner(); monter(); }
+      else if (!boite.contains(e.target)) fermer();
+    });
+    /* toucher ailleurs ferme la liste ; la faire défiler ne la ferme pas */
+    document.addEventListener("pointerdown", (e) => {
+      if (!boite.hidden && !boite.contains(e.target) && e.target !== champ) fermer();
+    });
+    champ.addEventListener("click", () => { if (boite.hidden) dessiner(); });
+    champ.addEventListener("input", () => { majAide(); dessiner(); });
+    /* le curseur reste dans le champ : le clavier du téléphone ne se
+       referme pas quand on touche la liste */
+    boite.addEventListener("mousedown", (e) => e.preventDefault());
+    boite.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-v]");
+      if (b) choisir(b.getAttribute("data-v"));
+    });
+    champ.addEventListener("keydown", (e) => {
+      if (boite.hidden) return;
+      const b = boite.querySelectorAll("[data-v]");
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (b[actif]) b[actif].setAttribute("aria-selected", "false");
+        actif = (actif + (e.key === "ArrowDown" ? 1 : actif < 0 ? 0 : -1) + b.length) % b.length;
+        b[actif].setAttribute("aria-selected", "true");
+        champ.setAttribute("aria-activedescendant", b[actif].id);
+        b[actif].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter" && b[actif]) {
+        e.preventDefault(); e.stopPropagation();
+        choisir(b[actif].getAttribute("data-v"));
+      } else if (e.key === "Escape") {
+        e.preventDefault(); e.stopPropagation();
+        fermer();
+      }
+    });
+    return { fermer, majAide };
   }
 
   function creerDialogue() {
@@ -390,6 +585,7 @@
     const done = el.querySelector(".order-done");
     const resume = el.querySelector(".order-summary");
     const etat = { p: null, couleur: "", panier: false };
+    const listeVille = initListeVille(form, "of");
 
     const dessiner = () => {
       /* mode panier : on récapitule les lignes, la quantité se règle
@@ -727,6 +923,7 @@
 
     const preparer = () => {
       dessiner();
+      listeVille.fermer(); listeVille.majAide();
       form.hidden = false;
       done.hidden = true;
       const note = done.querySelector("[data-test-note]");
@@ -896,7 +1093,7 @@
      Une vraie piste qu'on fait glisser du doigt (scroll-snap) : la
      photo suivante suit le doigt. Flèches et miniatures sur ordinateur. */
 
-  function galerie({ media, photos, alt, onChange }) {
+  function galerie({ media, photos, alt, cadrage, onChange }) {
     const piste = media.querySelector(".piste");
     const compteur = media.querySelector(".count");
     let index = 0;
@@ -943,7 +1140,7 @@
     const reset = () => {
       const liste = photos();
       piste.innerHTML = liste.map((src, i) =>
-        `<img class="detail-img" ${attrsPhoto(src, TAILLE.fiche)} width="1200" height="1500" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" alt="${esc(alt())} - photo ${i + 1} sur ${liste.length}">`
+        `<img class="detail-img" ${attrsPhoto(src, TAILLE.fiche)} width="1200" height="1500" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"${cadrage(src) ? ` style="object-position:${esc(cadrage(src))}"` : ""} alt="${esc(alt())} - photo ${i + 1} sur ${liste.length}">`
       ).join("");
       allerA(0, true);
     };
@@ -1084,10 +1281,12 @@
     let ci = couleurDemandee >= 0 ? couleurDemandee : premiereDispo;
     // Une couleur dans l'adresse = le client a deja choisi. Sinon, les deux d'abord.
     let couleurChoisie = couleurDemandee >= 0;
-    /* Avant le choix : la photo de la carte, puis UNE photo par couleur
-       en stock, puis les photos de groupe. Le premier écran ne montre
-       donc jamais une couleur épuisée.                              */
-    const apercu = [...new Set([p.couverture, ...p.couleurs.filter(dispo).map((c) => c.photos[0]), ...(p.photosCommunes || [])])].filter(Boolean);
+    /* Avant le choix (demande de Sabah) : d'abord la photo où toutes les
+       couleurs sont ensemble, puis UNE photo par couleur en stock, puis
+       les autres photos de groupe. Choisir une couleur passe à ses
+       photos ; un lien avec ?couleur= ouvre directement dessus.     */
+    const groupe = p.photosCommunes || [];
+    const apercu = [...new Set([groupe[0] || p.couverture, ...p.couleurs.filter(dispo).map((c) => c.photos[0]), ...groupe])].filter(Boolean);
     const photos = () => (couleurChoisie
             ? [...p.couleurs[ci].photos, ...communes(p, p.couleurs[ci])]
             : apercu);
@@ -1328,6 +1527,7 @@
       media: racine.querySelector(".detail-media"),
       photos,
       alt: () => (couleurChoisie ? `${p.nom}, ${p.couleurs[ci].nom}` : p.nom),
+      cadrage: (src) => (src === groupe[0] ? p.cadrageGroupe : ""),
       onChange: (i) => {
         thumbs.querySelectorAll(".thumb").forEach((t, k) => {
           t.classList.toggle("is-active", k === i);
@@ -1832,6 +2032,8 @@
       '<p class="field-error order-send-error" role="alert"></p>' +
       '<button type="submit" class="btn btn-solid btn-achat pg-envoyer">Commander</button>' +
       '<p class="order-fine">Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.</p>';
+
+    initListeVille(formEl, "pg");
 
     var suite = merci && merci.querySelector("[data-suite]");
     if (suite) suite.innerHTML = suiteCommande("data-merci-wa");

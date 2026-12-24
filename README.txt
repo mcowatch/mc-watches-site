@@ -62,6 +62,12 @@ AJOUTER UNE COLLECTION
   (copier une ligne produit.html?ref=...) ; les descriptions des pages
   mentionnent MC-01, MC-02, MC-03 dans produits.html (balise description).
 
+LA LISTE DES VILLES DU FORMULAIRE
+  villes.js contient les villes et quartiers livrés par Sendit (noms
+  seulement, aucun tarif). Le client peut en choisir un ou écrire sa ville
+  librement : la liste n'est jamais obligatoire.
+  Pour la mettre à jour :   python _outils/villes.py
+
 AJOUTER UNE COULEUR OU UNE PHOTO
   1. Déposez la photo dans le bon dossier : images/mc01, mc02, mc03...
   2. Ajoutez son chemin dans data.js, dans la liste "photos" de la couleur.
