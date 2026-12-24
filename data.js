@@ -25,6 +25,13 @@ window.MC = {
   // Mettre 0 pour désactiver l'offre. Ne touche pas les boîtes.
   remiseMontreSupp: 49,
 
+  // Avis clients. SEULEMENT de vrais avis, avec l'accord du client.
+  // Tant que la liste est vide, rien ne s'affiche sur le site. Exemple :
+  //   { prenom: "…", ville: "…", ref: "MC-08", texte: "…", photo: "images/avis/1.jpg" },
+  // ref et photo sont facultatifs. L'avis s'affiche sur l'accueil et,
+  // si ref est rempli, sur la fiche de cette montre.
+  avis: [],
+
   // Formulaire Google : identifiants des champs préremplis.
   formulaire: {
     base: "https://docs.google.com/forms/d/e/1FAIpQLSerO_SjWbLOsfbOhFkFcDC0gSQHaS_0Ss3w8ePUO94eo3wCzQ/viewform",
@@ -44,6 +51,11 @@ window.MC = {
      meilleureVente: true = badge « Meilleure vente », modèle affiché en premier
      video: "videos/xxx.mp4" = vidéo sur la fiche (rien tant qu'elle est absente)
      code2 = deuxième teinte pour les pastilles bicolores
+     rang = place dans les listes (1 = en premier). L'accueil montre
+       les 6 premiers. Ordre actuel : ventes du 7 nov. au 17 déc.
+     couverture = LA photo de la carte : une seule montre, 4:5.
+     forme ("ronde" / "carree") et bracelet ("maillons" / "autre") =
+       les filtres de la page produits.
      epuise: true = couleur en rupture : grisée sur le site et
        impossible à commander. Exemple :
          { nom: "Marron", code: "#7A4B2B", epuise: true, photos: [...] }
@@ -53,6 +65,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-01",
+      rang: 6, forme: "ronde", bracelet: "maillons", couverture: "images/couvertures/MC-01.jpg",
       nom: "Collection MC-01",
       motcle: "Montre homme sport chic",
       description: "Un cadran rond à trois compteurs, dans un boîtier argenté qui se prolonge jusqu'au bracelet à maillons. Elle se porte aussi bien avec une chemise qu'avec un t-shirt. En noir, en blanc, ou en blanc avec des compteurs bleus.",
@@ -71,6 +84,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-02",
+      rang: 7, forme: "ronde", bracelet: "maillons", couverture: "images/couvertures/MC-02.jpg",
       nom: "Collection MC-02",
       motcle: "Montre homme vintage",
       description: "Un cadran strié, une fenêtre jour et date, et un bracelet argenté à maillons fins qui lui donne un air rétro, sans en faire trop. En vert, en blanc ou en noir.",
@@ -89,6 +103,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-03",
+      rang: 2, forme: "carree", bracelet: "autre", couverture: "images/couvertures/MC-03.jpg",
       nom: "Collection MC-03",
       motcle: "Montre carrée homme",
       description: "Un boîtier carré aux vis apparentes et des chiffres romains, sur un bracelet effet croco. Une montre habillée qui reste simple à porter tous les jours. En gris, en bleu avec cadran blanc, en bleu ou en marron.",
@@ -109,6 +124,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre automatique pour homme",
       reference: "MC-04",
+      rang: 4, forme: "ronde", bracelet: "maillons", couverture: "images/couvertures/MC-04.jpg",
       nom: "Collection MC-04",
       motcle: "Montre squelette automatique homme",
       description: "Un cadran ajouré qui laisse voir le mécanisme, entouré de chiffres romains, sur un bracelet argenté à maillons. Une montre automatique qui attire le regard. En noir ou en blanc.",
@@ -125,6 +141,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre automatique pour homme",
       reference: "MC-05",
+      rang: 5, forme: "ronde", bracelet: "maillons", couverture: "images/couvertures/MC-05.jpg",
       nom: "Collection MC-05",
       motcle: "Montre automatique homme",
       description: "Une ouverture dans le cadran laisse voir le mécanisme, dans un boîtier rond sur un bracelet argenté à maillons. Une montre automatique au dessin moderne. En noir ou en blanc.",
@@ -141,6 +158,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-06",
+      rang: 8, forme: "carree", bracelet: "autre", couverture: "images/couvertures/MC-06.jpg",
       nom: "Collection MC-06",
       motcle: "Montre carrée homme dorée ou noire",
       description: "Un boîtier carré aux vis apparentes, des chiffres romains et un bracelet noir texturé. La version noir et or porte une lunette dorée, la version noire reste toute en sobriété. Les deux se portent du matin au soir.",
@@ -157,6 +175,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-07",
+      rang: 9, forme: "carree", bracelet: "autre", couverture: "images/couvertures/MC-07.jpg",
       nom: "Collection MC-07",
       motcle: "Montre carrée homme grise",
       description: "Un boîtier carré aux angles adoucis, un cadran gris avec des chiffres romains et des aiguilles bleues, sur un bracelet noir. Une montre discrète, qui se remarque quand vous levez le bras.",
@@ -171,6 +190,7 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-08",
+      rang: 1, forme: "ronde", bracelet: "autre", couverture: "images/couvertures/MC-08.jpg",
       nom: "Collection MC-08",
       // Meilleure vente : badge sur le site, et le modèle passe en premier.
       meilleureVente: true,
@@ -263,8 +283,9 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-09",
+      rang: 3, forme: "carree", bracelet: "maillons", couverture: "images/couvertures/MC-09.jpg",
       nom: "Collection MC-09",
-      motcle: "Montre carrée homme bracelet acier",
+      motcle: "Montre carrée homme bracelet argenté",
       description: "Un boîtier carré aux vis apparentes, des chiffres romains et un bracelet argenté à maillons vissés. Une montre élégante qui se porte au bureau comme le week-end. En blanc, en noir ou en vert.",
       prix: 249,
       couleurs: [
