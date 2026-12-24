@@ -1072,11 +1072,11 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
     else voyant = parCmd <= vert ? '🟢' : parCmd <= rouge ? '🟠' : '🔴';
     if (voyant && cours > fin) voyant += ' ⏳';
     return [label, pubUsd, achats, site, parCmd === 999 ? '' : parCmd, pc.length, liv, ref, ann, cours,
-      fin ? liv / fin : '', ca, -cMontres, -cLiv, -cEmb, -cVir, -pubDh, -fCmd, profit, liv ? profit / liv : '', aEnc, inconnu ? inconnu : '', voyant];
+      fin ? liv / fin : '', site ? liv / site : '', ca, -cMontres, -cLiv, -cEmb, -cVir, -pubDh, -fCmd, profit, liv ? profit / liv : '', aEnc, inconnu ? inconnu : '', voyant];
   };
 
   var head = ['Période', 'Pub ($)', 'Achats Meta', 'Commandes (site + IG + WhatsApp)', '$ pub / commande', 'Colis créés',
-    'Livrés', 'Refusés', 'Annulés', 'En cours', 'Taux livraison', 'CA livré (DH)',
+    'Livrés', 'Refusés', 'Annulés', 'En cours', 'Taux livraison (livrés ÷ colis terminés)', 'Livrés ÷ commandes reçues', 'CA livré (DH)',
     '− Coût des montres (Coûts col. C)', '− Livraison Sendit (frais réels)', '− Emballage (Coûts G2:G5)', '− Frais virement Sendit (Coûts G6)', '− Pub (DH, Pub × Coûts G7)', '− Frais par commande livrée (Coûts G10 × livrés)',
     'PROFIT (DH) = CA − coûts', 'Profit / livré (DH)', 'Argent en route (DH)', 'Pièces sans coût', 'Voyant'];
   var W = head.length, out = [], fmt = [];
@@ -1119,7 +1119,7 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
   sh.getRange(1, 1, out.length, W).setValues(out);
   sh.getRange(1, 1).setFontSize(14).setFontWeight('bold');
   sh.getRange(2, 1, 2, 1).setFontColor('#666666');
-  var num = [[2, '#,##0.00'], [3, '0'], [4, '0'], [5, '0.00'], [6, '0'], [7, '0'], [8, '0'], [9, '0'], [10, '0'], [11, '0%'], [12, '#,##0'], [13, '#,##0'], [14, '#,##0'], [15, '#,##0'], [16, '#,##0'], [17, '#,##0'], [18, '#,##0'], [19, '#,##0'], [20, '#,##0'], [21, '#,##0']];
+  var num = [[2, '#,##0.00'], [3, '0'], [4, '0'], [5, '0.00'], [6, '0'], [7, '0'], [8, '0'], [9, '0'], [10, '0'], [11, '0%'], [12, '0%'], [13, '#,##0'], [14, '#,##0'], [15, '#,##0'], [16, '#,##0'], [17, '#,##0'], [18, '#,##0'], [19, '#,##0'], [20, '#,##0'], [21, '#,##0'], [22, '#,##0']];
   fmt.forEach(function (f, i) {
     var r = i + 1;
     if (f === 'titre') sh.getRange(r, 1, 1, W).setFontWeight('bold').setBackground('#1f3864').setFontColor('#ffffff');
@@ -1127,8 +1127,8 @@ function majSanteOnglet_(nom, pos, debut, finMax, cmds, colis, k, factures) {
     if (f === 'total') sh.getRange(r, 1, 1, W).setFontWeight('bold').setBackground('#fff4d6');
     if (f === 'row' || f === 'total') {
       num.forEach(function (n) { sh.getRange(r, n[0]).setNumberFormat(n[1]); });
-      var p = out[i][18];
-      if (p !== '' && p !== 0) sh.getRange(r, 19).setFontColor(p > 0 ? '#137333' : '#c5221f').setFontWeight('bold');
+      var p = out[i][19];
+      if (p !== '' && p !== 0) sh.getRange(r, 20).setFontColor(p > 0 ? '#137333' : '#c5221f').setFontWeight('bold');
     }
   });
   sh.setColumnWidth(1, 150); sh.setFrozenColumns(1);
