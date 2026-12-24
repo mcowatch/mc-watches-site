@@ -1123,6 +1123,29 @@
      Une vraie piste qu'on fait glisser du doigt (scroll-snap) : la
      photo suivante suit le doigt. Flèches et miniatures sur ordinateur. */
 
+  /* Vidéo de la fiche : l'image et le bouton restent jusqu'à ce que la
+     vidéo joue vraiment, et reviennent à la fin. Elle joue dans la page. */
+  function initVideo(cadre) {
+    if (!cadre) return;
+    const video = cadre.querySelector("video");
+    const bouton = cadre.querySelector(".video-lire");
+    video.muted = true;
+    bouton.addEventListener("click", () => {
+      cadre.classList.add("is-chargement");
+      const essai = video.play();
+      if (essai) essai.catch(() => { cadre.classList.remove("is-chargement"); });
+    });
+    video.addEventListener("playing", () => {
+      cadre.classList.remove("is-chargement");
+      video.controls = true;
+      bouton.hidden = true;
+    });
+    video.addEventListener("ended", () => {
+      video.controls = false;
+      bouton.hidden = false;
+    });
+  }
+
   function galerie({ media, photos, alt, onChange }) {
     const piste = media.querySelector(".piste");
     const compteur = media.querySelector(".count");
@@ -1509,6 +1532,19 @@
 
           ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ""}
 
+          ${p.video ? `
+          <!-- Sans son. Rien n'est téléchargé avant le toucher (preload="none"). -->
+          <section class="video-fiche" aria-labelledby="video-titre">
+            <h2 id="video-titre">La montre en vidéo</h2>
+            <div class="video-cadre" data-video>
+              <video playsinline webkit-playsinline muted preload="none" src="${esc(p.video)}"></video>
+              <button type="button" class="video-lire" aria-label="Lire la vidéo">
+                ${p.videoImage ? `<img src="${esc(p.videoImage)}" width="540" height="960" loading="lazy" decoding="async" alt="">` : ""}
+                <span aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+              </button>
+            </div>
+          </section>` : ""}
+
           <div class="faq faq-fiche">
             <details><summary>Quel est le délai de livraison ?</summary><p>Casablanca, Rabat et environs : 24 à 48 heures. Autres villes du Maroc : 3 jours. Les délais sont comptés en jours ouvrables à partir de la confirmation de votre commande.</p></details>
             <details><summary>Puis-je échanger ou retourner une montre ?</summary><p>Oui, sans avoir à donner de motif, dans un délai de 7 jours après réception. L'échange coûte 45 DH de frais de livraison, le retour 80 DH retenus sur le remboursement. La montre doit être non portée, en parfait état, avec son emballage et ses accessoires d'origine. Contactez-nous sur WhatsApp avant de la renvoyer. Le remboursement est effectué sous 48 heures après réception et vérification. Si la montre est défectueuse ou si nous nous sommes trompés, l'échange ou le retour est gratuit.</p></details>
@@ -1516,12 +1552,6 @@
           </div>
         </div>
       </div>
-
-      ${p.video ? `
-      <section class="video-fiche" aria-labelledby="video-titre">
-        <h2 id="video-titre">La montre en vidéo</h2>
-        <video controls playsinline muted preload="metadata" src="${esc(p.video)}"${p.videoImage ? ` poster="${esc(p.videoImage)}"` : ""}></video>
-      </section>` : ""}
 
       ${blocAvis((MC.avis || []).filter((a) => a.ref === p.reference))}
 
@@ -1558,6 +1588,8 @@
         thumbs.appendChild(b);
       });
     };
+
+    initVideo(racine.querySelector("[data-video]"));
 
     const car = galerie({
       media: racine.querySelector(".detail-media"),

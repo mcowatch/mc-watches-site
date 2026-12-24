@@ -281,6 +281,7 @@
     "Échange 7 jours": "تبديل خلال 7 أيام",
     "Sans motif": "بدون سبب",
     "La montre en vidéo": "الساعة بالفيديو",
+    "Lire la vidéo": "تشغيل الفيديو",
     "Nom et prénom": "الاسم الكامل",
     "Indiquez votre nom et prénom.": "أدخل اسمك الكامل.",
     "Exemple : 06 12 34 56 78": "مثال: 06 12 34 56 78",

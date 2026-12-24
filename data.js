@@ -196,9 +196,9 @@ window.MC = {
       nom: "Collection MC-08",
       // Meilleure vente : badge sur le site, et le modèle passe en premier.
       meilleureVente: true,
-      // Vidéo (plus tard) : mettez le fichier dans videos/ puis écrivez
-      // par exemple  video: "videos/mc08.mp4",  (MP4, moins de 15 Mo).
-      // Tant que la ligne n'existe pas, rien ne s'affiche.
+      // Vidéo sous la description : MP4 vertical (9:16), 2 à 3 Mo.
+      // videoImage = l'image affichée avant de toucher « lecture ».
+      video: "videos/mc08.mp4", videoImage: "videos/mc08.webp",
       motcle: "Montre classique homme",
       description: "Un boîtier rond, des chiffres romains, des aiguilles bleues et une couronne protégée par un arceau sur le côté. Sur un bracelet effet croco, en gris, en marron, en noir, en bleu ou en vert, avec un cadran clair, ou tout en noir avec un cadran noir.",
       prix: 249,
