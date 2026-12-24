@@ -264,6 +264,9 @@ function traiterFeuille_(nom, dist, colis, creer, seuleLigne, liens, forcer) {
     var col = colDe[c.row] || null;
     var alerte = [];
     if (groupe[c.row]) alerte.push('Colis groupé avec ' + groupe[c.row]);
+    // historique du client chez MC Watches (même numéro) : seulement tant que la commande n'est pas partie
+    var hist = !col && !c.code ? historiqueClient_(c, colis.liste, cmds) : '';
+    if (hist) alerte.push(hist);
     // création (une seule fois, seulement Confirmé, seulement si tout est bon)
     if (creer && !col && !c.code && c.statut === 'Confirmé' && (!seuleLigne || seuleLigne === c.row)) {
       var bloque = c.problemeSansM; // Sabah corrige avant de confirmer : l'alerte « À vérifier » ne bloque pas (18 Dec)
@@ -293,12 +296,34 @@ function traiterFeuille_(nom, dist, colis, creer, seuleLigne, liens, forcer) {
       alerte.push(col.status === 'PENDING' ? 'ANNULÉE : ANNULER LE COLIS DANS SENDIT' : 'ANNULÉE MAIS COLIS EN ROUTE');
     if (col && !groupe[c.row]) liens[col.code] = (nom === FR ? c.reference : 'Coller ici L' + c.row);
     var heures = (col && c.ts && col.created) ? Math.round((col.created - c.ts) / 36e5) : '';
-    var ligne = [c.code || (col ? col.code : ''), c.villeSendit || '', c.probleme || 'OK',
+    var ctrl = c.probleme || 'OK';
+    if (nom !== FR && hist) ctrl += ' · ' + hist; // « Coller ici » n'a pas de colonne Alerte
+    var ligne = [c.code || (col ? col.code : ''), c.villeSendit || '', ctrl,
                  col ? col.status : '', col ? (ISSUE[col.status] || col.status) : '', col ? col.last : '',
                  heures, alerte.join(' · ')];
     sortie[c.row - 2] = ligne.slice(0, largeur);
   });
   sh.getRange(2, col0, nLignes, largeur).setValues(sortie);
+}
+
+/** Passé du même numéro chez MC Watches (vos colis Sendit + commandes annulées avant envoi).
+ *  Ne connaît QUE vos clients : l'avertissement Sendit (tous vendeurs) n'est pas dans l'API. */
+function historiqueClient_(cmd, liste, cmds) {
+  if (!cmd.tel) return '';
+  var t9 = cmd.tel.slice(-9), n = { REJECTED: 0, CANCELED: 0, UNREACHABLE: 0, POSTPONED: 0, DELIVERED: 0 }, avant = 0;
+  liste.forEach(function (p) { if (!p.exclu && p.tel9 === t9 && n.hasOwnProperty(p.status)) n[p.status]++; });
+  cmds.forEach(function (o) {
+    if (o === cmd || !o.tel || o.tel.slice(-9) !== t9 || o.code) return;
+    if (/^annul/i.test(o.statut) && (!cmd.ts || !o.ts || o.ts < cmd.ts)) avant++;
+  });
+  var mal = [];
+  if (n.REJECTED) mal.push(n.REJECTED + ' refusé');
+  if (n.CANCELED) mal.push(n.CANCELED + ' annulé');
+  if (n.UNREACHABLE) mal.push(n.UNREACHABLE + ' injoignable');
+  if (n.POSTPONED) mal.push(n.POSTPONED + ' reporté');
+  if (avant) mal.push(avant + ' annulé avant envoi');
+  if (!mal.length) return n.DELIVERED ? '✅ CLIENT DÉJÀ LIVRÉ ×' + n.DELIVERED : '';
+  return '⚠ CLIENT : ' + mal.join(', ') + (n.DELIVERED ? ' (livré ×' + n.DELIVERED + ')' : '') + ' chez vous';
 }
 
 /** Premier colis Sendit avec les mêmes 9 derniers chiffres, créé après la commande (−1 h), pas déjà pris. */
