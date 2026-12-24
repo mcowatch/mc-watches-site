@@ -1983,8 +1983,8 @@
     g.appendChild(trotteuse);
 
     /* Le cadran montre TOUTES les couleurs de la meilleure vente
-       (data.js : vignette), les épuisées signalées. Elles défilent en fondu ; les
-       pastilles sous le cadran arrêtent le défilé sur une couleur.
+       (data.js : vignette). Elles défilent en fondu, sans bouton
+       dessous (demande de Sabah, 24 déc.).
        Même recadrage pour toutes : montre au centre, bracelet
        horizontal, donc toutes suivent la trotteuse.                */
     var premiere = document.querySelector(".dial-photo");
@@ -1992,8 +1992,7 @@
     var calmeDefile = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var vedette = MC.produits.find(function (x) { return x.type === "montre" && x.meilleureVente; });
     var coloris = vedette ? vedette.couleurs.filter(function (c) { return c.vignette; }) : [];
-    var choix = document.querySelector("[data-dial-choix]");
-    if (premiere && choix && coloris.length) {
+    if (premiere && coloris.length) {
       var nomFichier = function (src) { return src.split("/").pop(); };
       /* la photo écrite dans la page d'abord */
       coloris.sort(function (a, b) {
@@ -2001,19 +2000,12 @@
         return (nomFichier(b.vignette) === f) - (nomFichier(a.vignette) === f);
       });
       if (nomFichier(coloris[0].vignette) !== nomFichier(premiere.getAttribute("src"))) poserPhoto(premiere, coloris[0].vignette);
-      var lienCoul = choix.querySelector("a");
-      var points = choix.querySelector(".dial-points");
-      var n = 0, minuterie = 0;
+      var n = 0;
       var montrerCoul = function (i) {
         var im = photos[i];
         if (!im) return;
         photos.forEach(function (x, k) { x.classList.toggle("visible", k === i); });
         n = i;
-        lienCoul.querySelector("[data-nom]").textContent = coloris[i].nom;
-        lienCoul.querySelector("[data-epuise]").hidden = dispo(coloris[i]);
-        lienCoul.href = "produit.html?ref=" + encodeURIComponent(vedette.reference) +
-          "&couleur=" + encodeURIComponent(coloris[i].nom) + (dispo(coloris[i]) ? "" : "&epuise=1");
-        [].forEach.call(points.children, function (b, k) { b.setAttribute("aria-pressed", String(k === i)); });
       };
       coloris.forEach(function (c, i) {
         if (i) {
@@ -2024,9 +2016,6 @@
           premiere.parentNode.insertBefore(im, photos[photos.length - 1].nextSibling);
           photos.push(im);
         }
-        var b = html('<button type="button" class="swatch" style="' + style(c) + '" aria-label="' + esc(c.nom) + '"></button>');
-        b.addEventListener("click", function () { clearInterval(minuterie); charger(); montrerCoul(i); });
-        points.appendChild(b);
       });
       /* les autres couleurs ne se chargent qu'une fois la page prête */
       var charge = false;
@@ -2038,11 +2027,10 @@
       premiere.classList.add("dial-fondu");
       photos.forEach(function (im) { im.classList.add("dial-fondu"); });
       montrerCoul(0);
-      choix.hidden = false;
       window.addEventListener("load", function () {
         charger();
         if (calmeDefile || coloris.length < 2) return;
-        minuterie = setInterval(function () {
+        setInterval(function () {
           var k = (n + 1) % coloris.length;
           if (photos[k].complete && photos[k].naturalWidth) montrerCoul(k);
         }, 5000);
