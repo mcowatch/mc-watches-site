@@ -1123,6 +1123,29 @@
      Une vraie piste qu'on fait glisser du doigt (scroll-snap) : la
      photo suivante suit le doigt. Flèches et miniatures sur ordinateur. */
 
+  /* Vidéo de la fiche : l'image et le bouton restent jusqu'à ce que la
+     vidéo joue vraiment, et reviennent à la fin. Elle joue dans la page. */
+  function initVideo(cadre) {
+    if (!cadre) return;
+    const video = cadre.querySelector("video");
+    const bouton = cadre.querySelector(".video-lire");
+    video.muted = true;
+    bouton.addEventListener("click", () => {
+      cadre.classList.add("is-chargement");
+      const essai = video.play();
+      if (essai) essai.catch(() => { cadre.classList.remove("is-chargement"); });
+    });
+    video.addEventListener("playing", () => {
+      cadre.classList.remove("is-chargement");
+      video.controls = true;
+      bouton.hidden = true;
+    });
+    video.addEventListener("ended", () => {
+      video.controls = false;
+      bouton.hidden = false;
+    });
+  }
+
   function galerie({ media, photos, alt, onChange }) {
     const piste = media.querySelector(".piste");
     const compteur = media.querySelector(".count");
@@ -1497,6 +1520,19 @@
           </div>
           ${offreLot(p) ? `<p class="offre-lot">2 montres : ${prix(prixTotal(p, 2))} au lieu de ${prix(p.prix * 2)}. Chaque montre en plus coûte ${REMISE_SUPP} DH de moins.</p>` : ""}
 
+          ${p.video ? `
+          <!-- Sans son. Rien n'est téléchargé avant le toucher (preload="none"). -->
+          <section class="video-fiche" aria-labelledby="video-titre">
+            <h2 id="video-titre">La montre en vidéo</h2>
+            <div class="video-cadre" data-video>
+              <video playsinline webkit-playsinline muted preload="none" src="${esc(p.video)}"></video>
+              <button type="button" class="video-lire" aria-label="Lire la vidéo">
+                ${p.videoImage ? `<img src="${esc(p.videoImage)}" width="540" height="960" loading="lazy" decoding="async" alt="">` : ""}
+                <span aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+              </button>
+            </div>
+          </section>` : ""}
+
           <!-- Ce que le client se demande avant de laisser son numéro. -->
           <section class="deroule" aria-labelledby="deroule-titre">
             <h2 id="deroule-titre">Comment ça se passe</h2>
@@ -1516,12 +1552,6 @@
           </div>
         </div>
       </div>
-
-      ${p.video ? `
-      <section class="video-fiche" aria-labelledby="video-titre">
-        <h2 id="video-titre">La montre en vidéo</h2>
-        <video controls playsinline muted preload="metadata" src="${esc(p.video)}"${p.videoImage ? ` poster="${esc(p.videoImage)}"` : ""}></video>
-      </section>` : ""}
 
       ${blocAvis((MC.avis || []).filter((a) => a.ref === p.reference))}
 
@@ -1558,6 +1588,8 @@
         thumbs.appendChild(b);
       });
     };
+
+    initVideo(racine.querySelector("[data-video]"));
 
     const car = galerie({
       media: racine.querySelector(".detail-media"),
