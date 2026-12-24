@@ -39,6 +39,18 @@ DEUX LANGUES : FRANÇAIS ET ARABE
     (accents et ponctuation compris). Une phrase sans traduction reste
     simplement en français : rien ne casse.
 
+CE QUE SITE.JS LIT DANS DATA.JS
+  rang        ordre des montres. L'accueil montre les 6 premières.
+  couverture  photo de la carte (images/couvertures, 800 x 1000 px, avec
+              deux copies .webp : -480 et -800). Une seule montre dessus.
+  forme, bracelet   filtres de la page produits.
+  epuise      couleur retirée des cartes et du choix (le cadran de
+              l'accueil la montre encore, avec la mention « épuisé ») ; elle reste visible sous « Couleurs épuisées », où le
+              client peut demander sur WhatsApp à être prévenu.
+  avis        vrais avis clients (avec leur accord). Vide = rien ne s'affiche.
+  Les polices sont dans le dossier polices/ (Archivo et Newsreader, licence
+  libre SIL OFL) : le site français n'appelle plus Google Fonts.
+
 AJOUTER UNE COLLECTION
   1. Déposez ses photos dans un nouveau dossier : images/mc04
   2. Dans data.js, copiez un bloc "montre" (de { type: "montre" jusqu'à son }),
@@ -49,6 +61,12 @@ AJOUTER UNE COLLECTION
   À faire à la main (pour Google) : ajouter la nouvelle fiche dans sitemap.xml
   (copier une ligne produit.html?ref=...) ; les descriptions des pages
   mentionnent MC-01, MC-02, MC-03 dans produits.html (balise description).
+
+LA LISTE DES VILLES DU FORMULAIRE
+  villes.js contient les villes et quartiers livrés par Sendit (noms
+  seulement, aucun tarif). Le client peut en choisir un ou écrire sa ville
+  librement : la liste n'est jamais obligatoire.
+  Pour la mettre à jour :   python _outils/villes.py
 
 AJOUTER UNE COULEUR OU UNE PHOTO
   1. Déposez la photo dans le bon dossier : images/mc01, mc02, mc03...
