@@ -210,7 +210,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Gris", vignette: "images/mc08/ACCUEIL-GRIS.jpg",
+          nom: "Gris", vignette: "images/mc08/ACCUEIL-GRIS.jpg", epuise: true,
           code: "#6E7276",
           photos: [
             "images/mc08/gris1.jpg",
@@ -241,7 +241,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Noir cadran noir", vignette: "images/mc08/ACCUEIL-NOIRNOIR.jpg",
+          nom: "Noir cadran noir", vignette: "images/mc08/ACCUEIL-NOIRNOIR.jpg", epuise: true,
           code: "#171717",
           code2: "#3A3D42",
           photos: [
