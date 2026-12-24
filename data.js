@@ -196,7 +196,7 @@ window.MC = {
       nom: "Collection MC-08",
       // Meilleure vente : badge sur le site, et le modèle passe en premier.
       meilleureVente: true,
-      // Vidéo sous la description : MP4 vertical (9:16), 2 à 3 Mo.
+      // Vidéo avant « Comment ça se passe » : MP4 vertical (9:16), 2 à 3 Mo.
       // videoImage = l'image affichée avant de toucher « lecture ».
       video: "videos/mc08.mp4", videoImage: "videos/mc08.webp",
       motcle: "Montre classique homme",

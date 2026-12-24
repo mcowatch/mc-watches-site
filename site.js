@@ -1520,18 +1520,6 @@
           </div>
           ${offreLot(p) ? `<p class="offre-lot">2 montres : ${prix(prixTotal(p, 2))} au lieu de ${prix(p.prix * 2)}. Chaque montre en plus coûte ${REMISE_SUPP} DH de moins.</p>` : ""}
 
-          <!-- Ce que le client se demande avant de laisser son numéro. -->
-          <section class="deroule" aria-labelledby="deroule-titre">
-            <h2 id="deroule-titre">Comment ça se passe</h2>
-            <ol>
-              <li><strong>Vous commandez ici</strong><span>Nom, téléphone, ville, adresse. Rien à payer en ligne.</span></li>
-              <li><strong>Nous confirmons sur WhatsApp</strong><span>Rien ne part sans votre accord.</span></li>
-              <li><strong>Vous payez au livreur</strong><span>24 à 48 h à Casablanca et Rabat, 3 jours ailleurs.</span></li>
-            </ol>
-          </section>
-
-          ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ""}
-
           ${p.video ? `
           <!-- Sans son. Rien n'est téléchargé avant le toucher (preload="none"). -->
           <section class="video-fiche" aria-labelledby="video-titre">
@@ -1544,6 +1532,18 @@
               </button>
             </div>
           </section>` : ""}
+
+          <!-- Ce que le client se demande avant de laisser son numéro. -->
+          <section class="deroule" aria-labelledby="deroule-titre">
+            <h2 id="deroule-titre">Comment ça se passe</h2>
+            <ol>
+              <li><strong>Vous commandez ici</strong><span>Nom, téléphone, ville, adresse. Rien à payer en ligne.</span></li>
+              <li><strong>Nous confirmons sur WhatsApp</strong><span>Rien ne part sans votre accord.</span></li>
+              <li><strong>Vous payez au livreur</strong><span>24 à 48 h à Casablanca et Rabat, 3 jours ailleurs.</span></li>
+            </ol>
+          </section>
+
+          ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ""}
 
           <div class="faq faq-fiche">
             <details><summary>Quel est le délai de livraison ?</summary><p>Casablanca, Rabat et environs : 24 à 48 heures. Autres villes du Maroc : 3 jours. Les délais sont comptés en jours ouvrables à partir de la confirmation de votre commande.</p></details>

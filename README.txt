@@ -120,5 +120,5 @@ PAGE LIVRAISON : VALEURS À VÉRIFIER
   <script type="application/ld+json"> (pour Google).
 
 Vidéo d'une montre : dans data.js, video: "videos/mc08.mp4" et videoImage: "videos/mc08.webp".
-Elle s'affiche sous la description, sans son, et n'est téléchargée que si le client la lance.
+Elle s'affiche avant « Comment ça se passe », sans son, et n'est téléchargée que si le client la lance.
 MP4 vertical 720 x 1280, 2 à 3 Mo. Nouvelle vidéo = nouveau nom de fichier.
