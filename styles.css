@@ -2481,7 +2481,7 @@ body.a-barre-cmd .pan-flot { bottom: 24px; }
   /* la photo va d'un bord à l'autre ; les miniatures cèdent la place
      aux couleurs, on fait glisser les photos du doigt */
   .detail-gallery { margin-inline: calc(-1 * var(--gutter)); }
-  .detail-media { aspect-ratio: 1 / 0.92; }
+  .detail-media { aspect-ratio: 1 / 0.82; }
   .thumbs { display: none; }
   .detail-media .car-btn { display: none; }
   .detail-info > .swatch-group { margin-top: 16px; }
