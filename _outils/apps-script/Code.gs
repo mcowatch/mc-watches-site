@@ -807,7 +807,7 @@ function majPhase2_(colis) {
   majSante_(cmds, colis, couts, factures, autres);
 }
 
-/** Toutes les factures (virements) Sendit, toutes pages. Ajoute les nouvelles à l'onglet « Virements Sendit » sans toucher aux anciennes lignes. */
+/** Toutes les factures (virements) Sendit, toutes pages. Ajoute les nouvelles à l'onglet « Virements Sendit » et met à jour le Statut des anciennes (rien d'autre). */
 var T_VIR = 'Virements Sendit';
 function lireFactures_(k) {
   var all = [], page = 1, last = 1;
@@ -824,6 +824,13 @@ function lireFactures_(k) {
   var nouv = all.filter(function (f) { return f.code && !vus[f.code]; })
     .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); })
     .map(function (f) { return [f.code, String(f.date), Number(f.amount) || 0, k.virement, f.status || '']; });
+  // statut des factures déjà listées (PENDING → PAID…) : seule la colonne Statut est mise à jour
+  if (n > 1) {
+    var st = {}; all.forEach(function (f) { if (f.code) st[f.code] = f.status || ''; });
+    var rg = sh.getRange(2, 1, n - 1, 5), vv = rg.getValues(), chg = false;
+    var col = vv.map(function (r) { var nv = st[String(r[0]).trim()]; if (nv && nv !== r[4]) { chg = true; return [nv]; } return [r[4]]; });
+    if (chg) sh.getRange(2, 5, n - 1, 1).setValues(col);
+  }
   if (nouv.length) {
     sh.getRange(n + 1, 2, nouv.length, 1).setNumberFormat('@');
     sh.getRange(n + 1, 1, nouv.length, 5).setValues(nouv);
