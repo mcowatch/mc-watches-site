@@ -2308,13 +2308,15 @@ select[name="pays"][hidden] { display: none; }
 .dial-photo.dial-fondu { opacity: 0; transition: opacity 0.9s ease; }
 .dial-photo.dial-fondu.visible { opacity: 1; }
 
-.dial-choix { display: flex; align-items: center; gap: 16px; min-height: 44px; }
+.dial-choix { display: grid; justify-items: center; gap: 4px; }
 .dial-choix[hidden] { display: none; }
 .dial-points { display: flex; gap: 12px; }
+.dial-choix small { margin-inline-start: 6px; color: var(--bone-muted); font-size: 0.8125rem; font-weight: 400; }
+.dial-choix small[hidden] { display: none; }
 .on-dark .swatch { box-shadow: inset 0 0 0 1px rgba(234, 228, 214, 0.45); }
 .on-dark .swatch[aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgba(234, 228, 214, 0.45), 0 0 0 3px var(--case), 0 0 0 5px var(--bone); }
 .dial-choix a {
-  min-width: 9.5em; padding: 10px 0;
+  min-width: 9.5em; padding: 10px 0; text-align: center;
   color: var(--bone); font-family: var(--f-display); font-size: 0.9375rem; font-weight: 600;
   text-underline-offset: 4px; text-decoration-color: var(--bone-muted);
 }

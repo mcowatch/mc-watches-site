@@ -1705,8 +1705,8 @@
     trotteuse.setAttribute("class", "tk tk-sec trotteuse");
     g.appendChild(trotteuse);
 
-    /* Le cadran montre les couleurs EN STOCK de la meilleure vente
-       (data.js : vignette, epuise). Elles défilent en fondu ; les
+    /* Le cadran montre TOUTES les couleurs de la meilleure vente
+       (data.js : vignette), les épuisées signalées. Elles défilent en fondu ; les
        pastilles sous le cadran arrêtent le défilé sur une couleur.
        Même recadrage pour toutes : montre au centre, bracelet
        horizontal, donc toutes suivent la trotteuse.                */
@@ -1714,11 +1714,11 @@
     var photos = premiere ? [premiere] : [];
     var calmeDefile = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var vedette = MC.produits.find(function (x) { return x.type === "montre" && x.meilleureVente; });
-    var coloris = vedette ? vedette.couleurs.filter(function (c) { return dispo(c) && c.vignette; }) : [];
+    var coloris = vedette ? vedette.couleurs.filter(function (c) { return c.vignette; }) : [];
     var choix = document.querySelector("[data-dial-choix]");
     if (premiere && choix && coloris.length) {
       var nomFichier = function (src) { return src.split("/").pop(); };
-      /* la photo écrite dans la page d'abord, si sa couleur est en stock */
+      /* la photo écrite dans la page d'abord */
       coloris.sort(function (a, b) {
         var f = nomFichier(premiere.getAttribute("src"));
         return (nomFichier(b.vignette) === f) - (nomFichier(a.vignette) === f);
@@ -1733,7 +1733,9 @@
         photos.forEach(function (x, k) { x.classList.toggle("visible", k === i); });
         n = i;
         lienCoul.querySelector("[data-nom]").textContent = coloris[i].nom;
-        lienCoul.href = "produit.html?ref=" + encodeURIComponent(vedette.reference) + "&couleur=" + encodeURIComponent(coloris[i].nom);
+        lienCoul.querySelector("[data-epuise]").hidden = dispo(coloris[i]);
+        lienCoul.href = "produit.html?ref=" + encodeURIComponent(vedette.reference) +
+          (dispo(coloris[i]) ? "&couleur=" + encodeURIComponent(coloris[i].nom) : "");
         [].forEach.call(points.children, function (b, k) { b.setAttribute("aria-pressed", String(k === i)); });
       };
       coloris.forEach(function (c, i) {
