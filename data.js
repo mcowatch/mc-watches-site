@@ -243,7 +243,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Bleu", vignette: "images/mc08/ACCUEIL-BLEU.jpg", epuise: true,
+          nom: "Bleu", vignette: "images/mc08/ACCUEIL-BLEU.jpg",
           code: "#243D68",
           photos: [
             "images/mc08/BLEU1.jpg",
@@ -252,7 +252,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Vert", vignette: "images/mc08/ACCUEIL-VERT.jpg", epuise: true,
+          nom: "Vert", vignette: "images/mc08/ACCUEIL-VERT.jpg",
           code: "#2F5E48",
           photos: [
             "images/mc08/VERT1.jpg",
@@ -263,7 +263,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Noir cadran noir", vignette: "images/mc08/ACCUEIL-NOIRNOIR.jpg", epuise: true,
+          nom: "Noir cadran noir", vignette: "images/mc08/ACCUEIL-NOIRNOIR.jpg",
           code: "#171717",
           code2: "#3A3D42",
           photos: [
