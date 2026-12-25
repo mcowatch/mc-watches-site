@@ -25,12 +25,53 @@ window.MC = {
   // Mettre 0 pour désactiver l'offre. Ne touche pas les boîtes.
   remiseMontreSupp: 49,
 
-  // Avis clients. SEULEMENT de vrais avis, avec l'accord du client.
-  // Tant que la liste est vide, rien ne s'affiche sur le site. Exemple :
-  //   { prenom: "…", ville: "…", ref: "MC-08", texte: "…", photo: "images/avis/1.jpg" },
-  // ref et photo sont facultatifs. L'avis s'affiche sur l'accueil et,
-  // si ref est rempli, sur la fiche de cette montre.
-  avis: [],
+  // Avis clients : la même liste sur l'accueil et sous chaque montre.
+  // SEULEMENT de vrais avis, avec l'accord du client, sur des captures où
+  // nom, numéro et adresse sont cachés. Liste vide = rien ne s'affiche.
+  // Le premier de la liste est vu en premier. Pour retirer un avis,
+  // effacez son bloc ; pour en ajouter un, copiez un bloc.
+  //   image   la capture (images/avis/x.webp) + sa copie légère x-petit.webp
+  //   l, h    largeur et hauteur de la capture en pixels
+  //   titre   notre légende ; texte = les mots du client (facultatif)
+  // Pour l'arabe, ajoutez les phrases dans i18n.js.
+  avis: [
+    { image: "images/avis/livraison-rapide.webp", l: 589, h: 1280,
+      titre: "Livraison rapide, et encore plus belle en vrai.",
+      texte: "« J'ai reçu la commande, tout s'est bien passé. La livraison a été rapide et le produit m'a beaucoup plu : en vrai, il est mieux que sur les photos. »",
+      source: "WhatsApp, traduit de la darija" },
+    { image: "images/avis/design-elegant.webp", l: 1100, h: 1280,
+      titre: "Un design épuré, qui va avec presque tout.",
+      texte: "« Le design est épuré et élégant, et elle va avec à peu près toutes les tenues. »",
+      source: "Instagram, traduit de l'anglais" },
+    { image: "images/avis/lui-va-bien.webp", l: 1100, h: 679,
+      titre: "Une belle montre, un joli merci.",
+      texte: "« Sinon, la montre lui va très bien 😍 merci »",
+      source: "WhatsApp, traduit de la darija" },
+    { image: "images/avis/cadeau.webp", l: 589, h: 1280,
+      titre: "Une montre au poignet, et déjà un cadeau en tête.",
+      texte: "« Un autre modèle qui en jette, et un modèle femme aussi, ce serait parfait : c'est un projet de cadeau pour le Nouvel An. »",
+      source: "WhatsApp, traduit de la darija" },
+    { image: "images/avis/deuxieme-commande.webp", l: 1015, h: 1600,
+      titre: "Une deuxième commande, une confiance renouvelée.",
+      texte: "",
+      source: "WhatsApp" },
+    { image: "images/avis/tbarkellah.webp", l: 589, h: 1280,
+      titre: "Trois 👌 et un grand « Tbarkellah ».",
+      texte: "",
+      source: "WhatsApp" },
+    { image: "images/avis/montre-recue.webp", l: 1100, h: 1204,
+      titre: "Montre reçue, et un merci qui fait plaisir.",
+      texte: "« Merci, que Dieu vous bénisse. »",
+      source: "WhatsApp, traduit de l'arabe" },
+    { image: "images/avis/autre-modele.webp", l: 1100, h: 1544,
+      titre: "Déjà envie de voir un autre modèle.",
+      texte: "« Envoyez-moi un autre article, que je voie. »",
+      source: "WhatsApp, traduit de la darija" },
+    { image: "images/avis/sur-la-route.webp", l: 949, h: 1280,
+      titre: "Sur la route, la montre au poignet.",
+      texte: "",
+      source: "Photo reçue sur Instagram" }
+  ],
 
   // Formulaire Google : identifiants des champs préremplis.
   formulaire: {

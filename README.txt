@@ -47,7 +47,8 @@ CE QUE SITE.JS LIT DANS DATA.JS
   epuise      couleur en rupture : elle reste visible, marquée « épuisé ».
               Le client peut la choisir ; le bouton Commander devient
               « Écrire sur WhatsApp ». Aucune commande n'est créée.
-  avis        vrais avis clients (avec leur accord). Vide = rien ne s'affiche.
+  avis        captures de vrais avis clients (avec leur accord, infos personnelles
+              cachées). Vide = rien ne s'affiche.
   Les polices sont dans le dossier polices/ (Archivo et Newsreader, licence
   libre SIL OFL) : le site français n'appelle plus Google Fonts.
 

@@ -1277,22 +1277,163 @@
     .slice().sort((a, b) => (a.rang || 99) - (b.rang || 99));
 
   /* ---------- Avis clients ----------
-     Vide dans data.js = rien sur le site. Jamais d'avis inventé.    */
+     Un seul bloc pour l'accueil et toutes les fiches, rempli par
+     MC.avis (data.js). Vide = rien sur le site. Jamais d'avis inventé.
+     Ce sont des avis sur la boutique, pas sur la montre affichée.   */
+  const insecables = (t) => esc(t).replace(/« /g, "«\u00a0").replace(/ ([»:;!?])/g, "\u00a0$1");
+
+  const legendeAvis = (a) => `
+            <strong>${insecables(a.titre)}</strong>
+            ${a.texte ? `<span class="avis-texte">${insecables(a.texte)}</span>` : ""}
+            <span class="avis-source">${esc(a.source)}</span>`;
+
   const blocAvis = (liste) => (liste.length ? `
     <section class="avis" aria-labelledby="avis-titre">
-      <h2 id="avis-titre">Ils portent leur montre.</h2>
-      <div class="avis-liste">${liste.map((a) => `
+      <div class="avis-tete">
+        <div>
+          <h2 id="avis-titre">Ce que nos clients disent de MC Watches</h2>
+          <p>Leurs vrais messages. Touchez une capture pour la lire en grand.</p>
+        </div>
+        <div class="avis-fleches">
+          <button type="button" data-avis-sens="-1" aria-label="Avis précédents">${ICON_PREV}</button>
+          <button type="button" data-avis-sens="1" aria-label="Avis suivants">${ICON_NEXT}</button>
+        </div>
+      </div>
+      <div class="avis-liste" tabindex="0" role="group" aria-label="Avis clients">${liste.map((a, i) => `
         <figure class="avis-un">
-          ${a.photo ? `<img src="${esc(a.photo)}" width="400" height="400" loading="lazy" decoding="async" alt="">` : ""}
-          <blockquote>${esc(a.texte)}</blockquote>
-          <figcaption>${esc(a.prenom)}${a.ville ? ", " + esc(a.ville) : ""}</figcaption>
+          <button type="button" class="avis-voir" data-voir="${i}" aria-label="Lire la capture en grand">
+            <img data-src="${esc(a.image.replace(/\.webp$/, "-petit.webp"))}" width="${a.l}" height="${a.h}" style="aspect-ratio:${a.l}/${a.h}" decoding="async" alt="">
+          </button>
+          <figcaption>${legendeAvis(a)}
+          </figcaption>
         </figure>`).join("")}
       </div>
+      <div class="avis-barre" aria-hidden="true"><span></span></div>
     </section>` : "");
+
+  const enArabe = () => document.documentElement.dir === "rtl";
+  const defilement = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
+  const poserSrc = (im) => {
+    if (!im || !im.dataset.src) return;
+    im.src = im.dataset.src;
+    im.removeAttribute("data-src");
+  };
+
+  function brancherAvis(section, liste) {
+    if (!section) return;
+    const bande = section.querySelector(".avis-liste");
+    const barre = section.querySelector(".avis-barre span");
+    const [avant, apres] = section.querySelectorAll("[data-avis-sens]");
+
+    /* Les captures ne partent qu'à l'approche du bloc : le prix, les
+       photos et le bouton Commander passent toujours avant.        */
+    const charger = () => bande.querySelectorAll("img").forEach(poserSrc);
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => {
+        if (es.some((x) => x.isIntersecting)) { io.disconnect(); charger(); }
+      }, { rootMargin: "350px 0px" });
+      io.observe(section);
+    } else charger();
+
+    let attente = 0;
+    const maj = () => {
+      attente = 0;
+      const reste = bande.scrollWidth - bande.clientWidth;
+      const x = Math.abs(bande.scrollLeft);
+      const part = Math.min(1, bande.clientWidth / bande.scrollWidth);
+      barre.style.width = `${part * 100}%`;
+      barre.style.marginInlineStart = `${reste > 0 ? (x / reste) * (1 - part) * 100 : 0}%`;
+      avant.disabled = x < 4;
+      apres.disabled = x > reste - 4;
+    };
+    const demander = () => { if (!attente) attente = requestAnimationFrame(maj); };
+    bande.addEventListener("scroll", demander, { passive: true });
+    window.addEventListener("resize", demander);
+    demander();
+
+    [avant, apres].forEach((b) => b.addEventListener("click", () => {
+      const pas = bande.children[1] ? Math.abs(bande.children[1].offsetLeft - bande.children[0].offsetLeft) : bande.clientWidth;
+      const n = Math.max(1, Math.floor(bande.clientWidth / pas));
+      bande.scrollBy({ left: Number(b.dataset.avisSens) * n * pas * (enArabe() ? -1 : 1), behavior: defilement() });
+    }));
+
+    bande.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-voir]");
+      if (b) ouvrirAvis(liste, Number(b.dataset.voir), b);
+    });
+  }
+
+  /* Lecture en plein écran : on glisse d'un avis à l'autre. Le bouton
+     « retour » du téléphone ferme la capture sans quitter la page.   */
+  function ouvrirAvis(liste, depart, bouton) {
+    const d = html(`
+      <dialog class="avis-grand" aria-label="Avis clients">
+        <div class="avis-pages">${liste.map((a) => `
+          <figure>
+            <img data-src="${esc(a.image)}" width="${a.l}" height="${a.h}" style="aspect-ratio:${a.l}/${a.h}" decoding="async" alt="${esc(a.titre)}">
+            <figcaption>${legendeAvis(a)}
+            </figcaption>
+          </figure>`).join("")}
+        </div>
+        <button type="button" class="avis-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <button type="button" class="avis-page-btn est-avant" aria-label="Avis précédent">${ICON_PREV}</button>
+        <button type="button" class="avis-page-btn est-apres" aria-label="Avis suivant">${ICON_NEXT}</button>
+      </dialog>`);
+    if (typeof d.showModal !== "function") { window.location.href = liste[depart].image; return; }
+    const pages = d.querySelector(".avis-pages");
+    const figures = [...pages.children];
+    const avant = d.querySelector(".est-avant");
+    const apres = d.querySelector(".est-apres");
+    let ici = -1;
+
+    const montrer = (i) => {
+      if (i === ici) return;
+      ici = i;
+      [i, i + 1, i - 1].forEach((k) => figures[k] && poserSrc(figures[k].querySelector("img")));
+      avant.disabled = i === 0;
+      apres.disabled = i === figures.length - 1;
+    };
+    const aller = (i, comment) => {
+      if (figures[i]) pages.scrollTo({ left: figures[i].offsetLeft, behavior: comment || defilement() });
+    };
+
+    document.body.appendChild(d);
+    d.showModal();
+    aller(depart, "instant");
+    montrer(depart);
+
+    pages.addEventListener("scroll", () => {
+      montrer(Math.min(figures.length - 1, Math.round(Math.abs(pages.scrollLeft) / pages.clientWidth)));
+    }, { passive: true });
+    avant.addEventListener("click", () => aller(ici - 1));
+    apres.addEventListener("click", () => aller(ici + 1));
+    d.addEventListener("keydown", (e) => {
+      const sens = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!sens) return;
+      e.preventDefault();
+      aller(ici + sens * (enArabe() ? -1 : 1));
+    });
+    d.querySelector(".avis-fermer").addEventListener("click", () => d.close());
+    pages.addEventListener("click", (e) => { if (e.target.tagName === "FIGURE") d.close(); });
+
+    let retour = false;
+    const surRetour = () => { retour = true; d.close(); };
+    try { window.history.pushState({ avis: true }, ""); } catch (e) { retour = true; }
+    window.addEventListener("popstate", surRetour);
+    d.addEventListener("close", () => {
+      window.removeEventListener("popstate", surRetour);
+      if (!retour) window.history.back();
+      d.remove();
+      bouton.focus({ preventScroll: true });
+    });
+  }
 
   function initAvis() {
     const zone = document.querySelector("[data-avis]");
-    if (zone) zone.innerHTML = blocAvis((MC.avis || []).slice(0, 6));
+    if (!zone) return;
+    zone.innerHTML = blocAvis(MC.avis || []);
+    brancherAvis(zone.querySelector(".avis"), MC.avis);
   }
 
   function initCatalogue() {
@@ -1551,9 +1692,10 @@
             <details><summary>Combien coûte la livraison ?</summary><p>Rien : la livraison est gratuite partout au Maroc.</p></details>
           </div>
         </div>
-      </div>
 
-      ${blocAvis((MC.avis || []).filter((a) => a.ref === p.reference))}
+        <!-- Placés plus bas selon la largeur de l'écran (voir « placer »). -->
+        ${blocAvis(MC.avis || [])}
+      </div>
 
       <section class="others" aria-labelledby="autres-titre">
         <h2 id="autres-titre">Autres modèles</h2>
@@ -1590,6 +1732,19 @@
     };
 
     initVideo(racine.querySelector("[data-video]"));
+
+    /* Téléphone : les avis après Commander et la vidéo. Ordinateur : en pleine
+       largeur SOUS la montre, hors de .detail, sinon la photo collée à
+       l'écran passerait par-dessus.                                    */
+    const avis = racine.querySelector(".avis");
+    if (avis) {
+      const detail = racine.querySelector(".detail");
+      const large = window.matchMedia("(min-width: 821px)");
+      const placer = () => { if (large.matches) detail.after(avis); else detail.append(avis); };
+      placer();
+      if (large.addEventListener) large.addEventListener("change", placer);
+      brancherAvis(avis, MC.avis);
+    }
 
     const car = galerie({
       media: racine.querySelector(".detail-media"),
