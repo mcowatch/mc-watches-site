@@ -1529,14 +1529,19 @@ function doGet(e) {
   var ss = SpreadsheetApp.getActive();
   if (p.a === 'liste') {
     var res = [];
-    [[FR, 12, C_CODE, C_AVERT_FR], [COLLER, 3, CC_CODE, C_AVERT_CC]].forEach(function (f) {
+    // Sabah 25 déc. : vérifier aussi les commandes Confirmé / Envoyé tant que le colis n'est pas ramassé
+    // (statut Sendit PENDING), pour pouvoir encore annuler sans frais. Colonnes : statut, code, statut Sendit, avertissement.
+    [[FR, 12, C_CODE, 19, C_AVERT_FR], [COLLER, 3, CC_CODE, 15, C_AVERT_CC]].forEach(function (f) {
       var sh = ss.getSheetByName(f[0]);
       if (!sh || sh.getLastRow() < 2) return;
-      var v = sh.getRange(2, 1, sh.getLastRow() - 1, f[3]).getValues();
+      var v = sh.getRange(2, 1, sh.getLastRow() - 1, f[4]).getValues();
       v.forEach(function (r, i) {
         var tel = normTel(String(r[7]));
         var statut = String(r[f[1] - 1]).trim();
-        if (!tel || String(r[f[2] - 1]).trim() || /^(annul|envoy)/i.test(statut) || String(r[f[3] - 1]).trim()) return;
+        var code = String(r[f[2] - 1]).trim();
+        var stSendit = String(r[f[3] - 1]).trim().toUpperCase();
+        if (!tel || String(r[f[4] - 1]).trim() || /^annul/i.test(statut)) return;
+        if (code ? stSendit !== 'PENDING' : /^envoy/i.test(statut)) return;
         res.push({ f: f[0] === FR ? 'FR' : 'CC', l: i + 2, tel: tel });
       });
     });
