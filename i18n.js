@@ -342,6 +342,8 @@
     "Avis suivants": "الآراء التالية",
     "Avis précédent": "الرأي السابق",
     "Avis suivant": "الرأي التالي",
+    "Colis bien arrivé, client content.": "وصل الطلب، والزبون فرحان.",
+    "« Merci mon frère. Le colis est bien arrivé. Merci 🤍 »": "« شكرا خويا، راه وصلات لامانة. شكرا 🤍 »",
     "Montre reçue, et un merci qui fait plaisir.": "وصلت الساعة، وكلمة شكر تُفرح.",
     "« Merci, que Dieu vous bénisse. »": "« شكرا بارك الله فيكم »",
     "WhatsApp, traduit de l'arabe": "واتساب",
