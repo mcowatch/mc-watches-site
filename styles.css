@@ -2734,16 +2734,20 @@ body:has([data-pg]) .wa-float { display: none; }
 .extra-choix span { margin-top: 5px; font-weight: 600; }
 .extras-total { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; font-family: var(--f-display); font-weight: 600; }
 .extras-total strong { margin-inline-start: auto; white-space: nowrap; }
-.extras-total [data-ensemble] img { display: block; width: 60px; height: 80px; object-fit: contain; }
 .extras-total [data-ensemble][hidden] { display: none; }
 .extras-total strong { font-size: 1.15rem; }
 .note-montre { margin-top: 20px; max-width: 40em; }
-.group[data-si][hidden], [data-lien-portefeuilles][hidden], .extra-note[hidden], .card-suite[hidden] { display: none; }
+.group[data-si][hidden], [data-lien-portefeuilles][hidden], .extra-note[hidden] { display: none; }
 .card-media { position: relative; }
-.card-suite {
-  position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center;
-  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(18, 18, 18, 0.72); color: #fff; cursor: pointer;
-}
-.card-suite svg { width: 20px; height: 20px; }
-[dir="rtl"] .card-suite { right: auto; left: 10px; }
+.card-media.photo-seule .car-btn, .card-media.photo-seule .count { display: none; }
+@media (hover: none) { .card-media .car-btn { display: none; } }
+/* petite photo du formulaire, à toucher pour toutes les voir */
+.voir-photos { position: relative; display: block; width: 48px; height: 64px; padding: 0; border: 0; background: #E9E3D6; cursor: zoom-in; }
+.voir-photos img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.voir-photos span { position: absolute; inset-inline-end: 0; bottom: 0; padding: 1px 5px; color: #fff; background: rgba(18, 18, 18, 0.78); font-family: var(--f-display); font-size: 0.6875rem; line-height: 1.4; direction: ltr; }
+.extras-total .voir-photos { width: 60px; height: 80px; }
+.grand-photos .avis-pages figure { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 60px 12px 24px; }
+.grand-photos .avis-pages img { flex: 0 1 auto; width: auto; max-width: 100%; min-height: 0; height: auto; max-height: calc(100% - 36px); object-fit: contain; border-radius: 0; background: #E9E3D6; }
+.grand-photos .avis-pages figcaption { margin: 0; direction: ltr; font-family: var(--f-display); font-size: 0.875rem; }
+@media (hover: hover) { .grand-photos .avis-page-btn { display: grid; } }
 .extra-note { margin: 6px 0 10px; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }

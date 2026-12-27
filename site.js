@@ -682,14 +682,30 @@
 
     const photo = (src) => `<img ${attrsPhoto(src, "64px")} width="60" height="80" loading="lazy" decoding="async" alt="">`;
 
+    /* Petite photo du formulaire : la toucher ouvre toutes les photos. */
+    const poserVignette = (cadre, photos, nom) => {
+      cadre.hidden = !photos.length;
+      const cle = photos.join("|");
+      if (cadre.dataset.photos === cle) return;
+      cadre.dataset.photos = cle;
+      cadre.innerHTML = photos.length ? `
+        <button type="button" class="voir-photos" aria-label="${esc(nom)}">${photo(photos[0])}<span aria-hidden="true">${photos.length > 1 ? "1/" + photos.length : "+"}</span></button>` : "";
+      const b = cadre.querySelector("button");
+      if (b) b.addEventListener("click", (e) => {
+        e.preventDefault(); /* ne coche pas la case autour */
+        ouvrirPhotos(photos, nom, b);
+      });
+    };
+
     const majExtras = () => {
       /* Portefeuille : la couleur choisie, sinon toutes les couleurs. */
       const cadrePort = zoneExtras.querySelector("[data-photo-port]");
       if (cadrePort) {
         const p = visibles("portefeuille")[0];
-        const src = (etat.port && etat.choixPort ? etat.choixPort.c.photos : p.photosToutes.length ? p.photosToutes : p.couleurs.find(dispo).photos)[0];
-        if (cadrePort.dataset.photoPort !== src) { cadrePort.dataset.photoPort = src; cadrePort.innerHTML = photo(src); }
+        poserVignette(cadrePort, etat.port && etat.choixPort ? etat.choixPort.c.photos : p.photosToutes.concat(p.couleurs.filter(dispo).flatMap((c) => c.photos)), "Photos du portefeuille");
       }
+      const cadreCoffret = zoneExtras.querySelector("[data-photo-coffret]");
+      if (cadreCoffret) poserVignette(cadreCoffret, visibles("coffret")[0].photos, "Photos du coffret cadeau");
       if (!form.elements.qte) return; /* formulaire pas encore dessiné */
       const qte = Number(form.elements.qte.value) || 1;
       const total = resume.querySelector("[data-total]");
@@ -703,10 +719,8 @@
       const montre = etat.p.couleurs.find((c) => c.nom === etat.couleur);
       const ton = montre && montre.ensemble;
       const port = etat.port && etat.choixPort;
-      const src = port && port.c.ensemble !== ton ? "" : ensemble(port && etat.coffret ? "wallet + box + watch" : port ? "wallets + watch" : "box + watch", ton)[0];
-      const vignette = bas.querySelector("[data-ensemble]");
-      vignette.hidden = !src;
-      vignette.innerHTML = src ? photo(src) : "";
+      const photosEns = port && port.c.ensemble !== ton ? [] : ensemble(port && etat.coffret ? "wallet + box + watch" : port ? "wallets + watch" : "box + watch", ton);
+      poserVignette(bas.querySelector("[data-ensemble]"), photosEns, "Photos de votre choix ensemble");
     };
 
     const dessinerExtras = () => {
@@ -728,7 +742,7 @@
         <p class="field-error" data-ex-err="port" role="alert"></p>
         <p class="extra-note" data-ex-note hidden>${esc(ports[0].note)}</p>` : ""}
         ${coffret ? `
-        <label class="extra"><input type="checkbox" data-ex="coffret">${photo(coffret.photos[0])}
+        <label class="extra"><input type="checkbox" data-ex="coffret"><span data-photo-coffret></span>
           <span><strong>Coffret cadeau</strong><small>Coffret pour une montre</small></span><b>+${prix(coffret.prixAvecMontre)}</b></label>` : ""}
         <p class="extras-total" data-extras-total aria-live="polite" hidden><span data-ensemble></span><span>Total avec vos ajouts</span> <strong></strong></p>`;
       zoneExtras.querySelectorAll("[data-ex]").forEach((x) => x.addEventListener("change", () => {
@@ -1303,7 +1317,7 @@
     });
   }
 
-  function galerie({ media, photos, alt, onChange }) {
+  function galerie({ media, photos, alt, onChange, taille = TAILLE.fiche, urgent = true }) {
     const piste = media.querySelector(".piste");
     const compteur = media.querySelector(".count");
     let index = 0;
@@ -1350,8 +1364,9 @@
     const reset = () => {
       const liste = photos();
       piste.innerHTML = liste.map((src, i) =>
-        `<img class="detail-img" ${attrsPhoto(src, TAILLE.fiche)} width="1200" height="1600" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" alt="${esc(alt())} - photo ${i + 1} sur ${liste.length}">`
+        `<img class="detail-img" ${attrsPhoto(src, taille)} width="1200" height="1600" ${i || !urgent ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async" alt="${esc(alt())} - photo ${i + 1} sur ${liste.length}">`
       ).join("");
+      media.classList.toggle("photo-seule", liste.length < 2);
       allerA(0, true);
     };
 
@@ -1371,7 +1386,6 @@
   function creerCarte(p) {
     const montre = p.type === "montre"; /* la seule qui a sa propre page */
     const teintes = !!p.couleurs;
-    let vue = 0; /* photo affichée, pour un portefeuille ou le coffret */
     const dispos = teintes ? p.couleurs.filter(dispo) : [];
     let c = null; /* rien tant que le client n'a pas touché une pastille */
 
@@ -1382,14 +1396,19 @@
     const vues = () => (montre || p.type === "boite" ? []
       : c ? c.photos.concat(c.photosEnsemble || [])
         : (p.photosToutes || []).concat(teintes ? p.couleurs.flatMap((x) => x.photos) : p.photos, p.photosEnsemble || []));
-    const photo = () => (vues().length ? vues()[vue % vues().length] : c ? c.photos[0] : p.couverture || (teintes ? p.couleurs[0].photos[0] : p.photos[0]));
+    const glisse = vues().length > 0; /* portefeuille, coffret : toutes les photos se font glisser */
+    const photo = () => (c ? c.photos[0] : p.couverture || (teintes ? p.couleurs[0].photos[0] : p.photos[0]));
 
     const carte = html(`
       <article class="card${p.type === "boite" ? " card-boite" : ""}">
         <${montre ? "a" : "div"} class="card-media" data-lien ${montre ? 'tabindex="-1" aria-hidden="true"' : ""}>
           ${p.meilleureVente ? '<span class="badge-vente">Meilleure vente</span>' : ""}
-          <img class="card-img" width="900" height="1200" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="${esc(p.nom)}">
-          ${vues().length ? `<button type="button" class="card-suite" aria-label="Photo suivante" hidden>${ICON_NEXT}</button>` : ""}
+          ${glisse ? `
+          <div class="piste" tabindex="0"></div>
+          <button type="button" class="car-btn car-prev" aria-label="Photo précédente">${ICON_PREV}</button>
+          <button type="button" class="car-btn car-next" aria-label="Photo suivante">${ICON_NEXT}</button>
+          <span class="count" aria-live="polite"></span>`
+            : `<img class="card-img" width="900" height="1200" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="${esc(p.nom)}">`}
         </${montre ? "a" : "div"}>
         <div class="card-body">
           <h3 class="card-title">${montre ? `<a data-lien>${esc(p.reference)}</a>` : esc(p.nomCourt || p.nom)}</h3>
@@ -1403,12 +1422,13 @@
       </article>`);
 
     const img = carte.querySelector(".card-img");
-    const suite = carte.querySelector(".card-suite");
-    if (suite) suite.addEventListener("click", () => { vue += 1; poserPhoto(img, photo()); });
+    const car = glisse && galerie({
+      media: carte.querySelector(".card-media"), photos: vues, taille: TAILLE.carte, urgent: false,
+      alt: () => (c ? `${p.nom}, ${c.nom}` : p.nom)
+    });
     const maj = () => {
-      poserPhoto(img, photo());
-      if (suite) suite.hidden = vues().length < 2;
-      if (c) img.alt = `${p.nom}, ${c.nom}`;
+      if (car) car.reset(); else poserPhoto(img, photo());
+      if (c && img) img.alt = `${p.nom}, ${c.nom}`;
       carte.querySelectorAll("a[data-lien]").forEach((a) => { a.href = fiche(); });
       if (!teintes) return;
       majBoutonEpuise(carte.querySelector("[data-order]"), carte.querySelector("[data-ecrire]"), p, c);
@@ -1426,7 +1446,6 @@
       const b = html(`<button type="button" class="swatch${dispo(x) ? "" : " est-epuisee"}" style="${style(x)}" aria-label="${esc(nom)}" title="${esc(nom)}" aria-pressed="false"></button>`);
       b.addEventListener("click", () => {
         c = x;
-        vue = 0;
         zone.querySelectorAll(".swatch").forEach((s) => s.setAttribute("aria-pressed", String(s === b)));
         maj();
       });
@@ -1535,21 +1554,38 @@
 
   /* Lecture en plein écran : on glisse d'un avis à l'autre. Le bouton
      « retour » du téléphone ferme la capture sans quitter la page.   */
-  function ouvrirAvis(liste, depart, bouton) {
-    const d = html(`
-      <dialog class="avis-grand" aria-label="Avis clients">
-        <div class="avis-pages">${liste.map((a) => `
+  const ouvrirAvis = (liste, depart, bouton) => ouvrirGrand({
+    nom: "Avis clients", avant: "Avis précédent", apres: "Avis suivant", depart, bouton,
+    pages: liste.map((a) => `
           <figure>
             <img data-src="${esc(a.image)}" width="${a.l}" height="${a.h}" style="aspect-ratio:${a.l}/${a.h}" decoding="async" alt="${esc(a.titre)}">
             <figcaption>${legendeAvis(a)}
             </figcaption>
-          </figure>`).join("")}
+          </figure>`)
+  });
+
+  /* Les photos d'un complément, ouvertes par-dessus le formulaire :
+     ce que le client a déjà écrit reste en place.                    */
+  const ouvrirPhotos = (photos, nom, bouton) => ouvrirGrand({
+    nom, avant: "Photo précédente", apres: "Photo suivante", depart: 0, bouton, classe: "grand-photos",
+    pages: photos.map((src, i) => `
+          <figure>
+            <img data-src="${esc(src.replace(/\.jpg$/, "-1200.webp"))}" data-secours="${esc(src)}" width="900" height="1200" decoding="async" alt="">
+            ${photos.length > 1 ? `<figcaption>${i + 1} / ${photos.length}</figcaption>` : ""}
+          </figure>`)
+  });
+
+  function ouvrirGrand({ nom, avant: titreAvant, apres: titreApres, pages: contenu, depart, bouton, classe }) {
+    const d = html(`
+      <dialog class="avis-grand${classe ? " " + classe : ""}" aria-label="${esc(nom)}">
+        <div class="avis-pages">${contenu.join("")}
         </div>
         <button type="button" class="avis-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-        <button type="button" class="avis-page-btn est-avant" aria-label="Avis précédent">${ICON_PREV}</button>
-        <button type="button" class="avis-page-btn est-apres" aria-label="Avis suivant">${ICON_NEXT}</button>
+        <button type="button" class="avis-page-btn est-avant" aria-label="${esc(titreAvant)}">${ICON_PREV}</button>
+        <button type="button" class="avis-page-btn est-apres" aria-label="${esc(titreApres)}">${ICON_NEXT}</button>
       </dialog>`);
-    if (typeof d.showModal !== "function") { window.location.href = liste[depart].image; return; }
+    d.querySelectorAll("[data-secours]").forEach((im) => im.addEventListener("error", () => { im.src = im.dataset.secours; }, { once: true }));
+    if (typeof d.showModal !== "function") { window.open(d.querySelectorAll("img")[depart].dataset.src, "_blank"); return; }
     const pages = d.querySelector(".avis-pages");
     const figures = [...pages.children];
     const avant = d.querySelector(".est-avant");
