@@ -1,6 +1,6 @@
 """
-MC WATCHES - PHOTOS DES PORTEFEUILLES, DU COFFRET ET DES PACKS
-==============================================================
+MC WATCHES - PHOTOS DES PORTEFEUILLES ET DU COFFRET
+================================================
 
 Lance tout seul par GitHub (.github/workflows/photos.yml) des qu'une photo
 est ajoutee, remplacee ou supprimee dans _photos/. A la main :

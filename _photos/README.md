@@ -1,4 +1,4 @@
-# Photos des portefeuilles, du coffret et des packs
+# Photos des portefeuilles et du coffret cadeau
 
 1. Ouvrez le dossier du produit ci-dessus.
 2. **Add file**, puis **Upload files** : déposez vos photos.

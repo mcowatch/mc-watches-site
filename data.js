@@ -25,10 +25,10 @@ window.MC = {
   // Mettre 0 pour désactiver l'offre. Ne touche pas les boîtes.
   remiseMontreSupp: 49,
 
-  // Portefeuilles, coffret et packs :
+  // Portefeuilles et coffret cadeau :
   //   "test"  visibles en mode test seulement (?notrack=1)
-  //   "page"  la page Accessoires est en ligne, sans les options du formulaire
-  //   "tout"  la page et les options dans le formulaire des montres
+  //   "page"  les portefeuilles et le coffret se commandent seuls, sans options
+  //   "tout"  la même chose, plus les deux options dans le formulaire des montres
   // Leurs photos viennent des dossiers _photos/ (voir _photos/README.md).
   // Un produit sans photo reste toujours invisible pour les clients.
   accessoires: "test",
@@ -355,7 +355,7 @@ window.MC = {
     },
 
     /* PORTEFEUILLES ET COFFRET
-         prix            prix du portefeuille commandé seul
+         prix            prix quand il est commandé seul
          prixAvecMontre  prix quand il est ajouté à une montre
          qteMax          nombre maximum par commande (1 = une pièce)
          epuise: true    sur une couleur (ou sur le coffret) = « épuisé »
@@ -373,17 +373,8 @@ window.MC = {
       ]
     },
     {
-      type: "coffret", reference: "Coffret cadeau", nom: "Coffret cadeau", motcle: "Avec une montre", prixAvecMontre: 79
+      type: "coffret", reference: "Coffret cadeau", nom: "Coffret cadeau", motcle: "Pour une montre", prix: 120, prixAvecMontre: 79, qteMax: 1
     },
-    /* Packs : une photo et un prix, la commande passe par la montre.
-         avec    options à cocher dans le formulaire
-         prix    prix du pack entier ; absent = « + » la somme des options */
-    { type: "pack", rang: 1, dossier: "pack-montre-portefeuille", reference: "Montre + portefeuille", nom: "Montre + portefeuille", motcle: "Avec une montre", avec: ["portefeuille"] },
-    { type: "pack", rang: 2, dossier: "pack-montre-coffret", reference: "Montre + coffret", nom: "Montre + coffret", motcle: "Avec une montre", avec: ["coffret"] },
-    { type: "pack", rang: 3, dossier: "pack-montre-portefeuille-coffret", reference: "Montre + portefeuille + coffret", nom: "Montre + portefeuille + coffret", motcle: "Avec une montre", avec: ["portefeuille", "coffret"] },
-    { type: "pack", rang: 4, dossier: "pack-2-montres", reference: "2 montres", nom: "2 montres", motcle: "Deux montres à 249 DH", prix: 449 },
-    { type: "pack", rang: 5, dossier: "pack-2-montres-coffret", reference: "2 montres + coffret", nom: "2 montres + coffret", motcle: "Coffret pour une montre", avec: ["coffret"], prix: 528 },
-
     {
       type: "boite",
       categorie: "Accessoire",

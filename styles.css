@@ -2735,7 +2735,7 @@ body:has([data-pg]) .wa-float { display: none; }
 .extras-total { display: flex; justify-content: space-between; margin: 10px 0 0; font-family: var(--f-display); font-weight: 600; }
 .extras-total strong { font-size: 1.15rem; }
 .note-montre { margin-top: 20px; max-width: 40em; }
-.group[data-si][hidden], [data-lien-accessoires][hidden], .extra-note[hidden], .card-suite[hidden] { display: none; }
+.group[data-si][hidden], [data-lien-portefeuilles][hidden], .extra-note[hidden], .card-suite[hidden] { display: none; }
 .card-media { position: relative; }
 .card-suite {
   position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center;
@@ -2744,4 +2744,3 @@ body:has([data-pg]) .wa-float { display: none; }
 .card-suite svg { width: 20px; height: 20px; }
 [dir="rtl"] .card-suite { right: auto; left: 10px; }
 .extra-note { margin: 6px 0 10px; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
-.extra-choix.extra-trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }

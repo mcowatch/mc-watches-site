@@ -24,20 +24,16 @@
 
   var AR = {
     /* --- portefeuilles et coffret --- */
-    "Accessoires": "إكسسوارات",
-    "Portefeuilles et coffret": "المحافظ وعلبة الهدية",
-    "Portefeuilles et coffret cadeau.": "محافظ وعلبة هدية.",
+    "Portefeuilles": "المحافظ",
+    "Portefeuilles homme.": "محافظ رجالية.",
+    "Portefeuilles homme | MC Watches": "محافظ رجالية | MC Watches",
+    "Portefeuilles homme en noir ou marron. Livraison gratuite partout au Maroc, paiement à la livraison.":
+      "محافظ رجالية بالأسود أو البني. توصيل مجاني لجميع أنحاء المغرب، والدفع عند الاستلام.",
     "Portefeuilles homme": "محافظ رجالية",
     "Livraison gratuite partout au Maroc. Vous payez au livreur.": "توصيل مجاني إلى جميع أنحاء المغرب. تدفعون لعامل التوصيل.",
-    "Choisir une montre": "اختيار ساعة",
-    "Avec une montre": "مع ساعة",
     "Photo suivante": "الصورة التالية",
-    "Le coffret s'ajoute à une montre : choisissez votre montre, puis cochez le coffret dans le formulaire.":
-      "تُضاف العلبة إلى ساعة: اختاروا ساعتكم، ثم اختاروا العلبة في استمارة الطلب.",
+    "Pour une montre": "لساعة واحدة",
     "Portefeuille homme": "محفظة رجالية",
-    "Portefeuilles et coffret cadeau | MC Watches": "محافظ وعلبة هدية | MC Watches",
-    "Portefeuilles homme en noir ou marron, et coffret cadeau pour votre montre. Livraison gratuite partout au Maroc, paiement à la livraison.":
-      "محافظ رجالية بالأسود أو البني، وعلبة هدية لساعتكم. توصيل مجاني إلى جميع أنحاء المغرب، والدفع عند التسليم.",
     "À ajouter dans le même colis": "إضافات في نفس الطرد",
     "facultatif": "اختياري",
     "Portefeuille": "محفظة",
@@ -47,21 +43,8 @@
     "Le modèle peut varier. Avant l'envoi, nous confirmons avec vous sur WhatsApp la photo du portefeuille exact.":
       "قد يختلف الموديل. قبل الإرسال، نؤكد معكم على واتساب صورة المحفظة نفسها.",
     "Portefeuille : modèle à confirmer avec une photo.": "المحفظة: الموديل يُؤكد بصورة.",
-    "Packs": "عروض مجمّعة",
-    "Montre + portefeuille": "ساعة + محفظة",
-    "Montre + coffret": "ساعة + علبة هدية",
-    "Montre + portefeuille + coffret": "ساعة + محفظة + علبة هدية",
-    "2 montres": "ساعتان",
-    "Deux montres à 249 DH": "ساعتان بثمن 249 درهم للواحدة",
-    "Choisissez votre montre, puis ajoutez le reste du pack dans le formulaire.":
-      "اختاروا ساعتكم، ثم أضيفوا باقي العرض في استمارة الطلب.",
     "Coffret cadeau": "علبة هدية",
     "Coffret pour une montre": "علبة لساعة واحدة",
-    "Deuxième montre": "ساعة ثانية",
-    "Le même modèle, couleur au choix": "نفس الموديل، واللون من اختياركم",
-    "Couleur de la deuxième montre": "لون الساعة الثانية",
-    "Choisissez la couleur de la deuxième montre, ou décochez la case.": "اختاروا لون الساعة الثانية، أو أزيلوا العلامة من الخانة.",
-    "2 montres + coffret": "ساعتان + علبة هدية",
     "Total avec vos ajouts": "المجموع مع الإضافات",
     "En plus : {article}, {prix} DH": "إضافة: {article}، {prix} درهم",
     "Bonjour MC Watches, je voudrais le {produit} couleur {couleur}, marqué épuisé sur le site. Sera-t-il de nouveau disponible ?":
@@ -564,6 +547,8 @@
     [/^\+(\d+) DH$/, "+$1 درهم"],
     [/^Avec une montre, le portefeuille est à (\d+) DH au lieu de (\d+) DH : cochez-le dans le formulaire de la montre\.$/,
       "مع ساعة، ثمن المحفظة $1 درهم بدل $2 درهم: اختاروها في استمارة طلب الساعة."],
+    [/^Avec une montre, le coffret cadeau est à (\d+) DH au lieu de (\d+) DH : cochez-le dans le formulaire de la montre\.$/,
+      "مع ساعة، ثمن علبة الهدية $1 درهم بدل $2 درهم: اختاروها في استمارة طلب الساعة."],
     [/^(\d+) DH$/, "$1 درهم"],
     [/^Meilleure vente : (MC-\d+) · (\d+) DH$/, "الأكثر مبيعاً: $1 · $2 درهم"],
     [/^(\d+) DH l'unité$/, "$1 درهم للوحدة"],

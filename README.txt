@@ -8,7 +8,7 @@ PAGES
   index.html      accueil
   produits.html   tous les produits (montres + boîtes)
   produit.html    fiche d'une collection (ex. produit.html?ref=MC-01)
-  accessoires.html  portefeuilles et coffret cadeau
+  portefeuilles.html  portefeuilles homme
   livraison.html  livraison, paiement et questions fréquentes
   404.html        page affichée quand un lien est cassé
 
@@ -50,7 +50,7 @@ CE QUE SITE.JS LIT DANS DATA.JS
               « Écrire sur WhatsApp ». Aucune commande n'est créée.
   avis        captures de vrais avis clients (avec leur accord, infos personnelles
               cachées). Vide = rien ne s'affiche.
-  accessoires portefeuilles, coffret et packs : "test", "page" ou "tout" (expliqué
+  accessoires portefeuilles et coffret cadeau : "test", "page" ou "tout" (expliqué
               dans data.js). « épuisé » (epuise) et « caché » (cache) se règlent
               sur chaque produit. Le site ne compte pas le stock : dernière
               pièce vendue = mettre epuise.
