@@ -23,6 +23,32 @@
   /* ---------- Les traductions ---------- */
 
   var AR = {
+    /* --- portefeuilles et coffret --- */
+    "Portefeuilles": "المحافظ",
+    "Portefeuilles homme.": "محافظ رجالية.",
+    "Portefeuilles homme | MC Watches": "محافظ رجالية | MC Watches",
+    "Portefeuilles homme en noir ou marron. Livraison gratuite partout au Maroc, paiement à la livraison.":
+      "محافظ رجالية بالأسود أو البني. توصيل مجاني لجميع أنحاء المغرب، والدفع عند الاستلام.",
+    "Portefeuilles homme": "محافظ رجالية",
+    "Livraison gratuite partout au Maroc. Vous payez au livreur.": "توصيل مجاني إلى جميع أنحاء المغرب. تدفعون لعامل التوصيل.",
+    "Photo suivante": "الصورة التالية",
+    "Pour une montre": "لساعة واحدة",
+    "Portefeuille homme": "محفظة رجالية",
+    "À ajouter dans le même colis": "إضافات في نفس الطرد",
+    "facultatif": "اختياري",
+    "Portefeuille": "محفظة",
+    "Noir ou marron": "أسود أو بني",
+    "Couleur du portefeuille": "لون المحفظة",
+    "Choisissez la couleur du portefeuille, ou décochez la case.": "اختاروا لون المحفظة، أو أزيلوا العلامة من الخانة.",
+    "Le modèle peut varier. Avant l'envoi, nous confirmons avec vous sur WhatsApp la photo du portefeuille exact.":
+      "قد يختلف الموديل. قبل الإرسال، نؤكد معكم على واتساب صورة المحفظة نفسها.",
+    "Portefeuille : modèle à confirmer avec une photo.": "المحفظة: الموديل يُؤكد بصورة.",
+    "Coffret cadeau": "علبة هدية",
+    "Coffret pour une montre": "علبة لساعة واحدة",
+    "Total avec vos ajouts": "المجموع مع الإضافات",
+    "En plus : {article}, {prix} DH": "إضافة: {article}، {prix} درهم",
+    "Bonjour MC Watches, je voudrais le {produit} couleur {couleur}, marqué épuisé sur le site. Sera-t-il de nouveau disponible ?":
+      "مرحباً MC Watches، أريد {produit} باللون {couleur}، مكتوب في الموقع أنها نفدت. هل ستتوفر من جديد؟",
     /* --- bandeau du haut --- */
     "Livraison gratuite partout au Maroc": "توصيل مجاني إلى جميع أنحاء المغرب",
     "Livraison en 24 à 48 h à Casablanca et Rabat, 3 jours ailleurs":
@@ -518,6 +544,11 @@
      $1 et $2 reprennent les chiffres trouvés dans l'ordre.        */
 
   var MOTIFS = [
+    [/^\+(\d+) DH$/, "+$1 درهم"],
+    [/^Avec une montre, le portefeuille est à (\d+) DH au lieu de (\d+) DH : cochez-le dans le formulaire de la montre\.$/,
+      "مع ساعة، ثمن المحفظة $1 درهم بدل $2 درهم: اختاروها في استمارة طلب الساعة."],
+    [/^Avec une montre, le coffret cadeau est à (\d+) DH au lieu de (\d+) DH : cochez-le dans le formulaire de la montre\.$/,
+      "مع ساعة، ثمن علبة الهدية $1 درهم بدل $2 درهم: اختاروها في استمارة طلب الساعة."],
     [/^(\d+) DH$/, "$1 درهم"],
     [/^Meilleure vente : (MC-\d+) · (\d+) DH$/, "الأكثر مبيعاً: $1 · $2 درهم"],
     [/^(\d+) DH l'unité$/, "$1 درهم للوحدة"],

@@ -25,6 +25,14 @@ window.MC = {
   // Mettre 0 pour désactiver l'offre. Ne touche pas les boîtes.
   remiseMontreSupp: 49,
 
+  // Portefeuilles et coffret cadeau :
+  //   "test"  visibles en mode test seulement (?notrack=1)
+  //   "page"  les portefeuilles et le coffret se commandent seuls, sans options
+  //   "tout"  la même chose, plus les deux options dans le formulaire des montres
+  // Leurs photos viennent des dossiers _photos/ (voir _photos/README.md).
+  // Un produit sans photo reste toujours invisible pour les clients.
+  accessoires: "test",
+
   // Avis clients : la même liste sur l'accueil et sous chaque montre.
   // SEULEMENT de vrais avis, avec l'accord du client, sur des captures où
   // nom, numéro et adresse sont cachés. Liste vide = rien ne s'affiche.
@@ -249,7 +257,7 @@ window.MC = {
       prix: 249,
       couleurs: [
         {
-          nom: "Marron", vignette: "images/mc08/ACCUEIL-MARRON.jpg",
+          nom: "Marron", ensemble: "brown", vignette: "images/mc08/ACCUEIL-MARRON.jpg",
           code: "#7A4B2B",
           photos: [
             "images/mc08/MARRON1.jpg",
@@ -262,7 +270,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Noir cadran blanc", vignette: "images/mc08/ACCUEIL-NOIR.jpg",
+          nom: "Noir cadran blanc", ensemble: "black", vignette: "images/mc08/ACCUEIL-NOIR.jpg",
           code: "#171717",
           code2: "#F4F1E8",
           photos: [
@@ -346,6 +354,30 @@ window.MC = {
       photosCommunes: ["images/mc09/ALL1.jpg", "images/mc09/ALL2.jpg", "images/mc09/ALL3.jpg"]
     },
 
+    /* PORTEFEUILLES ET COFFRET
+         prix            prix quand il est commandé seul
+         prixAvecMontre  prix quand il est ajouté à une montre
+         ensemble        sous-dossier de _photos/ (black ou brown) pour cette
+                         couleur. Sur une montre : ses photos avec portefeuille
+                         ou coffret, montrées dans le formulaire
+         qteMax          nombre maximum par commande (1 = une pièce)
+         epuise: true    sur une couleur (ou sur le coffret) = « épuisé »
+         cache: true     le produit disparaît du site
+       Les noms « Portefeuille » et « Coffret cadeau » sont ceux de la
+       feuille de commandes : ne les changez pas d'un seul côté.       */
+    {
+      /* Le client choisit la couleur ; le modèle exact se confirme sur WhatsApp. */
+      type: "portefeuille", reference: "Portefeuille", nom: "Portefeuille", rang: 1,
+      motcle: "Noir ou marron", prix: 169, prixAvecMontre: 119, qteMax: 1,
+      note: "Le modèle peut varier. Avant l'envoi, nous confirmons avec vous sur WhatsApp la photo du portefeuille exact.",
+      couleurs: [
+        { nom: "Noir", code: "#1E1E1E", ensemble: "black" },
+        { nom: "Marron", code: "#7A4B2B", ensemble: "brown" }
+      ]
+    },
+    {
+      type: "coffret", reference: "Coffret cadeau", nom: "Coffret cadeau", motcle: "Pour une montre", prix: 120, prixAvecMontre: 79, qteMax: 1
+    },
     {
       type: "boite",
       categorie: "Accessoire",
