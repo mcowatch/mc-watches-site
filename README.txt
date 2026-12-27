@@ -50,15 +50,12 @@ CE QUE SITE.JS LIT DANS DATA.JS
               « Écrire sur WhatsApp ». Aucune commande n'est créée.
   avis        captures de vrais avis clients (avec leur accord, infos personnelles
               cachées). Vide = rien ne s'affiche.
-  complements portefeuille et coffret proposés dans le formulaire d'une montre
-              (false = rien). Prix, « épuisé » (epuise) et « caché » (cache) se
-              règlent sur chaque produit, plus bas dans data.js. Le site ne
-              compte pas le stock : dernière pièce vendue = mettre epuise.
-  photosComplements   photos des portefeuilles et du coffret, reconnues par
-              leur nom. Mettez-les dans un dossier (portefeuille-A-noir-1,
-              coffret-ouvert-1, pack-montre-coffret-1...), puis lancez :
-                python _outils/complements.py "chemin/du/dossier"
-              Une couleur sans photo ne s'affiche pas aux clients.
+  accessoires portefeuilles, coffret et packs : "test", "page" ou "tout" (expliqué
+              dans data.js). « épuisé » (epuise) et « caché » (cache) se règlent
+              sur chaque produit. Le site ne compte pas le stock : dernière
+              pièce vendue = mettre epuise.
+              PHOTOS : déposez-les sur GitHub dans _photos/<produit>, le reste
+              est automatique (voir _photos/README.md).
   Les polices sont dans le dossier polices/ (Archivo et Newsreader, licence
   libre SIL OFL) : le site français n'appelle plus Google Fonts.
 

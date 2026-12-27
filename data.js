@@ -25,15 +25,13 @@ window.MC = {
   // Mettre 0 pour désactiver l'offre. Ne touche pas les boîtes.
   remiseMontreSupp: 49,
 
-  // Portefeuille et coffret proposés dans le formulaire d'une montre.
-  // false = rien n'est proposé, le formulaire est celui d'avant.
-  complements: true,
-
-  // Photos des portefeuilles et du coffret (images/complements), reconnues
-  // par leur nom : portefeuille-a-noir-1, coffret-ouvert-1...
-  // Liste écrite par _outils/complements.py. Une couleur sans photo reste
-  // invisible pour les clients ; en mode test, un dessin la remplace.
-  photosComplements: [],
+  // Portefeuilles, coffret et packs :
+  //   "test"  visibles en mode test seulement (?notrack=1)
+  //   "page"  la page Accessoires est en ligne, sans les options du formulaire
+  //   "tout"  la page et les options dans le formulaire des montres
+  // Leurs photos viennent des dossiers _photos/ (voir _photos/README.md).
+  // Un produit sans photo reste toujours invisible pour les clients.
+  accessoires: "test",
 
   // Avis clients : la même liste sur l'accueil et sous chaque montre.
   // SEULEMENT de vrais avis, avec l'accord du client, sur des captures où
@@ -362,27 +360,13 @@ window.MC = {
          qteMax          nombre maximum par commande (1 = une pièce)
          epuise: true    sur une couleur (ou sur le coffret) = « épuisé »
          cache: true     le produit disparaît du site
-       Les noms « Portefeuille A » et « Coffret cadeau » sont ceux de la
+       Les noms « Portefeuille » et « Coffret cadeau » sont ceux de la
        feuille de commandes : ne les changez pas d'un seul côté.       */
     {
-      type: "portefeuille", reference: "Portefeuille A", nom: "Portefeuille A", modele: "Modèle A",
-      motcle: "Portefeuille homme", rang: 1, prix: 169, prixAvecMontre: 119, qteMax: 1,
-      couleurs: [
-        { nom: "Noir", code: "#1E1E1E" },
-        { nom: "Marron", code: "#7A4B2B" }
-      ]
-    },
-    {
-      type: "portefeuille", reference: "Portefeuille B", nom: "Portefeuille B", modele: "Modèle B",
-      motcle: "Portefeuille homme", rang: 2, prix: 169, prixAvecMontre: 119, qteMax: 1,
-      couleurs: [
-        { nom: "Noir", code: "#1E1E1E" },
-        { nom: "Marron", code: "#7A4B2B" }
-      ]
-    },
-    {
-      type: "portefeuille", reference: "Portefeuille C", nom: "Portefeuille C", modele: "Modèle C",
-      motcle: "Portefeuille homme", rang: 3, prix: 169, prixAvecMontre: 119, qteMax: 1,
+      /* Le client choisit la couleur ; le modèle exact se confirme sur WhatsApp. */
+      type: "portefeuille", reference: "Portefeuille", nom: "Portefeuille", rang: 1,
+      motcle: "Noir ou marron", prix: 169, prixAvecMontre: 119, qteMax: 1,
+      note: "Le modèle peut varier. Avant l'envoi, nous confirmons avec vous sur WhatsApp la photo du portefeuille exact.",
       couleurs: [
         { nom: "Noir", code: "#1E1E1E" },
         { nom: "Marron", code: "#7A4B2B" }
@@ -391,6 +375,15 @@ window.MC = {
     {
       type: "coffret", reference: "Coffret cadeau", nom: "Coffret cadeau", motcle: "Avec une montre", prixAvecMontre: 79
     },
+    /* Packs : une photo et un prix, la commande passe par la montre.
+         avec    options à cocher dans le formulaire (le prix s'additionne)
+         prix    prix fixe. null = pas encore décidé : le pack reste caché. */
+    { type: "pack", rang: 1, dossier: "pack-montre-portefeuille", reference: "Montre + portefeuille", nom: "Montre + portefeuille", motcle: "Avec une montre", avec: ["portefeuille"] },
+    { type: "pack", rang: 2, dossier: "pack-montre-coffret", reference: "Montre + coffret", nom: "Montre + coffret", motcle: "Avec une montre", avec: ["coffret"] },
+    { type: "pack", rang: 3, dossier: "pack-montre-portefeuille-coffret", reference: "Montre + portefeuille + coffret", nom: "Montre + portefeuille + coffret", motcle: "Avec une montre", avec: ["portefeuille", "coffret"] },
+    { type: "pack", rang: 4, dossier: "pack-2-montres", reference: "2 montres", nom: "2 montres", motcle: "Deux montres à 249 DH", prix: 449 },
+    { type: "pack", rang: 5, dossier: "pack-portefeuille-coffret", reference: "Portefeuille + coffret", nom: "Portefeuille + coffret", prix: null },
+    { type: "pack", rang: 6, dossier: "pack-2-montres-coffret", reference: "2 montres + coffret", nom: "2 montres + coffret", prix: null },
 
     {
       type: "boite",

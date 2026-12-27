@@ -1,0 +1,58 @@
+name: Photos des accessoires
+
+# Une photo ajoutée, remplacée ou supprimée dans _photos/ :
+# copies légères, liste du site, puis publication.
+on:
+  push:
+    branches: [main, claude/project-thread-r6b087]
+    paths: ["_photos/**", "_outils/complements.py", ".github/workflows/photos.yml"]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: photos-${{ github.ref }}
+
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pillow==11.*" "pillow-heif==0.*"
+      - run: python _outils/complements.py
+      - name: Enregistrer
+        id: enregistrer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A images/complements photos-complements.js
+          if git diff --cached --quiet; then echo "Rien de nouveau."; exit 0; fi
+          git commit -m "Photos des accessoires mises à jour"
+          for i in 1 2 3; do
+            git push && break
+            git pull --rebase
+            [ "$i" = 3 ] && git push
+          done
+          echo "change=oui" >> "$GITHUB_OUTPUT"
+      # Un envoi fait par ce robot ne relance pas GitHub Pages : on le demande.
+      - name: Publier et vérifier
+        if: github.ref_name == 'main' && steps.enregistrer.outputs.change == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          for i in $(seq 1 40); do
+            sleep 15
+            if curl -fsS "https://www.mc-watches.com/photos-complements.js?x=$RANDOM" | cmp -s - photos-complements.js; then
+              echo "En ligne." ; exit 0
+            fi
+          done
+          echo "::error::Les photos sont enregistrées mais le site ne s'est pas mis à jour."
+          exit 1

@@ -1,80 +1,101 @@
 """
-MC WATCHES - PHOTOS DES PORTEFEUILLES ET DU COFFRET
-===================================================
+MC WATCHES - PHOTOS DES PORTEFEUILLES, DU COFFRET ET DES PACKS
+==============================================================
 
-    python _outils/complements.py "C:/chemin/vers/photos-site"
+Lance tout seul par GitHub (.github/workflows/photos.yml) des qu'une photo
+est ajoutee, remplacee ou supprimee dans _photos/. A la main :
 
-Prend les photos du dossier (JPG, PNG, et HEIC si pillow-heif est installe),
-sans jamais les modifier, et :
-  1. les copie en JPG leger dans images/complements/ ;
-  2. cree leurs copies WebP (meme reglage que photos.py) ;
-  3. ecrit la liste « photosComplements » dans data.js.
+    python _outils/complements.py
 
-Noms attendus (majuscules et espaces acceptes, numero a la fin) :
-  portefeuille-A-noir-1        portefeuille-A-marron-1     (A, B ou C)
-  coffret-ferme-1              coffret-ouvert-1
-  pack-montre-portefeuille-noir-1        pack-montre-coffret-1
+Pour chaque dossier de _photos/, le script cree des copies legeres dans
+images/complements/ et ecrit la liste dans photos-complements.js.
+Les photos d'origine ne sont jamais modifiees, et ne sont pas publiees
+(GitHub Pages ignore les dossiers qui commencent par « _ »).
+Le nom des copies change avec la photo : un telephone ne garde jamais
+une ancienne version.
 
-Un nom non reconnu est signale et ignore. Un produit sans photo reste
-invisible pour les clients.
+Besoin une seule fois de :  pip install pillow pillow-heif
 """
 
+import hashlib
 import json
 import os
 import re
-import sys
 
-from photos import RACINE, Image, ImageOps, creer_webp
+from photos import LARGEURS, RACINE, Image, ImageOps, chemin_webp, creer_webp
 
+FORMATS = [".jpg", ".jpeg", ".png", ".webp"]
 try:
     import pillow_heif
     pillow_heif.register_heif_opener()
+    FORMATS += [".heic", ".heif"]
 except ImportError:
-    pillow_heif = None
+    pass
 
-DOSSIER = os.path.join(RACINE, "images", "complements")
-NOM = re.compile(r"^(portefeuille-[abc]-(noir|marron)|coffret-(ferme|ouvert)"
-                 r"|pack-montre-(portefeuille-(noir|marron)|coffret))-(\d+)$")
+SOURCE = os.path.join(RACINE, "_photos")
+SORTIE = os.path.join(RACINE, "images", "complements")
+LISTE = os.path.join(RACINE, "photos-complements.js")
 Image.MAX_IMAGE_PIXELS = 210_000_000  # photos 200 Mpx des telephones
 
 
-def main():
-    if len(sys.argv) != 2 or not os.path.isdir(sys.argv[1]):
-        sys.exit(__doc__)
-    source = sys.argv[1]
-    ignorees = []
-    for fichier in sorted(os.listdir(source)):
-        chemin = os.path.join(source, fichier)
-        if not os.path.isfile(chemin):
-            continue
-        base, ext = os.path.splitext(fichier)
-        nom = re.sub(r"[\s_]+", "-", base.strip().lower()).replace("é", "e")
-        lisible = ext.lower() in (".jpg", ".jpeg", ".png") or (pillow_heif and ext.lower() in (".heic", ".heif"))
-        if not NOM.match(nom) or not lisible:
-            ignorees.append(fichier)
-            continue
+def ordre(nom):
+    """1, 2, 10 et non 1, 10, 2."""
+    return [(0, int(m), "") if m.isdigit() else (1, 0, m) for m in re.findall(r"\d+|\D+", nom.lower())]
+
+
+def preparer(chemin, dossier):
+    with open(chemin, "rb") as f:
+        empreinte = hashlib.sha256(f.read()).hexdigest()[:10]
+    jpg = os.path.join(SORTIE, f"{dossier}-{empreinte}.jpg")
+    if not os.path.exists(jpg):
         with Image.open(chemin) as im:
             im = ImageOps.exif_transpose(im).convert("RGB")
             im.thumbnail((1600, 2000), Image.LANCZOS)
-            jpg = os.path.join(DOSSIER, nom + ".jpg")
             im.save(jpg, "JPEG", quality=85, optimize=True, progressive=True)
+    if not all(os.path.exists(chemin_webp(jpg, l)) for l in LARGEURS):
         creer_webp(jpg)
-        print("ajoutee :", nom)
+    return os.path.basename(jpg)
 
-    noms = [os.path.splitext(f)[0] for f in os.listdir(DOSSIER) if f.endswith(".jpg")]
-    noms = sorted((n for n in noms if NOM.match(n)), key=lambda n: (n.rsplit("-", 1)[0], int(n.rsplit("-", 1)[1])))
-    data = os.path.join(RACINE, "data.js")
-    with open(data, encoding="utf-8") as f:
-        texte = f.read()
-    liste = "photosComplements: " + json.dumps(noms, indent=4).replace("\n]", "\n  ]") + ","
-    texte, n = re.subn(r"photosComplements: \[[^\]]*\],", lambda m: liste, texte)
-    if n != 1:
-        sys.exit("Liste photosComplements introuvable dans data.js.")
-    with open(data, "w", encoding="utf-8", newline="") as f:
-        f.write(texte)
-    print(f"{len(noms)} photos dans data.js.")
-    if ignorees:
-        print("Ignorees (nom ou format non reconnu) :", ", ".join(ignorees))
+
+def main():
+    os.makedirs(SORTIE, exist_ok=True)
+    liste, ignorees = {}, []
+    for dossier in sorted(os.listdir(SOURCE)):
+        racine = os.path.join(SOURCE, dossier)
+        if not os.path.isdir(racine):
+            continue
+        cle, noms = dossier.lower(), []
+        for fichier in sorted(os.listdir(racine), key=ordre):
+            ext = os.path.splitext(fichier)[1].lower()
+            if fichier.startswith(".") or ext in (".txt", ".md"):
+                continue
+            try:
+                if ext not in FORMATS:
+                    raise ValueError("format non accepte")
+                nom = preparer(os.path.join(racine, fichier), cle)
+                if nom not in noms:
+                    noms.append(nom)
+            except Exception as erreur:  # une photo illisible ne bloque pas les autres
+                ignorees.append(f"{dossier}/{fichier} : {erreur}")
+        if noms:
+            liste[cle] = noms
+
+    gardes = {os.path.splitext(n)[0] for noms in liste.values() for n in noms}
+    for nom in os.listdir(SORTIE):
+        base = re.sub(r"(-(800|1200)\.webp|\.jpg)$", "", nom)
+        if base != nom and base not in gardes:
+            os.remove(os.path.join(SORTIE, nom))
+
+    with open(LISTE, "w", encoding="utf-8", newline="\n") as f:
+        f.write("/* Ecrit par _outils/complements.py : ne pas modifier a la main. */\n"
+                "window.MC_PHOTOS = " + json.dumps(liste, indent=2, sort_keys=True) + ";\n")
+
+    lignes = [f"{len(n)} photo(s) : {d}" for d, n in liste.items()] or ["Aucune photo."]
+    lignes += ["IGNOREE  " + x for x in ignorees]
+    print("\n".join(lignes))
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write("\n".join("- " + x for x in lignes) + "\n")
 
 
 if __name__ == "__main__":

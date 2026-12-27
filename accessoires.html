@@ -52,6 +52,7 @@
   </script>
   <link rel="stylesheet" href="styles.css?v=84">
   <script src="data.js?v=84" defer></script>
+  <script src="photos-complements.js" defer></script>
   <script src="i18n.js?v=84" defer></script>
   <script src="site.js?v=84" defer></script>
 </head>
@@ -84,7 +85,7 @@
 
       <nav class="nav" id="main-navigation" aria-label="Navigation principale">
         <a href="produits.html">Produits</a>
-        <a href="accessoires.html" data-lien-accessoires aria-current="page">Accessoires</a>
+        <a href="accessoires.html" data-lien-accessoires hidden aria-current="page">Accessoires</a>
         <a href="livraison.html">Livraison</a>
         <a href="./#about">À propos</a>
         <a href="./#contact">Contact</a>
@@ -103,14 +104,20 @@
       <section class="group" id="portefeuilles" data-si="portefeuille">
         <h2>Portefeuilles homme</h2>
         <div class="grid" data-produits="portefeuille"></div>
+        <p class="note-montre">Le modèle peut varier. Avant l'envoi, nous confirmons avec vous sur WhatsApp la photo du portefeuille exact.</p>
         <p class="note-montre" data-auto="portefeuille-avec-montre" hidden></p>
-        <div class="packs" data-packs hidden></div>
       </section>
 
       <section class="group" id="coffret" data-si="coffret">
         <h2>Coffret cadeau</h2>
         <div class="grid" data-produits="coffret"></div>
         <p class="note-montre">Le coffret s'ajoute à une montre : choisissez votre montre, puis cochez le coffret dans le formulaire.</p>
+      </section>
+
+      <section class="group" id="packs" data-si="pack">
+        <h2>Packs</h2>
+        <div class="grid" data-produits="pack"></div>
+        <p class="note-montre">Choisissez votre montre, puis ajoutez le reste du pack dans le formulaire.</p>
       </section>
     </div>
   </main>
@@ -128,7 +135,7 @@
           <ul class="footer-links">
             <li><a href="produits.html#montres">Montres</a></li>
             <li><a href="produits.html#boites">Boîtes de rangement</a></li>
-            <li data-lien-accessoires><a href="accessoires.html">Portefeuilles et coffret</a></li>
+            <li data-lien-accessoires hidden><a href="accessoires.html">Portefeuilles et coffret</a></li>
             <li><a href="livraison.html">Livraison et retours</a></li>
             <li><a href="./#about">À propos</a></li>
           </ul>

@@ -32,7 +32,6 @@
     "Choisir une montre": "اختيار ساعة",
     "Avec une montre": "مع ساعة",
     "Photo suivante": "الصورة التالية",
-    "Montre et portefeuille": "ساعة ومحفظة",
     "Le coffret s'ajoute à une montre : choisissez votre montre, puis cochez le coffret dans le formulaire.":
       "تُضاف العلبة إلى ساعة: اختاروا ساعتكم، ثم اختاروا العلبة في استمارة الطلب.",
     "Portefeuille homme": "محفظة رجالية",
@@ -41,9 +40,21 @@
       "محافظ رجالية بالأسود أو البني، وعلبة هدية لساعتكم. توصيل مجاني إلى جميع أنحاء المغرب، والدفع عند التسليم.",
     "À ajouter dans le même colis": "إضافات في نفس الطرد",
     "facultatif": "اختياري",
-    "Vous choisissez le modèle et la couleur.": "تختارون النموذج واللون.",
-    "Choisir un portefeuille": "اختيار محفظة",
-    "Choisissez un portefeuille, ou décochez la case.": "اختاروا محفظة، أو أزيلوا العلامة من الخانة.",
+    "Portefeuille": "محفظة",
+    "Noir ou marron": "أسود أو بني",
+    "Couleur du portefeuille": "لون المحفظة",
+    "Choisissez la couleur du portefeuille, ou décochez la case.": "اختاروا لون المحفظة، أو أزيلوا العلامة من الخانة.",
+    "Le modèle peut varier. Avant l'envoi, nous confirmons avec vous sur WhatsApp la photo du portefeuille exact.":
+      "قد يختلف الموديل. قبل الإرسال، نؤكد معكم على واتساب صورة المحفظة نفسها.",
+    "Portefeuille : modèle à confirmer avec une photo.": "المحفظة: الموديل يُؤكد بصورة.",
+    "Packs": "عروض مجمّعة",
+    "Montre + portefeuille": "ساعة + محفظة",
+    "Montre + coffret": "ساعة + علبة هدية",
+    "Montre + portefeuille + coffret": "ساعة + محفظة + علبة هدية",
+    "2 montres": "ساعتان",
+    "Deux montres à 249 DH": "ساعتان بثمن 249 درهم للواحدة",
+    "Choisissez votre montre, puis ajoutez le reste du pack dans le formulaire.":
+      "اختاروا ساعتكم، ثم أضيفوا باقي العرض في استمارة الطلب.",
     "Coffret cadeau": "علبة هدية",
     "Pour offrir votre montre.": "لتقديم الساعة كهدية.",
     "Total avec vos ajouts": "المجموع مع الإضافات",
@@ -546,9 +557,6 @@
 
   var MOTIFS = [
     [/^\+(\d+) DH$/, "+$1 درهم"],
-    [/^Modèle ([A-Z])$/, "النموذج $1"],
-    [/^Portefeuille ([A-Z])$/, "محفظة $1"],
-    [/^(Portefeuille [A-Z])[,]? (Noir|Marron)$/, function (m, nom, couleur) { return texte(nom) + "، " + texte(couleur); }],
     [/^Avec une montre, le portefeuille est à (\d+) DH au lieu de (\d+) DH : cochez-le dans le formulaire de la montre\.$/,
       "مع ساعة، ثمن المحفظة $1 درهم بدل $2 درهم: اختاروها في استمارة طلب الساعة."],
     [/^(\d+) DH$/, "$1 درهم"],
