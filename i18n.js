@@ -56,7 +56,12 @@
     "Choisissez votre montre, puis ajoutez le reste du pack dans le formulaire.":
       "اختاروا ساعتكم، ثم أضيفوا باقي العرض في استمارة الطلب.",
     "Coffret cadeau": "علبة هدية",
-    "Pour offrir votre montre.": "لتقديم الساعة كهدية.",
+    "Coffret pour une montre": "علبة لساعة واحدة",
+    "Deuxième montre": "ساعة ثانية",
+    "Le même modèle, couleur au choix": "نفس الموديل، واللون من اختياركم",
+    "Couleur de la deuxième montre": "لون الساعة الثانية",
+    "Choisissez la couleur de la deuxième montre, ou décochez la case.": "اختاروا لون الساعة الثانية، أو أزيلوا العلامة من الخانة.",
+    "2 montres + coffret": "ساعتان + علبة هدية",
     "Total avec vos ajouts": "المجموع مع الإضافات",
     "En plus : {article}, {prix} DH": "إضافة: {article}، {prix} درهم",
     "Bonjour MC Watches, je voudrais le {produit} couleur {couleur}, marqué épuisé sur le site. Sera-t-il de nouveau disponible ?":

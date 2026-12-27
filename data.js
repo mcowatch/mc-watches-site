@@ -376,14 +376,13 @@ window.MC = {
       type: "coffret", reference: "Coffret cadeau", nom: "Coffret cadeau", motcle: "Avec une montre", prixAvecMontre: 79
     },
     /* Packs : une photo et un prix, la commande passe par la montre.
-         avec    options à cocher dans le formulaire (le prix s'additionne)
-         prix    prix fixe. null = pas encore décidé : le pack reste caché. */
+         avec    options à cocher dans le formulaire
+         prix    prix du pack entier ; absent = « + » la somme des options */
     { type: "pack", rang: 1, dossier: "pack-montre-portefeuille", reference: "Montre + portefeuille", nom: "Montre + portefeuille", motcle: "Avec une montre", avec: ["portefeuille"] },
     { type: "pack", rang: 2, dossier: "pack-montre-coffret", reference: "Montre + coffret", nom: "Montre + coffret", motcle: "Avec une montre", avec: ["coffret"] },
     { type: "pack", rang: 3, dossier: "pack-montre-portefeuille-coffret", reference: "Montre + portefeuille + coffret", nom: "Montre + portefeuille + coffret", motcle: "Avec une montre", avec: ["portefeuille", "coffret"] },
     { type: "pack", rang: 4, dossier: "pack-2-montres", reference: "2 montres", nom: "2 montres", motcle: "Deux montres à 249 DH", prix: 449 },
-    { type: "pack", rang: 5, dossier: "pack-portefeuille-coffret", reference: "Portefeuille + coffret", nom: "Portefeuille + coffret", prix: null },
-    { type: "pack", rang: 6, dossier: "pack-2-montres-coffret", reference: "2 montres + coffret", nom: "2 montres + coffret", prix: null },
+    { type: "pack", rang: 5, dossier: "pack-2-montres-coffret", reference: "2 montres + coffret", nom: "2 montres + coffret", motcle: "Coffret pour une montre", avec: ["coffret"], prix: 528 },
 
     {
       type: "boite",
