@@ -299,7 +299,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .nav .nav-cta:hover { color: var(--case); background: var(--bone); }
 
-@media (min-width: 880px) {
+@media (min-width: 1000px) {
   .menu-toggle { display: none; }
 
   .nav {
@@ -1818,11 +1818,11 @@ main { flex: 1 0 auto; }
 .site-header .wrap > .menu-toggle { order: 4; }
 .site-header .wrap > .nav { order: 2; }
 
-@media (min-width: 880px) {
+@media (min-width: 1000px) {
   .site-header .wrap > .nav { margin-left: auto; }
   .site-header .wrap > .nav-panier { margin-left: 18px; }
 }
-@media (max-width: 879px) {
+@media (max-width: 999px) {
   .site-header .wrap > .nav-panier { margin-left: auto; padding: 7px 12px; }
 }
 @media (max-width: 400px) {
@@ -1939,10 +1939,10 @@ html.mc-attente body { visibility: hidden; }
 /* Les liens du menu ne se coupent pas en deux lignes. */
 .nav a { white-space: nowrap; }
 
-/* Entre 880 et 1100 px l'en-tete porte tout juste : on resserre
+/* Entre 1000 et 1160 px l'en-tete porte tout juste : on resserre
    les ecarts du menu et le choix de langue plutot que de laisser
    « A propos » se casser en deux.                              */
-@media (min-width: 880px) and (max-width: 1100px) {
+@media (min-width: 1000px) and (max-width: 1160px) {
   .nav { gap: 20px; }
   .lang-choix { gap: 0; padding: 3px; }
   .lang-globe { margin-inline: 4px 2px; }
@@ -2041,11 +2041,11 @@ html.mc-ar .hero h1 { line-height: 1.3; }
   [dir="rtl"] .trust-list li:nth-child(even) { border-right: 1px solid var(--line); }
 }
 
-@media (min-width: 880px) {
+@media (min-width: 1000px) {
   [dir="rtl"] .site-header .wrap > .nav { margin-left: 0; margin-right: auto; }
   [dir="rtl"] .site-header .wrap > .nav-panier { margin-left: 0; margin-right: 18px; }
 }
-@media (max-width: 879px) {
+@media (max-width: 999px) {
   [dir="rtl"] .site-header .wrap > .nav-panier { margin-left: 0; margin-right: auto; }
 }
 
@@ -2707,3 +2707,31 @@ body:has([data-pg]) .wa-float { display: none; }
   .avis-pages .avis-texte { font-size: 1.1875rem; }
 }
 @media (prefers-reduced-motion: reduce) { .avis-grand[open] { animation: none; } .avis-voir img { transition: none; } }
+
+/* ---------- Compléments : portefeuille et coffret ---------- */
+
+.extras { margin: 6px 0 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.extras[hidden], .extra-choix[hidden], .extras-total[hidden], .note-montre[hidden], .order-choix[hidden] { display: none; }
+.extras h3 { margin: 0 0 8px; font-family: var(--f-display); font-size: 0.95rem; }
+.extras h3 small { color: var(--muted); font-weight: 400; }
+.order-dialog .extra {
+  display: grid; grid-template-columns: 24px 48px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  margin: 0 0 8px; padding: 8px 10px; border: 1px solid var(--line); cursor: pointer; font-weight: 400;
+}
+.order-dialog .extra:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.order-dialog .extra input { width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; accent-color: #121212; }
+.extra img { width: 48px; height: 64px; object-fit: contain; background: #E9E3D6; }
+.extra strong, .extra small { display: block; }
+.extra strong { font-family: var(--f-display); font-size: 0.95rem; }
+.extra small { color: var(--muted); font-size: 0.82rem; line-height: 1.3; }
+.extra b { font-family: var(--f-display); white-space: nowrap; }
+.extra-choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
+.extra-choix button { padding: 0 0 7px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+.extra-choix button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.extra-choix button:disabled { opacity: 0.5; cursor: not-allowed; }
+.extra-choix img { display: block; width: 100%; height: 84px; object-fit: contain; background: #E9E3D6; }
+.extra-choix span, .extra-choix small, .extra-choix em { display: block; font-size: 0.82rem; line-height: 1.3; font-style: normal; }
+.extra-choix span { margin-top: 5px; font-weight: 600; }
+.extras-total { display: flex; justify-content: space-between; margin: 10px 0 0; font-family: var(--f-display); font-weight: 600; }
+.extras-total strong { font-size: 1.15rem; }
+.note-montre { margin-top: 20px; max-width: 40em; }

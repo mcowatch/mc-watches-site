@@ -8,6 +8,7 @@ PAGES
   index.html      accueil
   produits.html   tous les produits (montres + boîtes)
   produit.html    fiche d'une collection (ex. produit.html?ref=MC-01)
+  portefeuilles.html  portefeuilles commandés seuls
   livraison.html  livraison, paiement et questions fréquentes
   404.html        page affichée quand un lien est cassé
 
@@ -49,6 +50,10 @@ CE QUE SITE.JS LIT DANS DATA.JS
               « Écrire sur WhatsApp ». Aucune commande n'est créée.
   avis        captures de vrais avis clients (avec leur accord, infos personnelles
               cachées). Vide = rien ne s'affiche.
+  complements portefeuille et coffret proposés dans le formulaire d'une montre
+              (false = rien). Prix, « épuisé » (epuise) et « caché » (cache) se
+              règlent sur chaque produit, plus bas dans data.js. Le site ne
+              compte pas le stock : dernière pièce vendue = mettre epuise.
   Les polices sont dans le dossier polices/ (Archivo et Newsreader, licence
   libre SIL OFL) : le site français n'appelle plus Google Fonts.
 

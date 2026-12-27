@@ -25,6 +25,10 @@ window.MC = {
   // Mettre 0 pour désactiver l'offre. Ne touche pas les boîtes.
   remiseMontreSupp: 49,
 
+  // Portefeuille et coffret proposés dans le formulaire d'une montre.
+  // false = rien n'est proposé, le formulaire est celui d'avant.
+  complements: true,
+
   // Avis clients : la même liste sur l'accueil et sous chaque montre.
   // SEULEMENT de vrais avis, avec l'accord du client, sur des captures où
   // nom, numéro et adresse sont cachés. Liste vide = rien ne s'affiche.
@@ -344,6 +348,43 @@ window.MC = {
           photos: ["images/mc09/VERT1.jpg", "images/mc09/VERT2.jpg", "images/mc09/VERT3.jpg", "images/mc09/VERT4.jpg", "images/mc09/VERT5.jpg", "images/mc09/VERT6.jpg", "images/mc09/VERT7.jpg"] }
       ],
       photosCommunes: ["images/mc09/ALL1.jpg", "images/mc09/ALL2.jpg", "images/mc09/ALL3.jpg"]
+    },
+
+    /* PORTEFEUILLES ET COFFRET
+         prix            prix du portefeuille commandé seul
+         prixAvecMontre  prix quand il est ajouté à une montre
+         qteMax          nombre maximum par commande (1 = une pièce)
+         epuise: true    sur une couleur (ou sur le coffret) = « épuisé »
+         cache: true     le produit disparaît du site
+       Les noms « Portefeuille A » et « Coffret cadeau » sont ceux de la
+       feuille de commandes : ne les changez pas d'un seul côté.       */
+    {
+      type: "portefeuille", reference: "Portefeuille A", nom: "Portefeuille A", modele: "Modèle A",
+      motcle: "Portefeuille homme", rang: 1, prix: 169, prixAvecMontre: 119, qteMax: 1,
+      couleurs: [
+        { nom: "Noir", code: "#1E1E1E", photos: ["images/complements/portefeuille-noir.svg"] },
+        { nom: "Marron", code: "#7A4B2B", photos: ["images/complements/portefeuille-marron.svg"] }
+      ]
+    },
+    {
+      type: "portefeuille", reference: "Portefeuille B", nom: "Portefeuille B", modele: "Modèle B",
+      motcle: "Portefeuille homme", rang: 2, prix: 169, prixAvecMontre: 119, qteMax: 1,
+      couleurs: [
+        { nom: "Noir", code: "#1E1E1E", photos: ["images/complements/portefeuille-noir.svg"] },
+        { nom: "Marron", code: "#7A4B2B", photos: ["images/complements/portefeuille-marron.svg"] }
+      ]
+    },
+    {
+      type: "portefeuille", reference: "Portefeuille C", nom: "Portefeuille C", modele: "Modèle C",
+      motcle: "Portefeuille homme", rang: 3, prix: 169, prixAvecMontre: 119, qteMax: 1,
+      couleurs: [
+        { nom: "Noir", code: "#1E1E1E", photos: ["images/complements/portefeuille-noir.svg"] },
+        { nom: "Marron", code: "#7A4B2B", photos: ["images/complements/portefeuille-marron.svg"] }
+      ]
+    },
+    {
+      type: "coffret", reference: "Coffret cadeau", nom: "Coffret cadeau", prixAvecMontre: 89,
+      photos: ["images/complements/coffret.svg"]
     },
 
     {

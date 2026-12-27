@@ -23,6 +23,25 @@
   /* ---------- Les traductions ---------- */
 
   var AR = {
+    /* --- portefeuilles et coffret --- */
+    "Portefeuilles": "المحافظ",
+    "Portefeuilles homme.": "محافظ رجالية.",
+    "Portefeuille homme": "محفظة رجالية",
+    "Portefeuilles homme au Maroc | MC Watches": "محافظ رجالية في المغرب | MC Watches",
+    "Portefeuilles homme en noir ou marron. Livraison gratuite partout au Maroc, paiement à la livraison.":
+      "محافظ رجالية بالأسود أو البني. توصيل مجاني إلى جميع أنحاء المغرب، والدفع عند التسليم.",
+    "Prix final, livraison comprise. Vous payez au livreur.": "ثمن نهائي يشمل التوصيل. تدفعون لعامل التوصيل.",
+    "À ajouter dans le même colis": "إضافات في نفس الطرد",
+    "facultatif": "اختياري",
+    "Vous choisissez le modèle et la couleur.": "تختارون النموذج واللون.",
+    "Choisir un portefeuille": "اختيار محفظة",
+    "Choisissez un portefeuille, ou décochez la case.": "اختاروا محفظة، أو أزيلوا العلامة من الخانة.",
+    "Coffret cadeau": "علبة هدية",
+    "Pour offrir votre montre.": "لتقديم الساعة كهدية.",
+    "Total avec vos ajouts": "المجموع مع الإضافات",
+    "En plus : {article}, {prix} DH": "إضافة: {article}، {prix} درهم",
+    "Bonjour MC Watches, je voudrais le {produit} couleur {couleur}, marqué épuisé sur le site. Sera-t-il de nouveau disponible ?":
+      "مرحباً MC Watches، أريد {produit} باللون {couleur}، مكتوب في الموقع أنها نفدت. هل ستتوفر من جديد؟",
     /* --- bandeau du haut --- */
     "Livraison gratuite partout au Maroc": "توصيل مجاني إلى جميع أنحاء المغرب",
     "Livraison en 24 à 48 h à Casablanca et Rabat, 3 jours ailleurs":
@@ -518,6 +537,12 @@
      $1 et $2 reprennent les chiffres trouvés dans l'ordre.        */
 
   var MOTIFS = [
+    [/^\+(\d+) DH$/, "+$1 درهم"],
+    [/^Modèle ([A-Z])$/, "النموذج $1"],
+    [/^Portefeuille ([A-Z])$/, "محفظة $1"],
+    [/^(Portefeuille [A-Z])[,]? (Noir|Marron)$/, function (m, nom, couleur) { return texte(nom) + "، " + texte(couleur); }],
+    [/^Avec une montre, le portefeuille est à (\d+) DH au lieu de (\d+) DH : cochez-le dans le formulaire de la montre\.$/,
+      "مع ساعة، ثمن المحفظة $1 درهم بدل $2 درهم: اختاروها في استمارة طلب الساعة."],
     [/^(\d+) DH$/, "$1 درهم"],
     [/^Meilleure vente : (MC-\d+) · (\d+) DH$/, "الأكثر مبيعاً: $1 · $2 درهم"],
     [/^(\d+) DH l'unité$/, "$1 درهم للوحدة"],
