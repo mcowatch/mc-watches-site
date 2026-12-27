@@ -35,6 +35,11 @@ except ImportError:
 SOURCE = os.path.join(RACINE, "_photos")
 SORTIE = os.path.join(RACINE, "images", "complements")
 LISTE = os.path.join(RACINE, "photos-complements.js")
+# Les seuls dossiers lus par le site (site.js utilise les memes noms).
+# Majuscules ou minuscules : aucune importance.
+DOSSIERS = ["box", "wallets/BLACK", "wallets/BROWN", "wallets/ALL COLOURS"] + [
+    f"{d}/{c}" for d in ("wallets + watch", "box + watch", "wallet + box + watch") for c in ("BLACK", "BROWN")]
+CLES = [d.lower() for d in DOSSIERS]
 Image.MAX_IMAGE_PIXELS = 210_000_000  # photos 200 Mpx des telephones
 
 
@@ -60,19 +65,22 @@ def preparer(chemin, dossier):
 def main():
     os.makedirs(SORTIE, exist_ok=True)
     liste, ignorees = {}, []
-    for dossier in sorted(os.listdir(SOURCE)):
-        racine = os.path.join(SOURCE, dossier)
-        if not os.path.isdir(racine):
-            continue
-        cle, noms = dossier.lower(), []
-        for fichier in sorted(os.listdir(racine), key=ordre):
+    for racine, sous, fichiers in os.walk(SOURCE):
+        sous.sort()
+        dossier = os.path.relpath(racine, SOURCE).replace(os.sep, "/")
+        cle = re.sub(r"^wallets/all.*", "wallets/all colours", dossier.lower())
+        noms = liste.get(cle, [])
+        prefixe = re.sub(r"[^a-z0-9]+", "-", cle)
+        for fichier in sorted(fichiers, key=ordre):
             ext = os.path.splitext(fichier)[1].lower()
             if fichier.startswith(".") or ext in (".txt", ".md"):
                 continue
             try:
+                if cle not in CLES:
+                    raise ValueError("mauvais dossier, utilisez : " + ", ".join(DOSSIERS))
                 if ext not in FORMATS:
                     raise ValueError("format non accepte")
-                nom = preparer(os.path.join(racine, fichier), cle)
+                nom = preparer(os.path.join(racine, fichier), prefixe)
                 if nom not in noms:
                     noms.append(nom)
             except Exception as erreur:  # une photo illisible ne bloque pas les autres

@@ -257,7 +257,7 @@ window.MC = {
       prix: 249,
       couleurs: [
         {
-          nom: "Marron", vignette: "images/mc08/ACCUEIL-MARRON.jpg",
+          nom: "Marron", ensemble: "brown", vignette: "images/mc08/ACCUEIL-MARRON.jpg",
           code: "#7A4B2B",
           photos: [
             "images/mc08/MARRON1.jpg",
@@ -270,7 +270,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Noir cadran blanc", vignette: "images/mc08/ACCUEIL-NOIR.jpg",
+          nom: "Noir cadran blanc", ensemble: "black", vignette: "images/mc08/ACCUEIL-NOIR.jpg",
           code: "#171717",
           code2: "#F4F1E8",
           photos: [
@@ -357,6 +357,9 @@ window.MC = {
     /* PORTEFEUILLES ET COFFRET
          prix            prix quand il est commandé seul
          prixAvecMontre  prix quand il est ajouté à une montre
+         ensemble        sous-dossier de _photos/ (black ou brown) pour cette
+                         couleur. Sur une montre : ses photos avec portefeuille
+                         ou coffret, montrées dans le formulaire
          qteMax          nombre maximum par commande (1 = une pièce)
          epuise: true    sur une couleur (ou sur le coffret) = « épuisé »
          cache: true     le produit disparaît du site
@@ -368,8 +371,8 @@ window.MC = {
       motcle: "Noir ou marron", prix: 169, prixAvecMontre: 119, qteMax: 1,
       note: "Le modèle peut varier. Avant l'envoi, nous confirmons avec vous sur WhatsApp la photo du portefeuille exact.",
       couleurs: [
-        { nom: "Noir", code: "#1E1E1E" },
-        { nom: "Marron", code: "#7A4B2B" }
+        { nom: "Noir", code: "#1E1E1E", ensemble: "black" },
+        { nom: "Marron", code: "#7A4B2B", ensemble: "brown" }
       ]
     },
     {

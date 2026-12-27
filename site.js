@@ -107,19 +107,28 @@
   const extrasActifs = niveau === "tout";
   const photosDossier = (nom) => ((window.MC_PHOTOS || {})[nom.toLowerCase()] || []).map((n) => "images/complements/" + n);
   /* Sans vraie photo : un dessin en mode test, rien pour les clients. */
-  const ouDessin = (photos, dessin) => (photos.length || !modeTest ? photos : [`images/complements/${dessin}.svg`]);
+  const photosOuDessin = (nom) => {
+    const photos = photosDossier(nom);
+    return photos.length || !modeTest ? photos : [`images/complements/${nom.replace(/[^a-z0-9]+/g, "-")}.svg`];
+  };
+  /* Photos d'ensemble, facultatives : jamais nécessaires pour vendre. */
+  const TONS = ["black", "brown"];
+  const ensemble = (dossier, ton) => (ton ? photosOuDessin(dossier + "/" + ton) : []);
 
   MC.produits.forEach((p) => {
     if (p.type === "portefeuille") {
       p.couleurs.forEach((c) => {
-        const teinte = c.nom.toLowerCase();
-        c.photos = ouDessin(photosDossier("portefeuille-" + teinte), "portefeuille-" + teinte);
+        c.photos = photosOuDessin("wallets/" + c.ensemble);
+        c.photosEnsemble = ensemble("wallets + watch", c.ensemble);
       });
       p.couleurs = p.couleurs.filter((c) => c.photos.length);
+      p.photosToutes = photosOuDessin("wallets/all colours");
+      p.photosEnsemble = p.couleurs.flatMap((c) => c.photosEnsemble);
       if (!extrasActifs && niveau !== "page" || !p.couleurs.length) p.cache = true;
     }
     if (p.type === "coffret") {
-      p.photos = ouDessin(photosDossier("coffret"), "coffret");
+      p.photos = photosOuDessin("box");
+      p.photosEnsemble = TONS.flatMap((t) => ensemble("box + watch", t));
       if (!extrasActifs && niveau !== "page" || !p.photos.length) p.cache = true;
     }
   });
@@ -671,7 +680,17 @@
     };
     const totalFiche = (qte) => prixTotal(etat.p, qte) + sommeExtras(extras());
 
+    const photo = (src) => `<img ${attrsPhoto(src, "64px")} width="60" height="80" loading="lazy" decoding="async" alt="">`;
+
     const majExtras = () => {
+      /* Portefeuille : la couleur choisie, sinon toutes les couleurs. */
+      const cadrePort = zoneExtras.querySelector("[data-photo-port]");
+      if (cadrePort) {
+        const p = visibles("portefeuille")[0];
+        const src = (etat.port && etat.choixPort ? etat.choixPort.c.photos : p.photosToutes.length ? p.photosToutes : p.couleurs.find(dispo).photos)[0];
+        if (cadrePort.dataset.photoPort !== src) { cadrePort.dataset.photoPort = src; cadrePort.innerHTML = photo(src); }
+      }
+      if (!form.elements.qte) return; /* formulaire pas encore dessiné */
       const qte = Number(form.elements.qte.value) || 1;
       const total = resume.querySelector("[data-total]");
       if (total) total.textContent = prix(totalFiche(qte));
@@ -679,6 +698,15 @@
       if (!bas) return;
       bas.hidden = !extras().length;
       bas.querySelector("strong").textContent = prix(totalFiche(qte));
+      /* La photo d'ensemble ne sort que si elle montre la montre ET le
+         portefeuille choisis ; sinon, pas de photo.                  */
+      const montre = etat.p.couleurs.find((c) => c.nom === etat.couleur);
+      const ton = montre && montre.ensemble;
+      const port = etat.port && etat.choixPort;
+      const src = port && port.c.ensemble !== ton ? "" : ensemble(port && etat.coffret ? "wallet + box + watch" : port ? "wallets + watch" : "box + watch", ton)[0];
+      const vignette = bas.querySelector("[data-ensemble]");
+      vignette.hidden = !src;
+      vignette.innerHTML = src ? photo(src) : "";
     };
 
     const dessinerExtras = () => {
@@ -688,12 +716,11 @@
       const ports = visibles("portefeuille").filter((p) => p.prixAvecMontre && p.couleurs.some(dispo));
       const coffret = visibles("coffret").find((b) => b.prixAvecMontre && !b.epuise);
       if (!ports.length && !coffret) return;
-      const photo = (src) => `<img ${attrsPhoto(src, "64px")} width="60" height="80" loading="lazy" decoding="async" alt="">`;
       /* pas de « name » : ces cases ne comptent pas comme des champs du formulaire */
       zoneExtras.innerHTML = `
         <h3>À ajouter dans le même colis <small>facultatif</small></h3>
         ${ports.length ? `
-        <label class="extra"><input type="checkbox" data-ex="port">${photo(ports[0].couleurs.find(dispo).photos[0])}
+        <label class="extra"><input type="checkbox" data-ex="port"><span data-photo-port></span>
           <span><strong>Portefeuille homme</strong><small>${esc(ports[0].motcle)}</small></span><b>+${prix(ports[0].prixAvecMontre)}</b></label>
         <div class="extra-choix" data-ex-choix="port" role="group" aria-label="Couleur du portefeuille" hidden>
           ${ports.map((p, i) => p.couleurs.map((c, j) => `<button type="button" data-port="${i}:${j}" aria-pressed="false"${dispo(c) ? "" : " disabled"}>${photo(c.photos[0])}<span>${esc(c.nom)}</span>${dispo(c) ? "" : "<em>épuisé</em>"}</button>`).join("")).join("")}
@@ -703,7 +730,7 @@
         ${coffret ? `
         <label class="extra"><input type="checkbox" data-ex="coffret">${photo(coffret.photos[0])}
           <span><strong>Coffret cadeau</strong><small>Coffret pour une montre</small></span><b>+${prix(coffret.prixAvecMontre)}</b></label>` : ""}
-        <p class="extras-total" data-extras-total aria-live="polite" hidden><span>Total avec vos ajouts</span> <strong></strong></p>`;
+        <p class="extras-total" data-extras-total aria-live="polite" hidden><span data-ensemble></span><span>Total avec vos ajouts</span> <strong></strong></p>`;
       zoneExtras.querySelectorAll("[data-ex]").forEach((x) => x.addEventListener("change", () => {
         etat[x.dataset.ex] = x.checked;
         const choix = zoneExtras.querySelector(`[data-ex-choix="${x.dataset.ex}"]`);
@@ -721,6 +748,7 @@
         zoneExtras.querySelector('[data-ex-err="port"]').textContent = "";
         majExtras();
       }));
+      majExtras();
     };
 
     const dessiner = () => {
@@ -812,6 +840,7 @@
         resume.querySelector(".oc-coul").classList.remove("is-erreur");
         resume.querySelector("#of-coul-err").textContent = "";
         majRupture();
+        majExtras();
         if (etat.surCouleur) etat.surCouleur(nom);
       });
       majTotal(1);
@@ -1348,7 +1377,11 @@
 
     const fiche = () => `produit.html?ref=${encodeURIComponent(p.reference)}` +
       (c ? `&couleur=${encodeURIComponent(c.nom)}${dispo(c) ? "" : "&epuise=1"}` : "");
-    const vues = () => (montre || p.type === "boite" ? [] : (teintes ? (c || p.couleurs[0]) : p).photos);
+    /* Toutes les couleurs d'abord, puis le produit seul, puis avec une
+       montre. Une couleur choisie ne montre que ses propres photos.   */
+    const vues = () => (montre || p.type === "boite" ? []
+      : c ? c.photos.concat(c.photosEnsemble || [])
+        : (p.photosToutes || []).concat(teintes ? p.couleurs.flatMap((x) => x.photos) : p.photos, p.photosEnsemble || []));
     const photo = () => (vues().length ? vues()[vue % vues().length] : c ? c.photos[0] : p.couverture || (teintes ? p.couleurs[0].photos[0] : p.photos[0]));
 
     const carte = html(`
