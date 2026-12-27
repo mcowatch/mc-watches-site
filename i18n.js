@@ -24,13 +24,21 @@
 
   var AR = {
     /* --- portefeuilles et coffret --- */
-    "Portefeuilles": "المحافظ",
-    "Portefeuilles homme.": "محافظ رجالية.",
+    "Accessoires": "إكسسوارات",
+    "Portefeuilles et coffret": "المحافظ وعلبة الهدية",
+    "Portefeuilles et coffret cadeau.": "محافظ وعلبة هدية.",
+    "Portefeuilles homme": "محافظ رجالية",
+    "Livraison gratuite partout au Maroc. Vous payez au livreur.": "توصيل مجاني إلى جميع أنحاء المغرب. تدفعون لعامل التوصيل.",
+    "Choisir une montre": "اختيار ساعة",
+    "Avec une montre": "مع ساعة",
+    "Photo suivante": "الصورة التالية",
+    "Montre et portefeuille": "ساعة ومحفظة",
+    "Le coffret s'ajoute à une montre : choisissez votre montre, puis cochez le coffret dans le formulaire.":
+      "تُضاف العلبة إلى ساعة: اختاروا ساعتكم، ثم اختاروا العلبة في استمارة الطلب.",
     "Portefeuille homme": "محفظة رجالية",
-    "Portefeuilles homme au Maroc | MC Watches": "محافظ رجالية في المغرب | MC Watches",
-    "Portefeuilles homme en noir ou marron. Livraison gratuite partout au Maroc, paiement à la livraison.":
-      "محافظ رجالية بالأسود أو البني. توصيل مجاني إلى جميع أنحاء المغرب، والدفع عند التسليم.",
-    "Prix final, livraison comprise. Vous payez au livreur.": "ثمن نهائي يشمل التوصيل. تدفعون لعامل التوصيل.",
+    "Portefeuilles et coffret cadeau | MC Watches": "محافظ وعلبة هدية | MC Watches",
+    "Portefeuilles homme en noir ou marron, et coffret cadeau pour votre montre. Livraison gratuite partout au Maroc, paiement à la livraison.":
+      "محافظ رجالية بالأسود أو البني، وعلبة هدية لساعتكم. توصيل مجاني إلى جميع أنحاء المغرب، والدفع عند التسليم.",
     "À ajouter dans le même colis": "إضافات في نفس الطرد",
     "facultatif": "اختياري",
     "Vous choisissez le modèle et la couleur.": "تختارون النموذج واللون.",

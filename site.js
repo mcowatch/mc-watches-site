@@ -103,6 +103,28 @@
   /* ---------- Compléments ----------
      Portefeuille et coffret, ajoutés à une montre dans le formulaire.
      Rien de coché = la commande part exactement comme avant.        */
+  const nomSimple = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const photosNommees = (debut) => (MC.photosComplements || [])
+    .filter((n) => n.startsWith(debut) && /^\d+$/.test(n.slice(debut.length)))
+    .map((n) => `images/complements/${n}.jpg`);
+  /* Sans vraie photo : un dessin en mode test, rien pour les clients. */
+  const ouDessin = (photos, dessin) => (photos.length || !modeTest ? photos : [`images/complements/${dessin}.svg`]);
+
+  MC.produits.forEach((p) => {
+    if (p.type === "portefeuille") {
+      p.couleurs.forEach((c) => {
+        c.photos = ouDessin(photosNommees(`${nomSimple(p.reference)}-${nomSimple(c.nom)}-`), "portefeuille-" + nomSimple(c.nom));
+      });
+      p.couleurs = p.couleurs.filter((c) => c.photos.length);
+      if (!p.couleurs.length) p.cache = true;
+    }
+    if (p.type === "coffret") {
+      const seul = photosNommees("coffret-ouvert-").concat(photosNommees("coffret-ferme-"));
+      p.photos = seul.length ? seul.concat(photosNommees("pack-montre-coffret-")) : ouDessin([], "coffret");
+      if (!p.photos.length) p.cache = true;
+    }
+  });
+
   const visibles = (type) => MC.produits.filter((p) => p.type === type && !p.cache);
   const sommeExtras = (extras) => extras.reduce((s, x) => s + x.prix, 0);
 
@@ -1314,33 +1336,42 @@
   function creerCarte(p) {
     const montre = p.type === "montre"; /* la seule qui a sa propre page */
     const teintes = !!p.couleurs;
+    const coffret = p.type === "coffret"; /* jamais vendu seul */
+    let vue = 0; /* photo affichée, pour un portefeuille ou le coffret */
     const dispos = teintes ? p.couleurs.filter(dispo) : [];
     let c = null; /* rien tant que le client n'a pas touché une pastille */
 
     const fiche = () => `produit.html?ref=${encodeURIComponent(p.reference)}` +
       (c ? `&couleur=${encodeURIComponent(c.nom)}${dispo(c) ? "" : "&epuise=1"}` : "");
-    const photo = () => (c ? c.photos[0] : p.couverture || (teintes ? p.couleurs[0].photos[0] : p.photos[0]));
+    const vues = () => (montre || p.type === "boite" ? [] : (teintes ? (c || p.couleurs[0]) : p).photos);
+    const photo = () => (vues().length ? vues()[vue % vues().length] : c ? c.photos[0] : p.couverture || (teintes ? p.couleurs[0].photos[0] : p.photos[0]));
 
     const carte = html(`
       <article class="card${p.type === "boite" ? " card-boite" : ""}">
         <${montre ? "a" : "div"} class="card-media" data-lien ${montre ? 'tabindex="-1" aria-hidden="true"' : ""}>
           ${p.meilleureVente ? '<span class="badge-vente">Meilleure vente</span>' : ""}
           <img class="card-img" width="900" height="1200" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="${esc(p.nom)}">
+          ${vues().length ? `<button type="button" class="card-suite" aria-label="Photo suivante" hidden>${ICON_NEXT}</button>` : ""}
         </${montre ? "a" : "div"}>
         <div class="card-body">
           <h3 class="card-title">${montre ? `<a data-lien>${esc(p.reference)}</a>` : esc(p.nomCourt || p.nom)}</h3>
           <p class="card-ref">${esc(p.motcle || "Couvercle transparent")}</p>
-          <p class="card-price">${prix(p.prix)}</p>
+          <p class="card-price">${coffret ? "+" + prix(p.prixAvecMontre) : prix(p.prix)}</p>
           ${teintes && p.couleurs.length > 1 ? `<div class="swatches" role="group" aria-label="Choisir une couleur"></div>` : ""}
           ${teintes && p.couleurs.some((x) => !dispo(x)) ? `<p class="card-epuise" aria-live="polite" hidden><span data-nom></span> <span>épuisé</span></p>` : ""}
-          <button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
-          <a class="btn btn-ecrire" data-ecrire target="_blank" rel="noopener" hidden>Écrire sur WhatsApp</a>
+          ${coffret
+            ? (p.epuise ? '<p class="card-epuise">épuisé</p>' : '<a class="btn btn-solid btn-achat" href="produits.html">Choisir une montre</a>')
+            : `<button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
+          <a class="btn btn-ecrire" data-ecrire target="_blank" rel="noopener" hidden>Écrire sur WhatsApp</a>`}
         </div>
       </article>`);
 
     const img = carte.querySelector(".card-img");
+    const suite = carte.querySelector(".card-suite");
+    if (suite) suite.addEventListener("click", () => { vue += 1; poserPhoto(img, photo()); });
     const maj = () => {
       poserPhoto(img, photo());
+      if (suite) suite.hidden = vues().length < 2;
       if (c) img.alt = `${p.nom}, ${c.nom}`;
       carte.querySelectorAll("a[data-lien]").forEach((a) => { a.href = fiche(); });
       if (!teintes) return;
@@ -1359,6 +1390,7 @@
       const b = html(`<button type="button" class="swatch${dispo(x) ? "" : " est-epuisee"}" style="${style(x)}" aria-label="${esc(nom)}" title="${esc(nom)}" aria-pressed="false"></button>`);
       b.addEventListener("click", () => {
         c = x;
+        vue = 0;
         zone.querySelectorAll(".swatch").forEach((s) => s.setAttribute("aria-pressed", String(s === b)));
         maj();
       });
@@ -1366,6 +1398,7 @@
     });
 
     const bouton = carte.querySelector("[data-order]");
+    if (coffret) { maj(); return carte; }
     if (teintes && !dispos.length) { bouton.disabled = true; bouton.textContent = "épuisé"; }
     bouton.addEventListener("click", () => ouvrirCommande(p, teintes ? (c ? c.nom : "") : p.couleur || ""));
 
@@ -2521,7 +2554,14 @@
     const boites = MC.produits.filter((p) => p.type === "boite");
     /* Aucun portefeuille à vendre : le lien disparaît des menus. */
     const ports = visibles("portefeuille");
-    if (!ports.length) document.querySelectorAll("[data-lien-portefeuilles]").forEach((a) => a.remove());
+    const coffrets = MC.complements ? visibles("coffret") : [];
+    if (!ports.length && !coffrets.length) document.querySelectorAll("[data-lien-accessoires]").forEach((a) => a.remove());
+    document.querySelectorAll("[data-si]").forEach((s) => { s.hidden = !(s.dataset.si === "coffret" ? coffrets : ports).length; });
+    document.querySelectorAll("[data-packs]").forEach((zone) => {
+      const packs = ["noir", "marron"].flatMap((x) => photosNommees(`pack-montre-portefeuille-${x}-`));
+      zone.hidden = !packs.length;
+      zone.innerHTML = packs.map((s) => `<img ${attrsPhoto(s, TAILLE.autre)} width="900" height="1200" loading="lazy" decoding="async" alt="Montre et portefeuille">`).join("");
+    });
     document.querySelectorAll('[data-auto="portefeuille-avec-montre"]').forEach((e) => {
       const p = ports.find((x) => x.prixAvecMontre);
       e.hidden = !p || !MC.complements;

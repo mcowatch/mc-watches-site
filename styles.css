@@ -2735,3 +2735,13 @@ body:has([data-pg]) .wa-float { display: none; }
 .extras-total { display: flex; justify-content: space-between; margin: 10px 0 0; font-family: var(--f-display); font-weight: 600; }
 .extras-total strong { font-size: 1.15rem; }
 .note-montre { margin-top: 20px; max-width: 40em; }
+.group[data-si][hidden], .packs[hidden], .card-suite[hidden] { display: none; }
+.card-media { position: relative; }
+.card-suite {
+  position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(18, 18, 18, 0.72); color: #fff; cursor: pointer;
+}
+.card-suite svg { width: 20px; height: 20px; }
+[dir="rtl"] .card-suite { right: auto; left: 10px; }
+.packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 260px)); gap: 12px; margin-top: 20px; }
+.packs img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: contain; background: #E9E3D6; }
