@@ -27,7 +27,7 @@ window.MC = {
 
   // Portefeuille et coffret proposés dans le formulaire d'une montre.
   // false = rien n'est proposé, le formulaire est celui d'avant.
-  complements: true,
+  complements: false,
 
   // Avis clients : la même liste sur l'accueil et sous chaque montre.
   // SEULEMENT de vrais avis, avec l'accord du client, sur des captures où
@@ -359,7 +359,7 @@ window.MC = {
        Les noms « Portefeuille A » et « Coffret cadeau » sont ceux de la
        feuille de commandes : ne les changez pas d'un seul côté.       */
     {
-      type: "portefeuille", reference: "Portefeuille A", nom: "Portefeuille A", modele: "Modèle A",
+      type: "portefeuille", cache: true, reference: "Portefeuille A", nom: "Portefeuille A", modele: "Modèle A",
       motcle: "Portefeuille homme", rang: 1, prix: 169, prixAvecMontre: 119, qteMax: 1,
       couleurs: [
         { nom: "Noir", code: "#1E1E1E", photos: ["images/complements/portefeuille-noir.svg"] },
@@ -367,7 +367,7 @@ window.MC = {
       ]
     },
     {
-      type: "portefeuille", reference: "Portefeuille B", nom: "Portefeuille B", modele: "Modèle B",
+      type: "portefeuille", cache: true, reference: "Portefeuille B", nom: "Portefeuille B", modele: "Modèle B",
       motcle: "Portefeuille homme", rang: 2, prix: 169, prixAvecMontre: 119, qteMax: 1,
       couleurs: [
         { nom: "Noir", code: "#1E1E1E", photos: ["images/complements/portefeuille-noir.svg"] },
@@ -375,7 +375,7 @@ window.MC = {
       ]
     },
     {
-      type: "portefeuille", reference: "Portefeuille C", nom: "Portefeuille C", modele: "Modèle C",
+      type: "portefeuille", cache: true, reference: "Portefeuille C", nom: "Portefeuille C", modele: "Modèle C",
       motcle: "Portefeuille homme", rang: 3, prix: 169, prixAvecMontre: 119, qteMax: 1,
       couleurs: [
         { nom: "Noir", code: "#1E1E1E", photos: ["images/complements/portefeuille-noir.svg"] },
@@ -383,7 +383,7 @@ window.MC = {
       ]
     },
     {
-      type: "coffret", reference: "Coffret cadeau", nom: "Coffret cadeau", prixAvecMontre: 89,
+      type: "coffret", cache: true, reference: "Coffret cadeau", nom: "Coffret cadeau", prixAvecMontre: 79,
       photos: ["images/complements/coffret.svg"]
     },
 
