@@ -7,6 +7,7 @@ Le site suit ces dossiers tout seul.
 | `wallets/BLACK`, `wallets/BROWN`, ... | une couleur de portefeuille par dossier |
 | `wallets/ALL COLOURS` | facultatif : les premières photos, avant le choix d'une couleur |
 | `box/ROUGE`, `box/NOIR`, ... | un coffret par dossier, avec le nom du dossier |
+| `box + watch`, `wallets + watch`, `wallet + box + watch` | les photos des trois packs, page « Packs cadeaux » |
 | `wallets/VIDEOS`, `box/VIDEOS` | les vidéos, sous les produits |
 
 **Ajouter** : ouvrez `wallets` ou `box`, **Add file**, **Upload files**, puis glissez vos photos, ou un dossier entier pour une nouvelle couleur ou un nouveau coffret. Bouton vert **Commit changes**.
@@ -19,5 +20,5 @@ Le site se met à jour en quelques minutes. Un dossier sans photo n'apparaît pa
 - Photos : JPG, PNG, WEBP ou HEIC, 25 Mo maximum, en vertical. Pas de DNG. Elles s'affichent dans l'ordre des noms.
 - Vidéos : MP4 ou MOV, 25 Mo maximum. Le son est retiré.
 - Tous les coffrets ont le même prix, et tous les portefeuilles aussi (`data.js`).
-- Les dossiers « + watch » et « a verifier » ne sont pas montrés sur le site.
+- Le dossier « a verifier » n'est pas montré sur le site.
 - Uniquement les produits sans marque que le client recevra : ce dossier est public.

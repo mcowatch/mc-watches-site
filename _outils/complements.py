@@ -41,7 +41,9 @@ SOURCE = os.path.join(RACINE, "_photos")
 SORTIE = os.path.join(RACINE, "images", "complements")
 LISTE = os.path.join(RACINE, "photos-complements.js")
 # wallets/<couleur> et box/<coffret> : noms libres.
-# Les autres dossiers (« ... + watch ») ne sont pas montres sur le site.
+# Les dossiers « ... + watch » sont les photos des packs (packs.html).
+# Tout autre dossier n'est pas montre sur le site.
+PACKS = ("box + watch", "wallets + watch", "wallet + box + watch")
 VIDEOS = [".mp4", ".mov", ".m4v", ".webm"]
 Image.MAX_IMAGE_PIXELS = 210_000_000  # photos 200 Mpx des telephones
 
@@ -54,6 +56,8 @@ def ordre(nom):
 def cle_de(dossier):
     """« wallets/Bleu Nuit/modele 2 » -> « wallets/bleu nuit » ; None = pas sur le site."""
     parts = [re.sub(r"\s+", " ", p).strip() for p in unicodedata.normalize("NFC", dossier).lower().split("/")]
+    if parts[0] in PACKS:
+        return parts[0]
     if parts[0] not in ("wallets", "box"):
         return None
     if re.match(r"vid[eé]os?$", parts[-1]):
@@ -117,6 +121,8 @@ def main():
             try:
                 if not cle:
                     raise ValueError("dossier non montre sur le site")
+                if ext in VIDEOS and cle in PACKS:
+                    raise ValueError("pas de video pour les packs")
                 if ext in VIDEOS:  # aussi acceptees dans le dossier d'une couleur
                     rayon = cle.split("/")[0]
                     v = preparer_video(os.path.join(racine, fichier), rayon)

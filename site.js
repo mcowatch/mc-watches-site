@@ -1845,6 +1845,80 @@
     brancherAvis(zone.querySelector(".avis"), MC.avis);
   }
 
+  /* ---------- Packs cadeaux ----------
+     La montre marquée « complements » dans data.js, avec ses ajouts.
+     Prix et économie calculés sur data.js. Le bouton ouvre la page de
+     la montre, ajouts déjà mis : un seul formulaire de commande. Un
+     ajout qui n'est plus en vente retire les packs qui le contiennent. */
+  const ajoutsDe = (p) => ({
+    port: avecAjouts(p) && visibles("portefeuille").find((x) => x.prixAvecMontre && x.couleurs.some(dispo)),
+    coffret: avecAjouts(p) && visibles("coffret").find((x) => x.prixAvecMontre && !x.epuise)
+  });
+  const PACKS = {
+    "coffret": { nom: "Montre + coffret", avec: ["coffret"], dossier: "box + watch" },
+    "portefeuille": { nom: "Montre + portefeuille", avec: ["port"], dossier: "wallets + watch" },
+    "complet": { nom: "Montre + portefeuille + coffret", avec: ["port", "coffret"], dossier: "wallet + box + watch" }
+  };
+  const packs = () => {
+    const montre = MC.produits.find((p) => avecAjouts(p) && p.couleurs.some(dispo));
+    if (!montre) return [];
+    const a = ajoutsDe(montre);
+    return Object.keys(PACKS).filter((k) => PACKS[k].avec.every((x) => a[x])).map((k) => {
+      const plus = PACKS[k].avec.map((x) => a[x]);
+      return {
+        cle: k, nom: PACKS[k].nom, montre: montre, plus: plus, photos: photosDossier(PACKS[k].dossier),
+        prix: plus.reduce((s, x) => s + x.prixAvecMontre, montre.prix),
+        separe: plus.reduce((s, x) => s + x.prix, montre.prix)
+      };
+    });
+  };
+  /* La carte d'un pack. Sur la page des packs, elle mène à la montre ;
+     sur la montre elle-même, « choisir » met les ajouts sur place.  */
+  const cartePack = (k, choisir) => {
+    const lien = `produit.html?ref=${encodeURIComponent(k.montre.reference)}&pack=${k.cle}`;
+    /* sans photo du pack : une photo de chaque article */
+    const seules = [k.montre.couverture || k.montre.couleurs[0].photos[0]].concat(k.plus.map((x) => (x.photosToutes || x.photos)[0]));
+    const carte = html(`
+      <article class="card card-pack">
+        <div class="card-media">${k.photos.length ? `
+          <div class="piste" tabindex="0"></div>
+          <button type="button" class="car-btn car-prev" aria-label="Photo précédente">${ICON_PREV}</button>
+          <button type="button" class="car-btn car-next" aria-label="Photo suivante">${ICON_NEXT}</button>
+          <span class="count" aria-live="polite"></span>` : `
+          <div class="pack-photos pack-${seules.length}">${seules.map((src) => `<img ${attrsPhoto(src, TAILLE.carte)} width="900" height="1200" loading="lazy" decoding="async" alt="">`).join("")}</div>`}
+        </div>
+        <div class="card-body">
+          ${choisir ? `<h3 class="card-title">${esc(k.nom)}</h3>` : `<h2 class="card-title"><a href="${lien}">${esc(k.nom)}</a></h2>`}
+          <ul class="pack-contenu">
+            <li>Montre ${esc(k.montre.reference)}</li>
+            ${k.plus.map((x) => `<li><span>${esc(x.nom)}</span>${x.couleur ? ` · <span>${esc(x.couleur)}</span>` : ""}</li>`).join("")}
+          </ul>
+          <p class="card-price">${prix(k.prix)} <s>${prix(k.separe)}</s></p>
+          <p class="pack-eco">Vous économisez ${prix(k.separe - k.prix)}</p>
+          ${choisir ? `<button type="button" class="btn btn-solid btn-achat" data-pack="${k.cle}" aria-pressed="false">Choisir ce pack</button>` : `<a class="btn btn-solid btn-achat" href="${lien}">Choisir ce pack</a>`}
+        </div>
+      </article>`);
+    if (k.photos.length) {
+      galerie({ media: carte.querySelector(".card-media"), photos: () => k.photos, taille: TAILLE.carte, urgent: false, alt: () => T(k.nom) }).reset();
+      carte.querySelector(".piste").addEventListener("click", () => { if (choisir) choisir(k); else window.location.href = lien; });
+    }
+    if (choisir) carte.querySelector("[data-pack]").addEventListener("click", () => choisir(k));
+    return carte;
+  };
+  function initPacks() {
+    const liste = packs();
+    document.querySelectorAll("[data-lien-packs]").forEach((x) => { x.hidden = !liste.length; });
+    document.querySelectorAll("[data-packs-prix]").forEach((ul) => {
+      ul.innerHTML = liste.map((k) => `<li><span>${esc(k.nom)}</span><strong>${prix(k.prix)}</strong></li>`).join("");
+    });
+    const zone = document.querySelector("[data-packs]");
+    if (!zone) return;
+    if (!liste.length) { location.replace("produits.html"); return; }
+    liste.forEach((k) => {
+      zone.appendChild(cartePack(k));
+    });
+  }
+
   function initCatalogue() {
     document.querySelectorAll("[data-produits]").forEach((zone) => {
       const max = Number(zone.getAttribute("data-max")) || Infinity;
@@ -2262,6 +2336,11 @@
         ${blocAvis(MC.avis || [])}
       </div>
 
+      <section class="packs-fiche" data-packs-fiche aria-labelledby="packs-fiche-titre" hidden>
+        <h2 id="packs-fiche-titre">Packs cadeaux</h2>
+        <p>Votre montre avec un portefeuille, un coffret cadeau, ou les deux.</p>
+        <div class="grid grid-packs"></div>
+      </section>
       <section class="others" aria-labelledby="autres-titre">
         <h2 id="autres-titre">Autres modèles</h2>
         <div class="others-grid">${autres}</div>
@@ -2328,13 +2407,28 @@
     /* ----- Portefeuille et coffret, sous « Commander » -----
        Rien n'est ajouté d'avance. Le choix passe dans le formulaire,
        et revient ici s'il y est changé.                             */
-    const portefeuille = avecAjouts(p) && visibles("portefeuille").find((x) => x.prixAvecMontre && x.couleurs.some(dispo));
-    const coffret = avecAjouts(p) && visibles("coffret").find((x) => x.prixAvecMontre && !x.epuise);
+    const { port: portefeuille, coffret } = ajoutsDe(p);
     const completer = racine.querySelector("[data-completer]");
     const ajouts = { port: false, coffret: false, coul: "", auto: true, maj: () => majAjouts() };
+    /* venu de la page des packs : les ajouts du pack sont déjà mis */
+    const packDemande = packs().find((k) => k.montre === p && k.cle === params.get("pack"));
+    if (packDemande) PACKS[packDemande.cle].avec.forEach((x) => { ajouts[x] = true; });
     const nomMontre = () => (couleurChoisie ? p.couleurs[ci].nom : "");
     const vues = (cle) => vuesAjout(cle, ajouts.port ? ajouts.coul : "");
+    const zonePacks = racine.querySelector("[data-packs-fiche]");
     const majAjouts = () => {
+      zonePacks.querySelectorAll("[data-pack]").forEach((b) => {
+        const mis = ["port", "coffret"].every((x) => ajouts[x] === PACKS[b.dataset.pack].avec.includes(x));
+        b.setAttribute("aria-pressed", String(mis));
+        b.closest(".card").classList.toggle("est-choisi", mis);
+        b.textContent = mis ? "Pack choisi" : "Choisir ce pack";
+      });
+      if (packDemande && ["port", "coffret"].some((x) => ajouts[x] !== PACKS[packDemande.cle].avec.includes(x))) {
+        /* le client a changé le pack : recharger la page ne le remet pas */
+        const u = new URL(window.location.href);
+        u.searchParams.delete("pack");
+        window.history.replaceState(null, "", u);
+      }
       completer.querySelectorAll("[data-voir]").forEach((b) => {
         const v = vues(b.dataset.voir);
         poserPhoto(b.querySelector("img"), v[0]);
@@ -2418,6 +2512,17 @@
       }));
     }
 
+    /* Les packs, plus bas : un toucher met les ajouts du pack à la montre
+       affichée, garde sa couleur, et remonte au choix de la couleur.    */
+    const choisirPack = (k) => {
+      ["port", "coffret"].forEach((x) => { ajouts[x] = PACKS[k.cle].avec.includes(x); });
+      accorderAjout();
+      majAjouts();
+      racine.querySelector(".swatch-group").scrollIntoView({ behavior: defilement(), block: "start" });
+      racine.querySelector("[data-order]").focus({ preventScroll: true });
+    };
+    packs().filter((k) => k.montre === p).forEach((k) => zonePacks.querySelector(".grid").appendChild(cartePack(k, choisirPack)));
+
     const majCouleur = () => {
       const c = p.couleurs[ci].nom;
       /* Tant que le client n'a touché à aucune couleur, aucune n'est
@@ -2432,6 +2537,7 @@
       racine.querySelectorAll("[data-epuisee]").forEach((x) => { x.hidden = !rupture; });
       racine.querySelector(".actions-duo").hidden = rupture;
       completer.hidden = rupture || !completer.children.length;
+      zonePacks.hidden = rupture || !zonePacks.querySelector(".card");
       accorderAjout();
       majAjouts();
       racine.querySelector(".barre-wa").hidden = rupture;
@@ -3121,6 +3227,7 @@
     /* Page pas encore en vente : le visiteur va vers les montres. */
     if (!enVente && document.querySelector('[data-si="portefeuille"]')) location.replace("produits.html");
     initVideosDossiers();
+    initPacks();
     document.querySelectorAll('[data-auto="portefeuille-avec-montre"]').forEach((e) => {
       const p = ports.find((x) => x.prixAvecMontre);
       e.hidden = !p || !extrasActifs;
