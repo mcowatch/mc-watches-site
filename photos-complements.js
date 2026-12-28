@@ -4,10 +4,6 @@ window.MC_PHOTOS = {
     "box-noir-f6e15ce745.jpg",
     "box-noir-5c21b7a40c.jpg"
   ],
-  "box/noir arrondi": [
-    "box-noir-arrondi-ada494c293.jpg",
-    "box-noir-arrondi-4134d1e6f9.jpg"
-  ],
   "box/rouge motif croco": [
     "box-rouge-motif-croco-e2cd7046a5.jpg",
     "box-rouge-motif-croco-c67eae2cbf.jpg"
