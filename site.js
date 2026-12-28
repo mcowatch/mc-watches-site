@@ -1847,8 +1847,9 @@
 
   /* ---------- Packs cadeaux ----------
      La montre marquée « complements » dans data.js, avec ses ajouts.
-     Prix et économie calculés sur data.js. Le bouton ouvre la page de
-     la montre, ajouts déjà mis : un seul formulaire de commande. Un
+     Prix et économie calculés sur data.js. Le bouton ouvre le
+     formulaire de la montre, ajouts déjà mis, sans changer de page
+     (demande de Sabah) ; la photo et le nom mènent à la montre. Un
      ajout qui n'est plus en vente retire les packs qui le contiennent. */
   const ajoutsDe = (p) => ({
     port: avecAjouts(p) && visibles("portefeuille").find((x) => x.prixAvecMontre && x.couleurs.some(dispo)),
@@ -1914,14 +1915,20 @@
           <p class="card-epuise" aria-live="polite" hidden><span data-nom></span> <span>épuisé</span></p>` : ""}
           <p class="card-price">${prix(k.prix)} <s>${prix(k.separe)}</s></p>
           <p class="pack-eco">Vous économisez ${prix(k.separe - k.prix)}</p>
-          ${choisir ? `<button type="button" class="btn btn-solid btn-achat" data-pack="${k.cle}" aria-pressed="false">Choisir ce pack</button>` : `<a class="btn btn-solid btn-achat" data-lien>Choisir ce pack</a>`}
+          ${choisir ? `<button type="button" class="btn btn-solid btn-achat" data-pack="${k.cle}" aria-pressed="false">Choisir ce pack</button>` : `<button type="button" class="btn btn-solid btn-achat" data-pack="${k.cle}">Choisir ce pack</button>`}
         </div>
       </article>`);
     const car = toutesPhotos.length && galerie({
       media: carte.querySelector(".card-media"), photos: () => (c ? c.photos : toutesPhotos), taille: TAILLE.carte, urgent: false,
       alt: () => T(k.nom) + (c ? ", " + T(c.nom) : "")
     });
-    const prendre = () => { if (choisir) choisir(k, nomMontre()); else window.location.href = lien(); };
+    const allerMontre = () => { window.location.href = lien(); };
+    const prendre = () => {
+      if (choisir) { choisir(k, nomMontre()); return; }
+      if (!window.HTMLDialogElement) { allerMontre(); return; } /* navigateur sans fenêtre : la page de la montre */
+      const mis = (x) => PACKS[k.cle].avec.includes(x);
+      ouvrirCommande(k.montre, nomMontre(), null, { port: mis("port"), coffret: mis("coffret"), coul: "", auto: true, maj: () => {} });
+    };
     const poser = (x) => {
       c = x;
       if (car) car.reset();
@@ -1936,9 +1943,9 @@
       const x = k.couleurs.find((y) => y.nom === b.dataset.teinte) || null;
       poser(x === c ? null : x);
     }));
-    if (car) carte.querySelector(".piste").addEventListener("click", prendre);
+    if (car) carte.querySelector(".piste").addEventListener("click", choisir ? prendre : allerMontre);
+    carte.querySelector("[data-pack]").addEventListener("click", prendre);
     if (choisir) {
-      carte.querySelector("[data-pack]").addEventListener("click", prendre);
       /* la page de la montre : la carte montre la couleur de la montre affichée */
       carte.suivre = (nom) => {
         const x = k.couleurs.find((y) => y.montre && y.montre.nom === nom) || null;
@@ -2557,15 +2564,15 @@
     }
 
     /* Les packs, plus bas : un toucher met les ajouts du pack à la montre
-       affichée, garde sa couleur (ou prend celle du pack), et remonte au choix de la couleur.    */
+       affichée, garde sa couleur (ou prend celle du pack), et ouvre le
+       formulaire. Fermé, la page garde le pack choisi.              */
     const choisirPack = (k, nom) => {
       const i = p.couleurs.findIndex((c) => c.nom === nom);
       if (i >= 0 && !(couleurChoisie && i === ci)) { ci = i; couleurChoisie = true; majCouleur(); }
       ["port", "coffret"].forEach((x) => { ajouts[x] = PACKS[k.cle].avec.includes(x); });
       accorderAjout();
       majAjouts();
-      racine.querySelector(".swatch-group").scrollIntoView({ behavior: defilement(), block: "start" });
-      racine.querySelector("[data-order]").focus({ preventScroll: true });
+      commander();
     };
     packs().filter((k) => k.montre === p).forEach((k) => zonePacks.querySelector(".grid").appendChild(cartePack(k, choisirPack)));
 
