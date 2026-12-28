@@ -107,6 +107,9 @@
      quand la vente des accessoires n'est pas encore ouverte.       */
   const niveau = modeTest && MC.accessoires === "test" ? "tout" : MC.accessoires;
   const extrasActifs = niveau === "tout";
+  /* Les montres marquées « complements » dans data.js proposent un
+     portefeuille et un coffret ; les autres restent sans ajout.    */
+  const avecAjouts = (p) => p.type === "montre" && (extrasActifs || (niveau === "page" && !!p.complements));
   const photosDossier = (nom) => ((window.MC_PHOTOS || {})[nom.toLowerCase()] || []).map((n) => "images/complements/" + n);
   /* ----- Les dossiers de GitHub font le catalogue -----
      _photos/wallets/<couleur> = une couleur de portefeuille,
@@ -743,7 +746,7 @@
       }
       if (etat.coffret) {
         const b = visibles("coffret")[0];
-        liste.push({ ref: refProduit(b), nom: b.nom, couleur: "", prix: b.prixAvecMontre });
+        liste.push({ ref: refProduit(b), nom: b.nom, couleur: b.couleur || "", prix: b.prixAvecMontre });
       }
       return liste;
     };
@@ -814,7 +817,7 @@
     const dessinerExtras = () => {
       etat.port = false; etat.choixPort = null; etat.portAuto = true; etat.coffret = false;
       zoneExtras.innerHTML = "";
-      if (etat.panier || !extrasActifs || etat.p.type !== "montre") return;
+      if (etat.panier || !avecAjouts(etat.p)) return;
       const port = visibles("portefeuille").find((p) => p.prixAvecMontre && p.couleurs.some(dispo));
       const coffret = visibles("coffret").find((b) => b.prixAvecMontre && !b.epuise);
       if (!port && !coffret) return;
@@ -1156,6 +1159,9 @@
         }).join("") + '</ul><div class="order-line order-line-tot"><span>Total</span><strong>' + prix(k.total) + "</strong></div>";
       } else if (etat.p.type !== "montre") {
         recap.innerHTML = `<div class="recap">${recapHTML([{ nom: etat.p.nom, couleur: etat.couleur || etat.p.couleur, qte: c.qte, montant: prixTotal(etat.p, c.qte) }], totalFiche(c.qte))}</div>`;
+      } else if (plus.length) {
+        recap.innerHTML = `<div class="recap">${recapHTML([{ nom: etat.p.reference, couleur: etat.couleur, qte: c.qte, montant: prixTotal(etat.p, c.qte) }]
+          .concat(plus.map((x) => ({ nom: x.nom, couleur: x.couleur, qte: 1, montant: x.prix }))), totalFiche(c.qte))}</div>`;
       } else {
         recap.innerHTML = `<ul class="order-panier"><li><span>${esc(T(etat.p.nom))}${etat.couleur ? " · " + esc(T(etat.couleur)) : ""} <b>&times;${c.qte}</b></span></li>${plus.map((x) => `<li><span>${esc(T(x.nom))}${x.couleur ? " · " + esc(T(x.couleur)) : ""} <b>&times;1</b></span></li>`).join("")}</ul>
           <div class="order-line order-line-tot"><span>Total</span><strong>${prix(totalFiche(c.qte))}</strong></div>`;
@@ -2251,8 +2257,8 @@
     /* ----- Portefeuille et coffret, sous « Commander » -----
        Rien n'est ajouté d'avance. Le choix passe dans le formulaire,
        et revient ici s'il y est changé.                             */
-    const portefeuille = extrasActifs && visibles("portefeuille").find((x) => x.prixAvecMontre && x.couleurs.some(dispo));
-    const coffret = extrasActifs && visibles("coffret").find((x) => x.prixAvecMontre && !x.epuise);
+    const portefeuille = avecAjouts(p) && visibles("portefeuille").find((x) => x.prixAvecMontre && x.couleurs.some(dispo));
+    const coffret = avecAjouts(p) && visibles("coffret").find((x) => x.prixAvecMontre && !x.epuise);
     const completer = racine.querySelector("[data-completer]");
     const ajouts = { port: false, coffret: false, coul: "", auto: true, maj: () => majAjouts() };
     const nomMontre = () => (couleurChoisie ? p.couleurs[ci].nom : "");
@@ -2267,6 +2273,15 @@
       const texte = plus ? `Commander · ${prix(p.prix + plus)}` : "Commander";
       racine.querySelector("[data-order]").textContent = texte;
       racine.querySelector("[data-barre-prix]").textContent = prix(p.prix + plus);
+      barreCoul.textContent = plus ? (ajouts.port ? (ajouts.coffret ? "Montre + portefeuille + coffret" : "Montre + portefeuille") : "Montre + coffret")
+        : couleurChoisie ? p.couleurs[ci].nom : "Livraison gratuite";
+      const detail = completer.querySelector("[data-detail]");
+      if (detail) {
+        detail.hidden = !plus;
+        const ligne = (nom, coul, montant) => `<li><span><span>${esc(nom)}</span>${coul ? ` · <span>${esc(coul)}</span>` : ""}</span><span>${prix(montant)}</span></li>`;
+        detail.innerHTML = plus ? `<ul>${ligne(p.reference, nomMontre(), p.prix)}${ajouts.port ? ligne(portefeuille.nom, ajouts.coul, portefeuille.prixAvecMontre) : ""}${ajouts.coffret ? ligne(coffret.nom, coffret.couleur, coffret.prixAvecMontre) : ""}</ul>
+          <p><span>Total, livraison gratuite</span> <strong>${prix(p.prix + plus)}</strong></p>` : "";
+      }
       completer.querySelectorAll("[data-ajout]").forEach((b) => {
         const mis = ajouts[b.dataset.ajout];
         b.setAttribute("aria-pressed", String(mis));
@@ -2306,7 +2321,8 @@
           <p class="field-error" data-ajout-err role="alert"></p>
           <p class="extra-note">${esc(portefeuille.note)}</p>
         </div>` : ""}
-        ${coffret ? carteAjout("coffret", coffret, vues("coffret")) : ""}`;
+        ${coffret ? carteAjout("coffret", coffret, vues("coffret")) : ""}
+        <div class="extras-total" data-detail aria-live="polite" hidden></div>`;
       completer.querySelectorAll("[data-voir]").forEach((b) => b.addEventListener("click", () =>
         ouvrirPhotos(vues(b.dataset.voir), b.getAttribute("aria-label"), b)));
       completer.querySelectorAll("[data-ajout]").forEach((b) => b.addEventListener("click", () => {
@@ -2327,7 +2343,6 @@
       racine.querySelector("[data-couleur]").textContent = couleurChoisie ? c : "à choisir";
       liensWa.forEach((a) => { a.href = lienWhatsApp(messageQuestion(p, couleurChoisie ? c : "")); });
       zone.querySelectorAll(".tuile").forEach((s) => s.setAttribute("aria-pressed", String(couleurChoisie && s.dataset.nom === c)));
-      barreCoul.textContent = couleurChoisie ? c : "Livraison gratuite";
       const choisie = couleurChoisie ? p.couleurs[ci] : null;
       const rupture = !!choisie && !dispo(choisie);
       majBoutonEpuise(racine.querySelector("[data-order]"), racine.querySelector("[data-ecrire]"), p, choisie);

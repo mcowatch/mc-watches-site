@@ -249,6 +249,9 @@ window.MC = {
       type: "montre",
       categorie: "Montre pour homme",
       reference: "MC-08",
+      // Portefeuille et coffret proposés avec cette montre, sous
+      // « Commander » et dans le formulaire. Enlever la ligne = plus proposés.
+      complements: true,
       rang: 1, forme: "ronde", bracelet: "autre", couverture: "images/couvertures/MC-08-TOUTES.jpg",
       nom: "Collection MC-08",
       // Meilleure vente : badge sur le site, et le modèle passe en premier.
