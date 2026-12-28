@@ -165,6 +165,8 @@
     if (!extrasActifs && niveau !== "page") coffrets.forEach((c) => { c.cache = true; });
     return liste.concat(coffrets);
   }, []);
+  /* Portefeuille et coffret au prix « avec montre » quand une montre est dans le panier */
+  const prixMontreAuPanier = extrasActifs || !!MC.prixAvecMontreAuPanier;
   const visibles = (type) => MC.produits.filter((p) => p.type === type && !p.cache);
   /* La couleur du portefeuille qui va avec la montre (data.js : ensemble). */
   const accordPort = (p, nomMontre) => {
@@ -343,6 +345,26 @@
       t = t.replace(T("Merci de confirmer ma commande."), "").trim();
       return u.origin + u.pathname + "?text=" + encodeURIComponent(t);
     } catch (e) { return lien; }
+  };
+
+  /* Le détail de la commande, juste au-dessus du bouton et sur l'écran
+     « commande envoyée » : une ligne par article, la livraison, puis le
+     total. Le total n'apparaît jamais sans ses articles.
+     lignes = [{ nom, couleur, qte, montant }]                         */
+  const recapHTML = (lignes, total, opt = {}) => `
+    <p class="recap-titre">Votre commande</p>
+    <ul>${lignes.map((l, i) => `
+      <li><span class="recap-nom"><span>${esc(l.nom)}</span>${l.couleur ? ` · <span>${esc(l.couleur)}</span>` : ""} <b>&times;${l.qte}</b></span>
+        ${opt.retirable ? `<button type="button" class="recap-sup" data-sup="${i}"><span>Retirer</span></button>` : ""}
+        <span class="recap-prix">${prix(l.montant)}</span></li>`).join("")}
+      ${opt.remise > 0 ? `<li class="recap-eco"><span class="recap-nom">${esc(`Offre lot · ${opt.nbMontres} montres`)}</span><span class="recap-prix">− ${prix(opt.remise)}</span></li>` : ""}
+      <li><span class="recap-nom">Livraison</span><span class="recap-prix">Gratuite</span></li>
+    </ul>
+    <p class="recap-total"><span>Total</span> <strong data-tot>${prix(total)}</strong></p>`;
+  const recapPanier = (retirable) => {
+    const k = Panier.calcul();
+    return recapHTML(Panier.lignes.map((l) => ({ nom: l.nom, couleur: l.couleur, qte: l.qte, montant: l.prix * l.qte })),
+      k.total, { retirable, remise: k.remise, nbMontres: k.nbMontres });
   };
 
   /* L'écran « commande envoyée », le même pour la fenêtre et le panier. */
@@ -669,6 +691,7 @@
           ${champs}
 
           <div class="extras" data-extras hidden></div>
+          <div class="recap" data-recap aria-live="polite" hidden></div>
 
           <!-- Le bouton reste collé en bas de la fenêtre : sur téléphone
                le client le voit pendant toute la saisie.             -->
@@ -766,7 +789,8 @@
       if (!form.elements.qte) return; /* formulaire pas encore dessiné */
       const qte = Number(form.elements.qte.value) || 1;
       const total = resume.querySelector("[data-total]");
-      if (total) total.textContent = prix(totalFiche(qte));
+      /* en haut, le prix de l'article ; ses ajouts sont détaillés en bas avec le total */
+      if (total) total.textContent = prix(prixTotal(etat.p, qte));
       const bas = zoneExtras.querySelector("[data-extras-total]");
       if (!bas) return;
       const plus = extras();
@@ -895,9 +919,14 @@
           <span>Livraison gratuite. Paiement à la livraison.</span>
           <strong data-total>${prix(p.prix)}</strong>
         </div>`;
+      /* Portefeuille ou coffret : le prix se lit dans le détail, au-dessus du bouton. */
+      resume.querySelector(".order-tot-fiche").hidden = p.type !== "montre";
 
       const majTotal = (qte) => {
         majExtras();
+        const recap = form.querySelector("[data-recap]");
+        recap.hidden = p.type === "montre";
+        if (!recap.hidden) recap.innerHTML = recapHTML([{ nom: p.nom, couleur: etat.couleur || p.couleur, qte, montant: prixTotal(p, qte) }], prixTotal(p, qte));
         const ligne = resume.querySelector("[data-offre]");
         if (!ligne) return;
         const eco = economie(p, qte);
@@ -922,7 +951,7 @@
         resume.querySelector("#of-coul-err").textContent = "";
         majRupture();
         accorder();
-        majExtras();
+        majTotal(Number(resume.querySelector("#of-qte").value) || 1);
         if (etat.surCouleur) etat.surCouleur(nom);
       });
       majTotal(1);
@@ -1125,6 +1154,8 @@
         recap.innerHTML = '<ul class="order-panier">' + Panier.lignes.map(function (l) {
           return "<li><span>" + esc(T(l.nom)) + (l.couleur ? " · " + esc(T(l.couleur)) : "") + " <b>&times;" + l.qte + "</b></span></li>";
         }).join("") + '</ul><div class="order-line order-line-tot"><span>Total</span><strong>' + prix(k.total) + "</strong></div>";
+      } else if (etat.p.type !== "montre") {
+        recap.innerHTML = `<div class="recap">${recapHTML([{ nom: etat.p.nom, couleur: etat.couleur || etat.p.couleur, qte: c.qte, montant: prixTotal(etat.p, c.qte) }], totalFiche(c.qte))}</div>`;
       } else {
         recap.innerHTML = `<ul class="order-panier"><li><span>${esc(T(etat.p.nom))}${etat.couleur ? " · " + esc(T(etat.couleur)) : ""} <b>&times;${c.qte}</b></span></li>${plus.map((x) => `<li><span>${esc(T(x.nom))}${x.couleur ? " · " + esc(T(x.couleur)) : ""} <b>&times;1</b></span></li>`).join("")}</ul>
           <div class="order-line order-line-tot"><span>Total</span><strong>${prix(totalFiche(c.qte))}</strong></div>`;
@@ -1476,7 +1507,7 @@
      les pastilles changent la photo et la couleur envoyée au formulaire. */
 
   function creerCarte(p) {
-    const montre = p.type === "montre";
+    const montre = p.type === "montre"; 
     const teintes = !!p.couleurs;
     const dispos = teintes ? p.couleurs.filter(dispo) : [];
     let c = null; /* rien tant que le client n'a pas touché une pastille */
@@ -1800,6 +1831,7 @@
     let c = teintes.find((x) => x.nom === demandee) || (teintes.length === 1 ? teintes[0] : null);
     const couleur = () => (c ? c.nom : p.couleur || "");
     const photos = () => (c ? c.photos : p.photosToutes || p.photos);
+    const avecMontre = prixMontreAuPanier && p.prixAvecMontre;
 
     const url = `${MC.domaine}/${lienAccessoire(p, p.type === "coffret" ? p.couleur : "")}`;
     document.title = `${p.nom}${p.couleur ? " " + p.couleur : ""}, ${prix(p.prix)} au Maroc | MC Watches`;
@@ -1858,6 +1890,7 @@
               <a class="btn btn-ghost" data-wa target="_blank" rel="noopener">Poser une question</a>
             </div>
           </div>
+          ${avecMontre ? `<p class="offre-lot">Avec une montre dans le même panier : ${prix(p.prixAvecMontre)} au lieu de ${prix(p.prix)}.</p>` : ""}
           ${p.note ? `<p class="detail-desc">${esc(p.note)}</p>` : ""}
 
           <section class="deroule" aria-labelledby="deroule-titre">
@@ -2434,7 +2467,7 @@
         var p = produitDe(l.ref);
         if (!p) return;
         l.qte = Math.min(l.qte, Panier.maxQte(l));
-        var avec = extrasActifs && p.prixAvecMontre && l.qte <= reste[l.type];
+        var avec = prixMontreAuPanier && p.prixAvecMontre && l.qte <= reste[l.type];
         l.prix = avec ? p.prixAvecMontre : p.prix;
         if (avec) reste[l.type] -= l.qte;
       });
@@ -2815,6 +2848,7 @@
         formEl = document.querySelector("[data-form]");
 
     formEl.innerHTML = champsHTML("pg") +
+      '<div class="recap" data-recap aria-live="polite"></div>' +
       '<p class="field-error order-send-error" role="alert"></p>' +
       '<button type="submit" class="btn btn-solid btn-achat pg-envoyer">Commander</button>' +
       '<p class="order-fine">Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.</p>';
@@ -2861,18 +2895,13 @@
         "</div>";
       }).join("");
 
-      /* scope sur la page : le tiroir porte les memes marqueurs */
-      var k = Panier.calcul();
-      page.querySelector("[data-sous]").textContent = prix(k.sousTotal);
-      page.querySelector("[data-tot]").textContent = prix(k.total);
-      var eco = page.querySelector("[data-eco-l]");
-      eco.hidden = k.remise <= 0;
-      if (k.remise > 0) {
-        page.querySelector("[data-eco]").textContent = "− " + prix(k.remise);
-        page.querySelector("[data-eco-txt]").textContent =
-          "Offre lot · " + k.nbMontres + " montres";
-      }
+      formEl.querySelector("[data-recap]").innerHTML = recapPanier(true);
     }
+
+    formEl.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-sup]");
+      if (b) Panier.retirer(+b.getAttribute("data-sup"));
+    });
 
     lignesEl.addEventListener("click", function (e) {
       var t = e.target.closest("[data-moins],[data-plus],[data-sup]");
@@ -2932,8 +2961,10 @@
       var lienMerci = lienWhatsApp(
         T("Bonjour MC Watches, je commande :") + "\n" +
         Panier.lignes.map(function (l) {
-          return "• " + l.ref + (l.couleur ? " " + T(l.couleur) : "") + " x" + l.qte;
+          return "• " + (l.type === "montre" ? l.ref : T(l.nom)) + (l.couleur ? " " + T(l.couleur) : "") + " x" + l.qte + " : " + TPL("{prix} DH", { prix: l.prix * l.qte });
         }).join("\n") +
+        (k.remise > 0 ? "\n" + TPL("Offre lot : -{prix} DH", { prix: k.remise }) : "") +
+        "\n" + T("Livraison gratuite") +
         "\n" + TPL("Total : {total} DH", { total: k.total }) +
         "\n\n" + TPL("Nom : {client}", { client: c.client }) +
         "\n" + TPL("Téléphone : {tel}", { tel: c.tel }) +
@@ -2959,6 +2990,7 @@
           merci.insertBefore(note, merci.children[1] || null);
         }
         envoye = true;
+        merci.querySelector("[data-merci-recap]").innerHTML = recapPanier(false);
         Panier.vider();
         page.hidden = true; cmd.hidden = true; vide.hidden = true;
         merci.hidden = false;
