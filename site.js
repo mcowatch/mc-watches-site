@@ -123,6 +123,13 @@
   const TONS = ["black", "brown"];
   const ensemble = (dossier, ton) => (ton ? photosOuDessin(dossier + "/" + ton) : []);
 
+  /* une photo de chaque liste à tour de rôle : noir, marron, noir… */
+  const melange = (listes) => {
+    const r = [];
+    for (let i = 0; listes.some((l) => l[i]); i++) listes.forEach((l) => { if (l[i]) r.push(l[i]); });
+    return r;
+  };
+
   MC.produits.forEach((p) => {
     if (p.type === "portefeuille") {
       p.couleurs.forEach((c) => {
@@ -131,12 +138,12 @@
       });
       p.couleurs = p.couleurs.filter((c) => c.photos.length);
       p.photosToutes = photosOuDessin("wallets/all colours");
-      p.photosEnsemble = p.couleurs.flatMap((c) => c.photosEnsemble);
+      p.photosEnsemble = melange(p.couleurs.map((c) => c.photosEnsemble));
       if (!extrasActifs && niveau !== "page" || !p.couleurs.length) p.cache = true;
     }
     if (p.type === "coffret") {
       p.photos = photosOuDessin("box");
-      p.photosEnsemble = TONS.flatMap((t) => ensemble("box + watch", t));
+      p.photosEnsemble = melange(TONS.map((t) => ensemble("box + watch", t)));
       if (!extrasActifs && niveau !== "page" || !p.photos.length) p.cache = true;
     }
   });
@@ -151,6 +158,25 @@
     const m = p.couleurs.find((c) => c.nom === nomMontre);
     const port = visibles("portefeuille")[0];
     return (m && m.ensemble && port && port.couleurs.find((c) => c.ensemble === m.ensemble && dispo(c))) || null;
+  };
+  /* Photos des deux ajouts d'une montre, dans la page et le formulaire.
+     Le produit seul d'abord. Les dernières le montrent avec la montre,
+     ou avec la montre ET l'autre ajout quand le client prend les deux. */
+  const vuesAjout = (cle, nomMontre, p, coulPort, lesDeux) => {
+    const montre = p.couleurs.find((c) => c.nom === nomMontre);
+    const tonMontre = montre && montre.ensemble;
+    if (cle === "port") {
+      const port = visibles("portefeuille")[0];
+      const c = port.couleurs.find((x) => x.nom === coulPort);
+      if (!c) return suite(port.photosToutes, port.photosEnsemble);
+      const trois = lesDeux ? ensemble("wallet + box + watch", c.ensemble) : [];
+      return suite(c.photos, trois.length ? trois : c.photosEnsemble);
+    }
+    const box = visibles("coffret")[0];
+    const c = lesDeux && visibles("portefeuille")[0].couleurs.find((x) => x.nom === coulPort);
+    const trois = c ? ensemble("wallet + box + watch", c.ensemble) : [];
+    const deux = tonMontre ? ensemble("box + watch", tonMontre) : [];
+    return suite(box.photos, trois.length ? trois : deux.length ? deux : box.photosEnsemble);
   };
   const sommeExtras = (extras) => extras.reduce((s, x) => s + x.prix, 0);
 
@@ -717,15 +743,11 @@
     };
 
     const majExtras = () => {
-      const port = visibles("portefeuille")[0];
-      const cadrePort = zoneExtras.querySelector("[data-photo-port]");
-      if (cadrePort) {
-        const c = etat.port && etat.choixPort ? etat.choixPort.c : null;
-        poserVignette(cadrePort, c ? suite(c.photos, c.photosEnsemble) : suite(port.photosToutes, port.photosEnsemble), "Photos du portefeuille");
-      }
-      const coffret = visibles("coffret")[0];
-      const cadreCoffret = zoneExtras.querySelector("[data-photo-coffret]");
-      if (cadreCoffret) poserVignette(cadreCoffret, suite(coffret.photos, coffret.photosEnsemble), "Photos du coffret cadeau");
+      const coulPort = etat.port && etat.choixPort ? etat.choixPort.c.nom : "";
+      ["port", "coffret"].forEach((cle) => {
+        const cadre = zoneExtras.querySelector(`[data-photo-${cle}]`);
+        if (cadre) poserVignette(cadre, vuesAjout(cle, etat.couleur, etat.p, coulPort, etat.port && etat.coffret), cle === "port" ? "Photos du portefeuille" : "Photos du coffret cadeau");
+      });
       zoneExtras.querySelectorAll("[data-ex]").forEach((x) => { x.checked = etat[x.dataset.ex]; });
       const choix = zoneExtras.querySelector('[data-ex-choix="port"]');
       if (choix) {
@@ -2022,7 +2044,13 @@
     const completer = racine.querySelector("[data-completer]");
     const ajouts = { port: false, coffret: false, coul: "", auto: true, maj: () => majAjouts() };
     const nomMontre = () => (couleurChoisie ? p.couleurs[ci].nom : "");
+    const vues = (cle) => vuesAjout(cle, nomMontre(), p, ajouts.port ? ajouts.coul : "", ajouts.port && ajouts.coffret);
     const majAjouts = () => {
+      completer.querySelectorAll("[data-voir]").forEach((b) => {
+        const v = vues(b.dataset.voir);
+        poserPhoto(b.querySelector("img"), v[0]);
+        b.querySelector("span").textContent = v.length > 1 ? "1/" + v.length : "+";
+      });
       const plus = (ajouts.port ? portefeuille.prixAvecMontre : 0) + (ajouts.coffret ? coffret.prixAvecMontre : 0);
       const texte = plus ? `Commander · ${prix(p.prix + plus)}` : "Commander";
       racine.querySelector("[data-order]").textContent = texte;
@@ -2057,24 +2085,18 @@
             <em data-etat>Ajouter</em>
           </button>
         </div>`;
-      const vuesPort = portefeuille ? suite(portefeuille.photosToutes, portefeuille.photosEnsemble) : [];
-      const vuesCoffret = coffret ? suite(coffret.photos, coffret.photosEnsemble) : [];
       completer.innerHTML = `
         <h2 id="completer-titre">Complétez votre montre</h2>
         <p>Dans le même colis, livraison gratuite.</p>
-        ${portefeuille ? carteAjout("port", portefeuille, vuesPort) + `
+        ${portefeuille ? carteAjout("port", portefeuille, vues("port")) + `
         <div class="ajout-choix" data-choix role="group" aria-label="Couleur du portefeuille" hidden>
           <div class="extra-choix">${portefeuille.couleurs.map((c) => `<button type="button" data-coul="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span></button>`).join("")}</div>
           <p class="field-error" data-ajout-err role="alert"></p>
           <p class="extra-note">${esc(portefeuille.note)}</p>
         </div>` : ""}
-        ${coffret ? carteAjout("coffret", coffret, vuesCoffret) : ""}`;
-      completer.querySelectorAll("[data-voir]").forEach((b) => b.addEventListener("click", () => {
-        const c = portefeuille && portefeuille.couleurs.find((x) => x.nom === ajouts.coul);
-        const port = b.dataset.voir === "port";
-        ouvrirPhotos(!port ? vuesCoffret : ajouts.port && c ? suite(c.photos, c.photosEnsemble) : vuesPort,
-          port ? "Photos du portefeuille" : "Photos du coffret cadeau", b);
-      }));
+        ${coffret ? carteAjout("coffret", coffret, vues("coffret")) : ""}`;
+      completer.querySelectorAll("[data-voir]").forEach((b) => b.addEventListener("click", () =>
+        ouvrirPhotos(vues(b.dataset.voir), b.getAttribute("aria-label"), b)));
       completer.querySelectorAll("[data-ajout]").forEach((b) => b.addEventListener("click", () => {
         ajouts[b.dataset.ajout] = !ajouts[b.dataset.ajout];
         accorderAjout();
