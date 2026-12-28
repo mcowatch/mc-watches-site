@@ -5,6 +5,11 @@ window.MC_PHOTOS = {
     "box-787aa216c0.jpg",
     "box-ebb83aa48b.jpg"
   ],
+  "box/giftbox": [
+    "box-giftbox-d9d3c179a8.jpg",
+    "box-giftbox-787aa216c0.jpg",
+    "box-giftbox-ebb83aa48b.jpg"
+  ],
   "wallets/all colours": [
     "wallets-all-colours-f8dc57e6b1.jpg",
     "wallets-all-colours-87f46ed217.jpg",
