@@ -2814,6 +2814,23 @@ body:has([data-pg]) .wa-float { display: none; }
 .pied-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 8px; font-family: var(--f-display); font-size: 0.92rem; font-weight: 600; }
 .pied-total strong { font-size: 1.15rem; white-space: nowrap; }
 .pied-total[hidden] { display: none; }
-.order-dialog .extra:has(input:checked) { background: #fff; box-shadow: inset 0 0 0 2px var(--ink); }
-.extra [data-mis] { display: none; margin-top: 2px; color: var(--ink); font-weight: 600; }
-.extra:has(input:checked) [data-mis] { display: block; }
+
+/* Portefeuille et coffret : pas choisi = carte blanche et bouton vide ;
+   choisi = toute la carte change (vert, coche, « Ajouté », « Retirer »).
+   L'or reste réservé à « Commander ».                                  */
+.ajout, .order-dialog .extra { background: #fff; border: 1px solid #CFC9BC; }
+.ajout:has([aria-pressed="true"]), .order-dialog .extra:has(input:checked) { border-color: #17693C; background: #E3F3E8; box-shadow: 0 0 0 2px #17693C; }
+.ajout-btn em, .extra em { display: inline-block; padding: 7px 11px; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); font-family: var(--f-display); font-size: 0.86rem; font-style: normal; font-weight: 600; white-space: nowrap; }
+.ajout-btn em::before, .extra .est-ajouter::before { content: "+ "; }
+.ajout-btn[aria-pressed="true"] em, .extra .est-ajoute { border-color: #17693C; background: #17693C; color: #fff; }
+.ajout-btn[aria-pressed="true"] em::before, .extra .est-ajoute::before { content: "✓ "; }
+.extra em { margin-top: 5px; padding: 4px 9px; }
+.extra .est-ajoute, .extra:has(input:checked) .est-ajouter { display: none; }
+.extra:has(input:checked) .est-ajoute { display: inline-block; }
+.order-dialog .extra input { accent-color: #17693C; }
+.extra-prix { display: grid; justify-items: end; }
+.ajout-oter { display: none; min-height: 40px; padding: 0 12px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.9rem; text-decoration: underline; cursor: pointer; }
+.ajout .ajout-oter { grid-column: 2; justify-self: end; }
+.ajout .voir-photos { grid-row: 1 / span 2; }
+.extra .ajout-oter { padding: 0; }
+.ajout:has([aria-pressed="true"]) .ajout-oter, .extra:has(input:checked) .ajout-oter { display: block; }

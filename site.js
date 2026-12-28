@@ -872,7 +872,7 @@
       }
       const option = (cle, p) => `
         <label class="extra"><input type="checkbox" data-ex="${cle}"><span data-photo-${cle}></span>
-          <span><strong>${esc(p.nom)}</strong><small data-mis>Ajouté</small></span><b>+${prix(p.prixAvecMontre)}</b></label>`;
+          <span><strong>${esc(p.nom)}</strong><em class="est-ajouter">Ajouter</em><em class="est-ajoute">Ajouté</em></span><span class="extra-prix"><b>+${prix(p.prixAvecMontre)}</b><button type="button" class="ajout-oter" data-oter="${cle}" aria-label="${cle === "port" ? "Retirer le portefeuille" : "Retirer le coffret cadeau"}"><span>Retirer</span></button></span></label>`;
       /* pas de « name » : ces cases ne comptent pas comme des champs du formulaire */
       zoneExtras.innerHTML = `
         <h3>Complétez votre commande <small>facultatif</small></h3>
@@ -2353,6 +2353,7 @@
               <small>${x.prix - x.prixAvecMontre} DH de moins avec la montre</small></span>
             <em data-etat>Ajouter</em>
           </button>
+          <button type="button" class="ajout-oter" data-ajout-oter="${cle}" aria-label="${cle === "port" ? "Retirer le portefeuille" : "Retirer le coffret cadeau"}"><span>Retirer</span></button>
         </div>`;
       completer.innerHTML = `
         <h2 id="completer-titre">Complétez votre montre</h2>
@@ -2371,6 +2372,11 @@
         ajouts[b.dataset.ajout] = !ajouts[b.dataset.ajout];
         accorderAjout();
         majAjouts();
+      }));
+      completer.querySelectorAll("[data-ajout-oter]").forEach((b) => b.addEventListener("click", () => {
+        ajouts[b.dataset.ajoutOter] = false;
+        majAjouts();
+        completer.querySelector(`[data-ajout="${b.dataset.ajoutOter}"]`).focus(); /* le lien touché vient de disparaître */
       }));
       completer.querySelectorAll("[data-coul]").forEach((b) => b.addEventListener("click", () => {
         ajouts.coul = b.dataset.coul; ajouts.auto = false;
