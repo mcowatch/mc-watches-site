@@ -2035,6 +2035,7 @@
       const choix = completer.querySelector("[data-choix]");
       if (choix) {
         choix.hidden = !ajouts.port;
+        choix.querySelector("[data-ajout-err]").textContent = "";
         choix.querySelectorAll("[data-coul]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.coul === ajouts.coul)));
       }
     };
@@ -2064,6 +2065,7 @@
         ${portefeuille ? carteAjout("port", portefeuille, vuesPort) + `
         <div class="ajout-choix" data-choix role="group" aria-label="Couleur du portefeuille" hidden>
           <div class="extra-choix">${portefeuille.couleurs.map((c) => `<button type="button" data-coul="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span></button>`).join("")}</div>
+          <p class="field-error" data-ajout-err role="alert"></p>
           <p class="extra-note">${esc(portefeuille.note)}</p>
         </div>` : ""}
         ${coffret ? carteAjout("coffret", coffret, vuesCoffret) : ""}`;
@@ -2160,12 +2162,23 @@
         zone.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
+      if (ajouts.port && !ajouts.coul) {
+        completer.querySelector("[data-ajout-err]").textContent = "Choisissez la couleur du portefeuille.";
+        completer.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      const mis = [p];
       Panier.ajouter(p, p.couleurs[ci].nom, 1);
+      if (ajouts.port) { Panier.ajouter(portefeuille, ajouts.coul, 1); mis.push(portefeuille); }
+      if (ajouts.coffret) { Panier.ajouter(coffret, "", 1); mis.push(coffret); }
       confirmerAjout(racine.querySelector(".detail-actions"));
       pixel("AddToCart", {
-        value: p.prix, currency: "MAD",
-        content_type: "product", content_ids: [refProduit(p)]
+        value: mis.reduce((s, x) => s + (x === p ? x.prix : x.prixAvecMontre), 0), currency: "MAD",
+        content_type: "product", content_ids: mis.map(refProduit)
       });
+      /* c'est dans le panier : la page repart sans ajout */
+      ajouts.port = false; ajouts.coffret = false; ajouts.coul = ""; ajouts.auto = true;
+      majAjouts();
     });
 
     pixel("ViewContent", {
@@ -2201,10 +2214,33 @@
           return l && l.ref && Number(l.qte) > 0;
         }) : [];
       } catch (e) { this.lignes = []; }
+      this.regler();
       return this.lignes;
     },
 
+    /* Portefeuille et coffret : le prix « avec montre » vaut pour un de
+       chaque par montre du panier. Montre retirée = prix normal.    */
+    maxQte: function (l) {
+      return l.type === "portefeuille" || l.type === "coffret" ? Math.max(1, this.nbMontres()) : 20;
+    },
+    nbMontres: function () {
+      return this.lignes.reduce(function (s, l) { return s + (l.type === "montre" ? l.qte : 0); }, 0);
+    },
+    regler: function () {
+      var reste = { portefeuille: this.nbMontres(), coffret: this.nbMontres() };
+      this.lignes.forEach(function (l) {
+        if (!(l.type in reste)) return;
+        var p = produitDe(l.ref);
+        if (!p) return;
+        l.qte = Math.min(l.qte, Panier.maxQte(l));
+        var avec = extrasActifs && p.prixAvecMontre && l.qte <= reste[l.type];
+        l.prix = avec ? p.prixAvecMontre : p.prix;
+        if (avec) reste[l.type] -= l.qte;
+      });
+    },
+
     enregistrer: function () {
+      this.regler();
       try { localStorage.setItem(PANIER_CLE, JSON.stringify(this.lignes)); } catch (e) {}
       document.dispatchEvent(new CustomEvent("panier:maj"));
     },
@@ -2614,7 +2650,7 @@
             '<div class="pan-qte">' +
               '<button type="button" data-moins="' + i + '" aria-label="Retirer un">&minus;</button>' +
               "<span>" + l.qte + "</span>" +
-              '<button type="button" data-plus="' + i + '" aria-label="Ajouter un">+</button>' +
+              '<button type="button" data-plus="' + i + '" aria-label="Ajouter un"' + (l.qte >= Panier.maxQte(l) ? " disabled" : "") + '>+</button>' +
               '<button type="button" class="pan-sup" data-sup="' + i + '">Retirer</button>' +
             "</div>" +
           "</div>" +

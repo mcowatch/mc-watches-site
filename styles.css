@@ -2770,3 +2770,4 @@ body:has([data-pg]) .wa-float { display: none; }
 .grand-photos .avis-pages figcaption { margin: 0; direction: ltr; font-family: var(--f-display); font-size: 0.875rem; }
 @media (hover: hover) { .grand-photos .avis-page-btn { display: grid; } }
 .extra-note { margin: 6px 0 10px; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
+.pan-qte button:disabled { opacity: 0.35; cursor: not-allowed; }

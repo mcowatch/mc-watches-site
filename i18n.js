@@ -49,6 +49,7 @@
     "Dans le même colis, livraison gratuite.": "في نفس الطرد، والتوصيل مجاني.",
     "Ajouter": "أضف",
     "Ajouté": "تمت الإضافة",
+    "Choisissez la couleur du portefeuille.": "اختاروا لون المحفظة.",
     "Total, livraison gratuite": "المجموع، التوصيل مجاني",
     "Portefeuille : modèle à confirmer avec une photo.": "المحفظة: الموديل يُؤكد بصورة.",
     "Coffret cadeau": "علبة هدية",
