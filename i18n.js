@@ -543,9 +543,6 @@
     "Quantité : {qte}": "الكمية: {qte}",
     "Prix : {prix} DH (livraison gratuite)": "الثمن: {prix} درهم (توصيل مجاني)",
     "Total : {total} DH": "المجموع: {total} درهم",
-    "{prix} DH": "{prix} درهم",
-    "Offre lot : -{prix} DH": "عرض المجموعة: -{prix} درهم",
-    "Votre commande": "طلبك",
     "Nom : {client}": "الاسم: {client}",
     "Téléphone : {tel}": "الهاتف: {tel}",
     "Ville : {ville}": "المدينة: {ville}",
@@ -560,7 +557,6 @@
      $1 et $2 reprennent les chiffres trouvés dans l'ordre.        */
 
   var MOTIFS = [
-    [/^Avec une montre dans le même panier : (\d+) DH au lieu de (\d+) DH\.$/, "مع ساعة في نفس السلة: $1 درهم بدل $2 درهم."],
     [/^\+(\d+) DH$/, "+$1 درهم"],
     [/^Commander · (\d+) DH$/, "اطلب · $1 درهم"],
     [/^(\d+) DH de moins avec la montre$/, "أقل بـ $1 درهم مع الساعة"],
