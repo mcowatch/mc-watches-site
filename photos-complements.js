@@ -22,7 +22,6 @@ window.MC_PHOTOS = {
     "wallet-box-watch-black-067faed8dd.jpg",
     "wallet-box-watch-black-8a268f44af.jpg",
     "wallet-box-watch-black-06f538077a.jpg",
-    "wallet-box-watch-black-cf1b5dc6bf.jpg",
     "wallet-box-watch-black-24c315c4dd.jpg"
   ],
   "wallet + box + watch/brown": [
