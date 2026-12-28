@@ -1,5 +1,8 @@
 /* Ecrit par _outils/complements.py : ne pas modifier a la main. */
 window.MC_PHOTOS = {
+  "box/essai": [
+    "box-essai-5c21b7a40c.jpg"
+  ],
   "box/noir": [
     "box-noir-f6e15ce745.jpg",
     "box-noir-5c21b7a40c.jpg"
@@ -25,6 +28,17 @@ window.MC_PHOTOS = {
   ],
   "wallets/brown": [
     "wallets-brown-5930e4ddc0.jpg"
+  ],
+  "wallets/vert": [
+    "wallets-vert-f6e15ce745.jpg"
   ]
 };
-window.MC_VIDEOS = {};
+window.MC_VIDEOS = {
+  "wallets": [
+    {
+      "h": 1280,
+      "l": 720,
+      "nom": "wallets-video-20907b061a"
+    }
+  ]
+};
