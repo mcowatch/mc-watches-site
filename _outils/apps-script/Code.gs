@@ -139,6 +139,18 @@ function verifierLigne() {
 
 /* ======================= COMMANDES ======================= */
 
+var C_PORTE_FR = 26, C_PORTE_CC = 20; // Z / T : « N° portefeuille » (N1…M3), choisi par le client sur WhatsApp
+var RE_PORTE = /portefeuille(\s*-?\s*[abc]\b)?(\s*-?\s*(noir|marron)\b)?/ig;
+
+/** Commande avec portefeuille : met le numéro dans le texte produit ; sans numéro → bloque la création du colis. */
+function appliquerPortefeuille_(cmd, numero) {
+  if (!/portefeuille/i.test(cmd.produits)) return;
+  var nums = String(numero || '').toUpperCase().split(/[^NM0-9]+/).filter(function (x) { return /^[NM]\d$/.test(x); });
+  var nb = (cmd.produits.match(RE_PORTE) || []).length, i = 0;
+  if (nums.length < nb) { cmd.manquePorte = 'N° PORTEFEUILLE manquant (client choisit sur WhatsApp)'; return; }
+  cmd.produits = cmd.produits.replace(RE_PORTE, function () { return 'Portefeuille ' + nums[i++]; });
+}
+
 function lireCommandes_(nom, dist) {
   var sh = SpreadsheetApp.getActive().getSheetByName(nom);
   if (!sh || sh.getLastRow() < 2) return [];
@@ -148,6 +160,7 @@ function lireCommandes_(nom, dist) {
   var out = [];
   if (nom === FR) {
     var v = sh.getRange(2, 1, n, C_CODE + NOUV.length - 1).getValues();
+    var porte = sh.getRange(2, C_PORTE_FR, n, 1).getValues();
     v.forEach(function (r, i) {
       if (!r[0]) return;
       var cmd = {
@@ -159,11 +172,13 @@ function lireCommandes_(nom, dist) {
         reference: 'CMD-' + ('00' + (i + 1)).slice(-3)
       };
       cmd.produits = produits_(cmd.ref, cmd.couleur, cmd.qte);
+      appliquerPortefeuille_(cmd, porte[i][0]);
       completer_(cmd, dist, corr, frais);
       out.push(cmd);
     });
   } else {
     var w = sh.getRange(2, 1, n, CC_CODE + NOUV_C.length - 1).getValues();
+    var porteC = sh.getMaxColumns() >= C_PORTE_CC ? sh.getRange(2, C_PORTE_CC, n, 1).getValues() : [];
     w.forEach(function (r, i) {
       if (!r[0] && !String(r[4]).trim()) return; // ligne collée (A) ou tapée à la main (E…)
       var cmd = {
@@ -172,6 +187,7 @@ function lireCommandes_(nom, dist) {
         produits: String(r[8]).trim(), reference: String(r[9]).trim() || ('WA-' + (i + 2)),
         code: String(r[CC_CODE - 1]).trim()
       };
+      appliquerPortefeuille_(cmd, porteC[i] ? porteC[i][0] : '');
       completer_(cmd, dist, corr, frais);
       out.push(cmd);
     });
@@ -191,6 +207,7 @@ function completer_(cmd, dist, corr, frais) {
   if (!cmd.adresse || cmd.adresse.length < 3) p.push('ADRESSE manquante');
   if (!cmd.produits) p.push('PRODUIT manquant');
   if (!(cmd.montant > 0)) p.push('MONTANT manquant');
+  if (cmd.manquePorte) p.push(cmd.manquePorte);
   cmd.problemeSansM = p.join(' · ').trim();
   if (cmd.aVerifier) p.push('⚠ À vérifier : ' + cmd.aVerifier);
   cmd.probleme = p.join(' · ').trim();
@@ -629,6 +646,43 @@ function trouverVille(tapee, adresse, dist, corr) {
 
 function installerPhase2() { installerPhase2_(); tourner(); }
 
+/** UNE FOIS (accord de Sabah) : portefeuilles numérotés (N1–N3 noir, M1–M3 marron) et coffret cadeau NEUTRES deviennent des produits suivis.
+ *  Stock : 7 lignes après Boîte 12 (Compté / date / coût VIDES = à donner par Sabah). Colonne « N° portefeuille » (FR Z, Coller ici T). */
+function migrerExtras() {
+  var ss = SpreadsheetApp.getActive(), st = ss.getSheetByName(T_STOCK), co = ss.getSheetByName(T_COUTS);
+  if (st.getRange(30, 1).getValue() === 'Portefeuille N1') return 'déjà fait';
+  if (st.getRange(29, 1).getValue() !== 'Boîte 12') throw new Error('Stock pas dans la forme attendue (ligne 29 ≠ Boîte 12)');
+  st.insertRowsAfter(29, 7);   // les lignes manuelles (portefeuilles du 26 déc., Benyar, coffret test) descendent, formules suivies
+  var nums = ['N1', 'N2', 'N3', 'M1', 'M2', 'M3'];
+  var rows = nums.map(function (x) { return ['Portefeuille ' + x, '-', '', '', 0]; }).concat([['Coffret cadeau', '-', '', '', 0]]);
+  st.getRange(30, 1, 7, 5).setValues(rows);
+  st.getRange(30, 3, 7, 3).setBackground('#fff4d6');
+  // coûts : une ligne par numéro, coût vide = INCONNU (profit non calculé) jusqu'au chiffre de Sabah
+  var r = 20; while (co.getRange(r, 1).getValue() !== '') r++;
+  var cr = nums.map(function (x) { return ['Portefeuille ' + x, '', '', 'INCONNU – pièce neutre, coût à donner par Sabah']; })
+    .concat([['Coffret cadeau', '', '', 'INCONNU – pièce neutre, coût à donner par Sabah']]);
+  co.getRange(r, 1, cr.length, 4).setValues(cr);
+  co.getRange(r, 2, cr.length, 2).setBackground('#fff4d6');
+  // colonne « N° portefeuille » (liste N1…M3) dans les deux onglets de commandes
+  var regle = SpreadsheetApp.newDataValidation().requireValueInList(nums).setAllowInvalid(true).build();
+  var fr = ss.getSheetByName(FR), cc = ss.getSheetByName(COLLER);
+  [[fr, C_PORTE_FR], [cc, C_PORTE_CC]].forEach(function (f) {
+    if (f[0].getMaxColumns() < f[1]) f[0].insertColumnsAfter(f[0].getMaxColumns(), f[1] - f[0].getMaxColumns());
+    f[0].getRange(1, f[1]).setValue('N° portefeuille').setFontWeight('bold').setBackground('#fff4d6')
+      .setNote('Commande avec portefeuille : envoyez les photos numérotées, tapez ici le numéro choisi (N1…M3) AVANT « Confirmé ». Sans numéro, le colis n\'est pas créé.');
+    f[0].getRange(2, f[1], Math.max(1, f[0].getMaxRows() - 1), 1).setDataValidation(regle);
+  });
+  // lien WhatsApp (col K) : référence multi-articles → on montre la référence ; portefeuille → demander le numéro
+  var fk = fr.getRange('K1').getFormula(), ancien = '"* اللون: "&C:C';
+  if (fk.indexOf(ancien) >= 0) fk = fk.replace(ancien, 'IF(OR(REGEXMATCH(TO_TEXT(B:B)," x[0-9]"),TO_TEXT(C:C)=""),"* الطلب: "&B:B,"* اللون: "&C:C)');
+  var fin = '&CHAR(10)&CHAR(10)&"واش كلشي صحيح؟ 😊"';
+  if (fk.indexOf(fin) >= 0 && fk.indexOf('portefeuille') < 0) fk = fk.replace(fin,
+    '&IF(REGEXMATCH(LOWER(TO_TEXT(B:B)),"portefeuille"),CHAR(10)&CHAR(10)&"👛 غادي نصيفطو ليك دابا تصاور ديال المحافظ اللي عندنا، كل وحدة بالرقم ديالها. عافاك جاوبنا برقم المحفظة اللي بغيتي (مثلا N2).","")' + fin);
+  fr.getRange('K1').setFormula(fk);
+  tourner();
+  return 'ok';
+}
+
 if (typeof module !== 'undefined') module.exports = { trouverCouleur_: trouverCouleur_, lireArticles: lireArticles, normTel: normTel, norm: norm, trouverVille: trouverVille, produits_: produits_, chercherColis: chercherColis };
 
 /* =====================================================================
@@ -652,18 +706,24 @@ var CATALOGUE = [
   ['MC-08', ['Marron', 'Noir cadran blanc', 'Gris', 'Bleu', 'Vert', 'Noir cadran noir']],
   ['MC-09', ['Blanc', 'Noir', 'Vert']],
   ['Boîte 6', ['-']],
-  ['Boîte 12', ['-']]
+  ['Boîte 12', ['-']],
+  // portefeuilles : numéro neutre choisi par le client sur WhatsApp (N = noir, M = marron), tapé en « N° portefeuille »
+  ['Portefeuille N1', ['-']], ['Portefeuille N2', ['-']], ['Portefeuille N3', ['-']],
+  ['Portefeuille M1', ['-']], ['Portefeuille M2', ['-']], ['Portefeuille M3', ['-']],
+  ['Coffret cadeau', ['-']]
 ];
 
 /** Texte produit (commande ou Sendit) → [{modele, couleur, qte}] ; couleur '?' si inconnue. */
 function lireArticles(texte, couleurCol) {
   var out = [], t = String(texte || '');
-  // découper à chaque « MC-0x » (et « boîte ») : « montre MC08 noir MC05 BLANC » = 2 articles
-  var re = /(mc\s*-?\s*0?\d|bo[iî]te)/ig, pos = [], m;
+  // découper à chaque « MC-0x », « boîte », « portefeuille », « coffret » : « montre MC08 noir MC05 BLANC » = 2 articles
+  var re = /(mc\s*-?\s*0?\d|bo[iî]te|portefeuille|coffret)/ig, pos = [], m;
   while ((m = re.exec(t)) !== null) pos.push(m.index);
   pos.forEach(function (p0, j) {
     var seg = t.slice(p0, j + 1 < pos.length ? pos[j + 1] : t.length), n = norm(seg), modele;
     if (/^bo/.test(n)) modele = /12/.test(n) ? 'Boîte 12' : 'Boîte 6';
+    else if (/^portefeuille/.test(n)) { var nm = n.match(/^portefeuille\s*-?\s*([nm])\s*(\d)/); modele = nm ? 'Portefeuille ' + nm[1].toUpperCase() + nm[2] : 'Portefeuille'; }
+    else if (/^coffret/.test(n)) modele = 'Coffret cadeau';
     else modele = 'MC-0' + n.match(/mc\s*-?\s*0?(\d)/)[1];
     var q = 1, mq = seg.match(/x\s*(\d+)/i) || seg.match(/[a-z](\d)\s*[|,-]?\s*$/i);
     if (mq) q = parseInt(mq[1], 10) || 1;
@@ -840,7 +900,7 @@ function lireFactures_(k) {
 
 function lireCouts_() {
   var sh = SpreadsheetApp.getActive().getSheetByName(T_COUTS);
-  var v = sh.getRange(2, 1, 11, 4).getValues(), p = sh.getRange(2, 6, 6, 2).getValues();
+  var v = sh.getRange(2, 1, 29, 4).getValues().filter(function (r) { return r[0] !== '' && r[2] !== '' || /^(MC-|Bo)/.test(r[0]); }), p = sh.getRange(2, 6, 6, 2).getValues();
   var prod = {};
   v.forEach(function (r) { prod[r[0]] = { prix: Number(r[1]) || 0, cout: r[2] === '' ? null : Number(r[2]), statut: r[3] }; });
   return { prod: prod, outils: Number(p[0][1]) || 0, carton1: Number(p[1][1]) || 0, carton2: Number(p[2][1]) || 0,
@@ -1558,4 +1618,29 @@ function doGet(e) {
     return out({ ok: true });
   }
   return out({ ok: false, erreur: 'action' });
+}
+
+/** Test sans écriture (ni feuille, ni Sendit, ni message) : lecture des nouvelles commandes avec extras. */
+function testExtras() {
+  var cas = [
+    ['MC-08', 'Marron', 1, '', 'montre seule'],
+    ['MC-08 Marron x1 | Portefeuille Noir x1', 'Marron, Noir', 2, 'N2', 'montre + portefeuille'],
+    ['MC-08 Marron x1 | Coffret cadeau x1', 'Marron', 2, '', 'montre + coffret'],
+    ['MC-08 Marron x1 | Portefeuille Noir x1 | Coffret cadeau x1', 'Marron, Noir', 3, 'N1', 'les trois'],
+    ['MC-08 Marron x1 | Portefeuille Noir x1 | Coffret cadeau x1', 'Marron, Noir', 3, '', 'les trois SANS numéro'],
+    ['Portefeuille', 'Noir', 1, 'N3', 'portefeuille seul'],
+    ['Coffret cadeau', '', 1, '', 'coffret seul'],
+    ['MC-08 Marron x2 | Portefeuille Noir x1 | Coffret cadeau x1', 'Marron, Noir', 4, 'M1', 'deux montres + extras']
+  ];
+  var k = lireCouts_(), out = [];
+  cas.forEach(function (c) {
+    var cmd = { produits: produits_(c[0], c[1], c[2]) };
+    appliquerPortefeuille_(cmd, c[3]);
+    var a = lireArticles(cmd.produits, c[1]);
+    out.push(c[4] + ' → colis « ' + cmd.produits + ' » · ' + (cmd.manquePorte || 'OK') + ' · ' +
+      a.map(function (x) { return x.modele + '/' + x.couleur + '×' + x.qte + (k.prod[x.modele] && k.prod[x.modele].cout !== null ? '' : ' (coût INCONNU)'); }).join(', ') +
+      ' · emballage ' + emballage_(a, k).dh + ' DH');
+  });
+  Logger.log(out.join('\n'));
+  return out.join('\n');
 }
