@@ -2883,3 +2883,14 @@ body:has([data-pg]) .wa-float { display: none; }
 .card-pack .extra-choix { margin-bottom: 12px; }
 .card-pack .extra-choix button { font-size: 0.88rem; line-height: 1.25; }
 .packs-fiche .note-montre { margin-top: 14px; }
+
+/* Formulaire d'un pack : les articles d'abord, puis les coordonnées */
+.form-pack .oc-coul { grid-template-columns: 60px minmax(0, 1fr); gap: 14px; align-items: center; margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.form-pack .oc-choix strong { display: block; font-family: var(--f-display); font-size: 0.95rem; }
+.form-pack .oc-choix .field-error:empty { display: none; }
+.pack-prix { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 12px; font-family: var(--f-display); font-weight: 600; }
+.pack-prix s { color: var(--muted); font-weight: 400; }
+.pack-prix strong { font-size: 1.35rem; white-space: nowrap; }
+.form-pack .pack-eco { margin: 2px 0 6px; text-align: end; }
+.form-pack .pack-suite { margin: 18px 0 0; padding-top: 14px; border-top: 2px solid var(--ink); font-size: 1.1rem; }
+.form-pack .voir-photos { width: 60px; height: 80px; }
