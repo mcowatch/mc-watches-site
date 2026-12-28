@@ -1543,7 +1543,11 @@
 
     const bouton = carte.querySelector("[data-order]");
     if (teintes ? !dispos.length : p.epuise) { bouton.disabled = true; bouton.textContent = "épuisé"; }
-    bouton.addEventListener("click", () => ouvrirCommande(p, teintes ? (c ? c.nom : "") : p.couleur || ""));
+    bouton.addEventListener("click", () => {
+      /* une seule couleur : rien à choisir, elle part quand même avec la commande */
+      const seule = teintes && p.type !== "montre" && p.couleurs.length === 1 ? p.couleurs[0] : null;
+      ouvrirCommande(p, teintes ? ((c || seule || {}).nom || "") : p.couleur || "");
+    });
 
     maj();
     return carte;
