@@ -1910,7 +1910,7 @@
             ${k.plus.map((x) => `<li><span>${esc(x.nom)}</span>${x.couleur ? ` · <span>${esc(x.couleur)}</span>` : ""}</li>`).join("")}
           </ul>
           ${k.couleurs.length ? `
-          <div class="extra-choix" role="group" aria-label="Choisir une couleur">${btnToutes(k)}${k.couleurs.map((x) => `<button type="button" data-teinte="${esc(x.nom)}" aria-pressed="false"><i style="${style(x)}"></i><span>${esc(x.nom)}</span></button>`).join("")}</div>
+          <div class="extra-choix" role="group" aria-label="Choisir une couleur">${k.couleurs.map((x) => `<button type="button" data-teinte="${esc(x.nom)}" aria-pressed="false"><i style="${style(x)}"></i><span>${esc(x.nom)}</span></button>`).join("")}</div>
           <p class="card-epuise" aria-live="polite" hidden><span data-nom></span> <span>épuisé</span></p>` : ""}
           <p class="card-price">${prix(k.prix)} <s>${prix(k.separe)}</s></p>
           <p class="pack-eco">Vous économisez ${prix(k.separe - k.prix)}</p>
@@ -1926,13 +1926,13 @@
       c = x;
       if (car) car.reset();
       carte.querySelectorAll("a[data-lien]").forEach((a) => { a.href = lien(); });
-      carte.querySelectorAll("[data-teinte], [data-toutes]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.teinte || "") === (c ? c.nom : ""))));
+      carte.querySelectorAll("[data-teinte]").forEach((b) => b.setAttribute("aria-pressed", String(!!c && b.dataset.teinte === c.nom)));
       const note = carte.querySelector(".card-epuise");
       if (!note) return;
       note.hidden = !epuisee();
       note.querySelector("[data-nom]").textContent = c ? c.nom : "";
     };
-    carte.querySelectorAll("[data-teinte], [data-toutes]").forEach((b) => b.addEventListener("click", () => {
+    carte.querySelectorAll("[data-teinte]").forEach((b) => b.addEventListener("click", () => {
       const x = k.couleurs.find((y) => y.nom === b.dataset.teinte) || null;
       poser(x === c ? null : x);
     }));
