@@ -10,6 +10,14 @@
   const MC = window.MC;
   if (!MC) return;
 
+  /* Téléphones d'avant 2018 : flatMap n'y existe pas, et sans lui la page reste vide. */
+  if (!Array.prototype.flatMap) {
+    Object.defineProperty(Array.prototype, "flatMap", {
+      value: function (f, soi) { return Array.prototype.concat.apply([], this.map(f, soi)); },
+      configurable: true, writable: true
+    });
+  }
+
   /* ---------- Mode test ----------
      Vos propres commandes de test faussent le pixel et apprennent à Meta
      à chercher des gens qui vous ressemblent, pas des acheteurs.
