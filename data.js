@@ -33,10 +33,6 @@ window.MC = {
   // Un produit sans photo reste toujours invisible pour les clients.
   accessoires: "page",
 
-  // Une montre dans le panier : un portefeuille et un coffret par montre
-  // passent au prix « prixAvecMontre ». false = toujours le prix normal.
-  prixAvecMontreAuPanier: true,
-
   // Avis clients : la même liste sur l'accueil et sous chaque montre.
   // SEULEMENT de vrais avis, avec l'accord du client, sur des captures où
   // nom, numéro et adresse sont cachés. Liste vide = rien ne s'affiche.
