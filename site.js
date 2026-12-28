@@ -689,7 +689,6 @@
             <button type="button" class="order-close" aria-label="Fermer">${ICON_CLOSE}</button>
           </div>
 
-          <div class="recap recap-cmd" data-cmd hidden></div>
           <div class="order-summary"></div>
 
           ${champs}
