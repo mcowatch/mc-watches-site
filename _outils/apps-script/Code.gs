@@ -837,6 +837,17 @@ function majPhase2_(colis) {
     p.horsSite = !liesCodes[p.code];
     p.articles = artCmd[p.code] || lireArticles(p.products, '');
   });
+  // Livraison en main propre (Sabah livre lui-même) : Statut « Livré main propre », sans colis Sendit.
+  // Comptée comme un colis LIVRÉ fictif : CA = prix de la ligne, 0 DH Sendit, emballage compté, sort du stock.
+  // N'apparaît pas dans l'onglet Sendit (écrit avant), aucun colis n'est créé (seul « Confirmé » en crée).
+  cmds.forEach(function (c) {
+    if (!/^livr[ée] main propre/i.test(c.statut) || c.code || !c.ts) return;
+    colis.liste.push({
+      code: 'MAIN-' + c.reference, status: 'DELIVERED', statusReturn: '', name: c.nom, tel: c.tel, tel9: String(c.tel || '').slice(-9),
+      amount: parseFloat(String(c.prix).replace(',', '.')) || 0, fee: 0, ville: c.villeSendit || c.villeTapee, products: c.produits,
+      reference: c.reference, created: c.ts, last: c.ts, exclu: false, horsSite: false, mainPropre: true, articles: c.articles
+    });
+  });
   var couts = lireCouts_();
   var factures = [];
   try { factures = lireFactures_(couts); } catch (e) { factures = []; journal_('Virements', '', '', 'ERREUR', String(e).slice(0, 300)); }
@@ -1276,7 +1287,7 @@ function majToutes_(cmds, autres, colis) {
       c.code, p ? (ISSUE[p.status] || p.status) : '', 'Coller ici L' + c.row]);
   });
   colis.liste.forEach(function (p) {
-    if (p.exclu || pris[p.code]) return;
+    if (p.exclu || pris[p.code] || p.mainPropre) return; // main propre : déjà la ligne de la commande
     rows.push([p.created, 'Sendit seulement (hors feuille)', p.reference, p.name, p.tel, p.ville, p.products, p.amount, '',
       p.code, ISSUE[p.status] || p.status, 'Sendit (auto)']);
   });
