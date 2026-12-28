@@ -5,7 +5,19 @@ window.MC_PHOTOS = {
     "box-787aa216c0.jpg",
     "box-ebb83aa48b.jpg"
   ],
+  "box + watch/black": [
+    "box-watch-black-5ec8f97091.jpg",
+    "box-watch-black-2f6636df6a.jpg"
+  ],
+  "box + watch/brown": [
+    "box-watch-brown-0cd3de6c39.jpg"
+  ],
   "wallet + box + watch/black": [
+    "wallet-box-watch-black-aa89912836.jpg",
+    "wallet-box-watch-black-cd5d09490a.jpg",
+    "wallet-box-watch-black-c01ab232d9.jpg",
+    "wallet-box-watch-black-6760268bf0.jpg",
+    "wallet-box-watch-black-ad0463021f.jpg",
     "wallet-box-watch-black-031c25ad6d.jpg",
     "wallet-box-watch-black-067faed8dd.jpg",
     "wallet-box-watch-black-8a268f44af.jpg",
