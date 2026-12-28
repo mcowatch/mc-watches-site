@@ -2800,8 +2800,7 @@ body:has([data-pg]) .wa-float { display: none; }
 .pg-commande { margin-top: 30px; padding-top: 26px; }
 .product-page .detail-info > .more-link { order: 99; }
 
-/* Montre avec ajouts : la commande détaillée, en haut du formulaire et au-dessus du bouton */
-.recap-cmd { margin: 0; border-top: 0; padding-top: 4px; }
+/* Montre avec ajouts : la commande détaillée au-dessus du bouton */
 .recap .cmd-ligne { gap: 12px; padding: 6px 0; }
 .cmd-ligne img { flex: none; width: 42px; height: 56px; object-fit: contain; background: #E9E3D6; }
 .cmd-ligne > div:first-of-type { flex: 1; min-width: 0; font-family: var(--f-display); }
@@ -2811,7 +2810,7 @@ body:has([data-pg]) .wa-float { display: none; }
 .cmd-info .a-choisir { color: #9B1C1C; }
 .cmd-prix { display: grid; justify-items: end; font-family: var(--f-display); font-weight: 600; }
 .recap .cmd-prix .recap-sup { min-height: 32px; padding: 0; font-weight: 400; }
-.avec-ajouts .order-product, .avec-ajouts .order-tot-fiche { display: none; }
+.avec-ajouts .order-tot-fiche { display: none; }
 .pied-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 8px; font-family: var(--f-display); font-size: 0.92rem; font-weight: 600; }
 .pied-total strong { font-size: 1.15rem; white-space: nowrap; }
 .pied-total[hidden] { display: none; }
