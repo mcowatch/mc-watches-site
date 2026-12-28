@@ -2782,3 +2782,20 @@ body:has([data-pg]) .wa-float { display: none; }
 .pan-l[hidden] { display: none; }
 .card .piste { cursor: pointer; }
 .product-page .detail-info > .more-link { text-align: start; }
+
+/* Détail de la commande, au-dessus du bouton et après l'envoi */
+.recap { grid-column: 1 / -1; margin: 6px 0 14px; padding: 14px 0 0; border-top: 2px solid var(--ink); }
+.recap[hidden], .order-tot-fiche[hidden] { display: none; }
+.recap-titre { margin: 0 0 6px; font-family: var(--f-display); font-weight: 600; }
+.recap ul { margin: 0; padding: 0; list-style: none; }
+.recap li { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--line); }
+.recap-nom { flex: 1; min-width: 0; }
+.recap-prix { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.recap-eco { color: var(--gold-ink); }
+.recap .recap-sup { min-width: 0; min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; text-decoration: underline; cursor: pointer; }
+.recap-total { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 0; font-family: var(--f-display); font-weight: 600; }
+.recap-total strong { font-size: 1.35rem; white-space: nowrap; }
+.pg { grid-template-columns: 1fr; max-width: 620px; }
+.pg-continuer { width: auto; justify-self: start; margin-top: 0; }
+.pg-commande { margin-top: 30px; padding-top: 26px; }
+.product-page .detail-info > .more-link { order: 99; }
