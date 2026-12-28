@@ -54,6 +54,7 @@
     "Ajouter": "أضف",
     ", assorti à votre montre": "، متناسقة مع ساعتكم",
     "Choisissez la couleur": "اختاروا اللون",
+    "Toutes les couleurs": "كل الألوان",
     "Ajouté": "تمت الإضافة",
     "Choisissez la couleur du portefeuille.": "اختاروا لون المحفظة.",
     "Total, livraison gratuite": "المجموع، التوصيل مجاني",

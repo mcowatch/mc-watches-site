@@ -184,6 +184,10 @@
     const c = cle === "port" && p.couleurs.find((x) => x.nom === coulPort);
     return (c ? c.photos : p.photosToutes || p.photos).slice(0, 6);
   };
+  /* Revenir à toutes les couleurs d'un portefeuille : ce bouton, ou
+     toucher une seconde fois la couleur choisie.                   */
+  const btnToutes = (p) => (p.couleurs.length > 1
+    ? '<button type="button" class="toutes" data-toutes aria-pressed="false"><i></i><span>Toutes les couleurs</span></button>' : "");
   /* La couleur du portefeuille, écrite en toutes lettres au-dessus des
      boutons : assortie à la montre, choisie autrement, ou à choisir.  */
   const poserPhrase = (cadre, montre, coulMontre, coul) => {
@@ -828,6 +832,8 @@
         poserPhrase(choix.querySelector("[data-phrase]"), etat.p, etat.couleur, coulPort);
         choix.querySelectorAll("[data-port]").forEach((b) =>
           b.setAttribute("aria-pressed", String(!!etat.choixPort && b.dataset.port === etat.choixPort.c.nom)));
+        const toutes = choix.querySelector("[data-toutes]");
+        if (toutes) toutes.setAttribute("aria-pressed", String(!etat.choixPort));
       }
       if (etat.ajouts) {
         etat.ajouts.port = etat.port; etat.ajouts.coffret = etat.coffret;
@@ -856,12 +862,11 @@
     };
 
     /* La couleur du portefeuille suit la montre tant que le client ne
-       l'a pas choisie lui-même.                                     */
+       l'a pas choisie, ou retirée, lui-même.                        */
     const accorder = () => {
-      if (!etat.port || !(etat.portAuto || !etat.choixPort)) return;
+      if (!etat.port || !etat.portAuto) return;
       const c = accordPort(etat.p, etat.couleur);
-      if (c) { etat.choixPort = { p: visibles("portefeuille")[0], c: c }; etat.portAuto = true; }
-      else if (etat.portAuto) { etat.choixPort = null; }
+      etat.choixPort = c ? { p: visibles("portefeuille")[0], c: c } : null;
     };
 
     const dessinerExtras = () => {
@@ -889,7 +894,7 @@
         ${port ? `${option("port", port)}
         <div class="extra-choix" data-ex-choix="port" role="group" aria-label="Couleur du portefeuille" hidden>
           <p class="choix-phrase" data-phrase aria-live="polite"></p>
-          ${port.couleurs.map((c) => `<button type="button" data-port="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<em>épuisé</em>"}</button>`).join("")}
+          ${btnToutes(port)}${port.couleurs.map((c) => `<button type="button" data-port="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<em>épuisé</em>"}</button>`).join("")}
         </div>
         <p class="field-error" data-ex-err="port" role="alert"></p>
         <p class="extra-note" data-ex-note hidden>${esc(port.note)}</p>` : ""}
@@ -902,8 +907,10 @@
         accorder();
         majExtras();
       }));
-      zoneExtras.querySelectorAll("[data-port]").forEach((b) => b.addEventListener("click", () => {
-        etat.choixPort = { p: port, c: port.couleurs.find((c) => c.nom === b.dataset.port) };
+      zoneExtras.querySelectorAll("[data-port], [data-toutes]").forEach((b) => b.addEventListener("click", () => {
+        const c = port.couleurs.find((x) => x.nom === b.dataset.port);
+        const retire = !c || (port.couleurs.length > 1 && etat.choixPort && etat.choixPort.c === c);
+        etat.choixPort = retire ? null : { p: port, c: c };
         etat.portAuto = false;
         zoneExtras.querySelector('[data-ex-err="port"]').textContent = "";
         majExtras();
@@ -1625,14 +1632,23 @@
     const zone = carte.querySelector(".swatches");
     /* les couleurs en stock d'abord ; les épuisées, barrées, se
        choisissent aussi                                             */
+    const peutRetirer = p.type === "portefeuille" && !!zone; /* zone : plusieurs couleurs */
+    const choisir = (x) => {
+      c = peutRetirer && x === c ? null : x;
+      zone.querySelectorAll("button").forEach((s) => s.setAttribute("aria-pressed", String((s.dataset.nom || "") === (c ? c.nom : ""))));
+      maj();
+    };
+    if (peutRetirer) {
+      const b = html(btnToutes(p));
+      b.setAttribute("aria-pressed", "true");
+      b.addEventListener("click", () => choisir(null));
+      zone.appendChild(b);
+    }
     if (zone) dispos.concat(p.couleurs.filter((x) => !dispo(x))).forEach((x) => {
       const nom = T(x.nom) + (dispo(x) ? "" : " (" + T("épuisé") + ")");
       const b = html(`<button type="button" class="swatch${dispo(x) ? "" : " est-epuisee"}" style="${style(x)}" aria-label="${esc(nom)}" title="${esc(nom)}" aria-pressed="false"></button>`);
-      b.addEventListener("click", () => {
-        c = x;
-        zone.querySelectorAll(".swatch").forEach((s) => s.setAttribute("aria-pressed", String(s === b)));
-        maj();
-      });
+      b.dataset.nom = x.nom;
+      b.addEventListener("click", () => choisir(x));
       zone.appendChild(b);
     });
 
@@ -1937,7 +1953,7 @@
           ${teintes.length ? `
           <div class="swatch-group">
             <p class="swatch-label">Couleur : <strong data-couleur></strong> <span class="marque-epuise" data-epuisee hidden>épuisé</span></p>
-            <div class="tuiles" role="group" aria-label="Choisir une couleur"></div>
+            <div class="tuiles" role="group" aria-label="Choisir une couleur">${btnToutes(p)}</div>
             <p class="field-error" data-coul-err role="alert"></p>
           </div>` : ""}
 
@@ -1965,7 +1981,7 @@
       </div>`;
 
     const q = (sel) => racine.querySelector(sel);
-    const thumbs = q(".thumbs"), zone = q(".tuiles"), commander = q("[data-order]");
+    const thumbs = q(".thumbs"), zone = q(".tuiles"), toutes = q("[data-toutes]"), commander = q("[data-order]");
     const car = galerie({
       media: q(".detail-media"), photos,
       alt: () => p.nom + (couleur() ? ", " + couleur() : ""),
@@ -1991,22 +2007,24 @@
         q("[data-couleur]").textContent = c ? c.nom : "à choisir";
         q("[data-epuisee]").hidden = !rupture;
         zone.querySelectorAll(".tuile").forEach((t) => t.setAttribute("aria-pressed", String(!!c && t.dataset.nom === c.nom)));
+        if (toutes) toutes.setAttribute("aria-pressed", String(!c));
         majBoutonEpuise(commander, q("[data-ecrire]"), p, c);
       } else if (rupture) { commander.disabled = true; commander.textContent = "épuisé"; }
     };
-    const choisir = (nom) => {
-      const x = teintes.find((t) => t.nom === nom);
-      if (!x || x === c) return;
+    const poser = (x) => {
+      if (x === c) return;
       c = x;
       q("[data-coul-err]").textContent = "";
       const u = new URL(window.location.href);
-      u.searchParams.set("couleur", nom);
+      if (c) u.searchParams.set("couleur", c.nom); else u.searchParams.delete("couleur");
       window.history.replaceState(null, "", u);
       maj();
     };
+    const choisir = (nom) => { const x = teintes.find((t) => t.nom === nom); if (x) poser(x); };
+    if (toutes) toutes.addEventListener("click", () => poser(null));
     teintes.forEach((x) => {
       const b = html(`<button type="button" class="tuile${dispo(x) ? "" : " est-epuisee"}" data-nom="${esc(x.nom)}" aria-pressed="false"><img ${attrsPhoto(x.photos[0], "120px")} width="160" height="160" decoding="async" alt=""><span>${esc(x.nom)}</span>${dispo(x) ? "" : "<small>épuisé</small>"}</button>`);
-      b.addEventListener("click", () => choisir(x.nom));
+      b.addEventListener("click", () => poser(toutes && x === c ? null : x));
       zone.appendChild(b);
     });
     commander.addEventListener("click", () => ouvrirCommande(p, couleur(), choisir));
@@ -2346,6 +2364,8 @@
         choix.querySelector("[data-ajout-err]").textContent = "";
         poserPhrase(choix.querySelector("[data-phrase]"), p, nomMontre(), ajouts.coul);
         choix.querySelectorAll("[data-coul]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.coul === ajouts.coul)));
+        const toutes = choix.querySelector("[data-toutes]");
+        if (toutes) toutes.setAttribute("aria-pressed", String(!ajouts.coul));
       }
     };
     /* même règle que dans le formulaire : la couleur suit la montre
@@ -2372,7 +2392,7 @@
         <p>Dans le même colis, livraison gratuite.</p>
         ${portefeuille ? carteAjout("port", portefeuille, vues("port")) + `
         <div class="ajout-choix" data-choix role="group" aria-label="Couleur du portefeuille" hidden>
-          <div class="extra-choix"><p class="choix-phrase" data-phrase aria-live="polite"></p>${portefeuille.couleurs.map((c) => `<button type="button" data-coul="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span></button>`).join("")}</div>
+          <div class="extra-choix"><p class="choix-phrase" data-phrase aria-live="polite"></p>${btnToutes(portefeuille)}${portefeuille.couleurs.map((c) => `<button type="button" data-coul="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span></button>`).join("")}</div>
           <p class="field-error" data-ajout-err role="alert"></p>
           <p class="extra-note">${esc(portefeuille.note)}</p>
         </div>` : ""}
@@ -2390,8 +2410,10 @@
         majAjouts();
         completer.querySelector(`[data-ajout="${b.dataset.ajoutOter}"]`).focus(); /* le lien touché vient de disparaître */
       }));
-      completer.querySelectorAll("[data-coul]").forEach((b) => b.addEventListener("click", () => {
-        ajouts.coul = b.dataset.coul; ajouts.auto = false;
+      completer.querySelectorAll("[data-coul], [data-toutes]").forEach((b) => b.addEventListener("click", () => {
+        const nom = b.dataset.coul || "";
+        ajouts.coul = nom === ajouts.coul && portefeuille.couleurs.length > 1 ? "" : nom;
+        ajouts.auto = false;
         majAjouts();
       }));
     }
