@@ -35,5 +35,13 @@ window.MC_PHOTOS = {
     "wallets-watch-black-4eb0ea7141.jpg",
     "wallets-watch-black-1fbebf61d2.jpg",
     "wallets-watch-black-12bff18dbc.jpg"
+  ],
+  "wallets + watch/brown": [
+    "wallets-watch-brown-dd7d38b26b.jpg",
+    "wallets-watch-brown-af75f99c13.jpg",
+    "wallets-watch-brown-24de3fee4c.jpg",
+    "wallets-watch-brown-dbc81778aa.jpg",
+    "wallets-watch-brown-e6df0865c0.jpg",
+    "wallets-watch-brown-651109e97a.jpg"
   ]
 };
