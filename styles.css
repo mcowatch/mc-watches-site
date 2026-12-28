@@ -299,7 +299,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .nav .nav-cta:hover { color: var(--case); background: var(--bone); }
 
-@media (min-width: 1000px) {
+@media (min-width: 1200px) {
   .menu-toggle { display: none; }
 
   .nav {
@@ -2850,3 +2850,33 @@ body:has([data-pg]) .wa-float { display: none; }
 .extra-choix .toutes[aria-pressed="true"]::after { content: none; }
 .card .swatches { align-items: center; }
 .card .toutes { flex: 1 0 100%; padding: 6px 4px; gap: 6px; font-size: 0.84rem; white-space: nowrap; }
+
+/* Packs cadeaux */
+.pack-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; height: 100%; aspect-ratio: 3 / 4; }
+.pack-photos img { width: 100%; height: 100%; min-height: 0; object-fit: contain; background: #E9E3D6; }
+.pack-3 { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.pack-3 img:first-child { grid-column: 1 / -1; }
+.pack-contenu { margin: 8px 0 12px; padding: 0; list-style: none; color: var(--muted); font-size: 0.95rem; line-height: 1.6; }
+.card-pack .card-price s { margin-inline-start: 6px; color: var(--muted); font-size: 0.8em; font-weight: 400; }
+.pack-eco { margin: 2px 0 14px; color: #17693C; font-family: var(--f-display); font-size: 0.92rem; font-weight: 600; }
+/* le doré reste au bouton « Commander » */
+.card-pack .btn-achat { margin-top: auto; border-color: var(--ink); background: var(--ink); color: #fff; }
+.packs-accueil .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; align-items: center; }
+.packs-accueil p { margin-top: 12px; color: var(--muted); }
+.packs-accueil .storage-prices { margin-bottom: 20px; }
+@media (max-width: 760px) { .packs-accueil .wrap { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .grid-packs { grid-template-columns: 1fr; } }
+/* sans photo du pack, sur telephone : deux articles cote a cote, sans grand vide */
+@media (max-width: 560px) {
+  .card-pack .card-media:has(.pack-2), .card-pack .pack-2 { aspect-ratio: 3 / 2; }
+}
+/* un lien de plus dans le menu : la marque garde sa place */
+.brand { flex: none; }
+@media (min-width: 1200px) { .nav { gap: 20px; } .nav a, .nav-panier { white-space: nowrap; } }
+
+.packs-fiche { margin-top: clamp(40px, 6vw, 72px); }
+.packs-fiche > p { margin: 8px 0 20px; color: var(--muted); }
+.card-pack.est-choisi { border-color: #17693C; box-shadow: 0 0 0 2px #17693C; background: #E3F3E8; }
+.card-pack.est-choisi .btn-achat { border-color: #17693C; background: #17693C; color: #fff; }
+.card-pack.est-choisi .btn-achat::before { content: "✓"; margin-inline-end: 6px; }
+.product-page .swatch-group { scroll-margin-top: 84px; }

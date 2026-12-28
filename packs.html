@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Packs cadeaux homme | MC Watches</title>
+  <meta name="description" content="Une montre avec un portefeuille, un coffret cadeau, ou les deux. Livraison gratuite partout au Maroc, paiement à la livraison.">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://www.mc-watches.com/packs.html">
+  <link rel="alternate" hreflang="fr" href="https://www.mc-watches.com/packs.html?lang=fr">
+  <link rel="alternate" hreflang="ar" href="https://www.mc-watches.com/packs.html?lang=ar">
+  <link rel="alternate" hreflang="x-default" href="https://www.mc-watches.com/packs.html">
+  <meta name="theme-color" content="#121212">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MC Watches">
+  <meta property="og:locale" content="fr_MA">
+  <meta property="og:title" content="Packs cadeaux homme | MC Watches">
+  <meta property="og:description" content="Une montre avec un portefeuille, un coffret cadeau, ou les deux. Livraison gratuite partout au Maroc, paiement à la livraison.">
+  <meta property="og:url" content="https://www.mc-watches.com/packs.html">
+  <meta property="og:image" content="https://www.mc-watches.com/og-image.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <script>
+  /* La langue choisie, posee AVANT l'affichage : la version arabe ne
+     montre jamais le francais une fraction de seconde. Les polices
+     arabes ne sont chargees que pour la version arabe : le site
+     francais reste exactement aussi rapide qu'avant.
+     Tout le reste se passe dans i18n.js.                            */
+  (function () {
+    try {
+      var p = new URLSearchParams(location.search), l = p.get("lang");
+      if (l === "ar" || l === "fr") localStorage.setItem("mc-langue", l);
+      else l = localStorage.getItem("mc-langue");
+      if (l !== "ar") return;
+      var d = document.documentElement;
+      d.lang = "ar";
+      d.dir = "rtl";
+      d.classList.add("mc-ar");
+      d.classList.add("mc-attente");
+      setTimeout(function () { d.classList.remove("mc-attente"); }, 1500);
+      var k = document.createElement("link");
+      k.rel = "stylesheet";
+      k.href = "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Noto+Kufi+Arabic:wght@400;600;700&display=swap";
+      document.head.appendChild(k);
+    } catch (e) {}
+  })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=98">
+  <script src="data.js?v=98" defer></script>
+  <script src="photos-complements.js" defer></script>
+  <script src="i18n.js?v=98" defer></script>
+  <script src="site.js?v=98" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+  <div class="promo">
+    <ul class="promo-list">
+      <li>Livraison gratuite partout au Maroc</li>
+      <li>Livraison en 24 à 48 h à Casablanca et Rabat, 3 jours ailleurs</li>
+      <li>Paiement à la livraison</li>
+      <li>Échange et retour sous 7 jours</li>
+    </ul>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./" aria-label="MC Watches, accueil">
+        <img src="logo-light.png" width="240" height="184" alt="">
+        <span class="brand-text">
+          <span class="brand-name">MC Watches</span>
+          <span class="brand-tag">Men's Corner</span>
+        </span>
+      </a>
+
+      <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="main-navigation">
+        <span class="menu-bars" aria-hidden="true"></span>
+        <span>Menu</span>
+      </button>
+
+      <nav class="nav" id="main-navigation" aria-label="Navigation principale">
+        <a href="produits.html">Produits</a>
+        <a href="portefeuilles.html" data-lien-portefeuilles hidden>Portefeuilles</a>
+        <a href="packs.html" data-lien-packs hidden aria-current="page">Packs cadeaux</a>
+        <a href="livraison.html">Livraison</a>
+        <a href="./#about">À propos</a>
+        <a href="./#contact">Contact</a>
+        <a class="nav-cta" href="https://wa.me/212708275864?text=Bonjour%20MC%20Watches%2C%20je%20souhaite%20d%C3%A9couvrir%20les%20mod%C3%A8les%20disponibles." target="_blank" rel="noopener">WhatsApp</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenu">
+    <div class="wrap">
+      <div class="page-head">
+        <h1>Packs cadeaux.</h1>
+        <p>La montre MC-08 avec un portefeuille, un coffret cadeau, ou les deux. Livraison gratuite, vous payez au livreur.</p>
+      </div>
+
+      <section class="group" aria-label="Packs cadeaux">
+        <div class="grid grid-packs" data-packs></div>
+        <p class="note-montre">Vous choisissez les couleurs à l'étape suivante.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <img src="logo-light.png" width="240" height="184" loading="lazy" alt="Logo MC Watches">
+          <p>Montres et boîtes de rangement, livrées partout au Maroc. Boutique basée à Casablanca.</p>
+        </div>
+
+        <div>
+          <h2>Boutique</h2>
+          <ul class="footer-links">
+            <li><a href="produits.html#montres">Montres</a></li>
+            <li><a href="produits.html#boites">Boîtes de rangement</a></li>
+            <li data-lien-portefeuilles hidden><a href="portefeuilles.html">Portefeuilles</a></li>
+            <li data-lien-packs hidden><a href="packs.html">Packs cadeaux</a></li>
+            <li><a href="livraison.html">Livraison et retours</a></li>
+            <li><a href="./#about">À propos</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h2>Contact</h2>
+          <ul class="footer-links">
+            <li><a href="https://wa.me/212708275864?text=Bonjour%20MC%20Watches%2C%20j%27ai%20une%20question%20sur%20vos%20mod%C3%A8les." target="_blank" rel="noopener">WhatsApp : +212 708 275 864</a></li>
+            <li><a href="mailto:mcowatches@gmail.com">mcowatches@gmail.com</a></li>
+            <li><a href="https://www.instagram.com/mcowatches/" target="_blank" rel="noopener">Instagram : @mcowatches</a></li>
+            <li>Casablanca, Maroc</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© 2026 MC Watches. Tous droits réservés.</span>
+        <span>mc-watches.com</span>
+      </div>
+    </div>
+  </footer>
+
+  <a class="wa-float" href="https://wa.me/212708275864?text=Bonjour%20MC%20Watches%2C%20je%20souhaite%20commander%20une%20montre." target="_blank" rel="noopener" aria-label="Écrire sur WhatsApp">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4.5h16v11H9.5L5 19.5v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span>WhatsApp</span>
+  </a>
+</body>
+</html>
