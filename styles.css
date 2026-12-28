@@ -2844,7 +2844,7 @@ body:has([data-pg]) .wa-float { display: none; }
 
 /* Portefeuilles : revenir à toutes les couleurs */
 .toutes { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 0.95rem; cursor: pointer; }
-.toutes i, .extra-choix .toutes i { flex: none; width: 18px; height: 18px; border: 1px solid var(--line); border-radius: 50%; background: conic-gradient(#1E1E1E 0 25%, #7A4B2B 0 50%, #2B4C7E 0 75%, #A9262B 0); }
+.toutes i, .extra-choix .toutes i { flex: none; width: 18px; height: 18px; border: 1px solid var(--line); border-radius: 50%; background: linear-gradient(90deg, #1E1E1E 50%, #7A4B2B 0); }
 .tuiles .toutes, .extra-choix .toutes { grid-column: 1 / -1; }
 .toutes[aria-pressed="true"], .extra-choix .toutes[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
 .extra-choix .toutes[aria-pressed="true"]::after { content: none; }
