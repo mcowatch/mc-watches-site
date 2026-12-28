@@ -27,8 +27,8 @@
     "Portefeuilles": "المحافظ",
     "Portefeuilles homme.": "محافظ رجالية.",
     "Portefeuilles homme | MC Watches": "محافظ رجالية | MC Watches",
-    "Portefeuilles homme en noir ou marron. Livraison gratuite partout au Maroc, paiement à la livraison.":
-      "محافظ رجالية بالأسود أو البني. توصيل مجاني لجميع أنحاء المغرب، والدفع عند الاستلام.",
+    "Portefeuilles homme en plusieurs couleurs. Livraison gratuite partout au Maroc, paiement à la livraison.":
+      "محافظ رجالية بعدة ألوان. توصيل مجاني لجميع أنحاء المغرب، والدفع عند الاستلام.",
     "Portefeuilles homme": "محافظ رجالية",
     "Livraison gratuite partout au Maroc. Vous payez au livreur.": "توصيل مجاني إلى جميع أنحاء المغرب. تدفعون لعامل التوصيل.",
     "Pour une montre": "لساعة واحدة",
@@ -36,7 +36,11 @@
     "À ajouter dans le même colis": "إضافات في نفس الطرد",
     "facultatif": "اختياري",
     "Portefeuille": "محفظة",
-    "Noir ou marron": "أسود أو بني",
+    "En vidéo": "بالفيديو",
+    "Marron foncé": "بني داكن", "Marron clair": "بني فاتح", "Camel": "جملي", "Bleu marine": "أزرق داكن",
+    "Beige": "بيج", "Rouge": "أحمر", "Bordeaux": "عنابي", "Orange": "برتقالي", "Jaune": "أصفر",
+    "Rose": "وردي", "Violet": "بنفسجي", "Doré": "ذهبي", "Argenté": "فضي",
+    "Noir arrondi": "أسود دائري الحواف", "Rouge motif croco": "أحمر بنقشة التمساح",
     "Photos du portefeuille": "صور المحفظة",
     "Photos du coffret cadeau": "صور علبة الهدية",
     "Photos de votre choix ensemble": "صور اختياركم معاً",

@@ -2771,3 +2771,10 @@ body:has([data-pg]) .wa-float { display: none; }
 @media (hover: hover) { .grand-photos .avis-page-btn { display: grid; } }
 .extra-note { margin: 6px 0 10px; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
 .pan-qte button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Vidéos des portefeuilles et des coffrets (dossiers VIDEOS de GitHub) */
+.videos-dossier { margin-top: 28px; }
+.videos-dossier[hidden] { display: none; }
+.videos-dossier h2 { margin-bottom: 12px; font-size: 1.15rem; }
+.videos-liste { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; }
+.videos-liste .video-cadre { flex: 0 0 min(240px, 70vw); max-width: none; margin-inline: 0; align-self: flex-start; }

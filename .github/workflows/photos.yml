@@ -26,6 +26,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install "pillow==11.*" "pillow-heif==0.*"
+      - name: Outil vidéo, seulement s'il y a des vidéos
+        run: |
+          if find _photos -iregex '.*\.\(mp4\|mov\|m4v\|webm\)' | grep -q . && ! command -v ffmpeg; then
+            sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
+          fi
       - run: python _outils/complements.py
       - name: Enregistrer
         id: enregistrer
