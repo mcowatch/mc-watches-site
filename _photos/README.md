@@ -19,5 +19,5 @@ Le site se met à jour en quelques minutes. Un dossier sans photo n'apparaît pa
 - Photos : JPG, PNG, WEBP ou HEIC, 25 Mo maximum, en vertical. Pas de DNG. Elles s'affichent dans l'ordre des noms.
 - Vidéos : MP4 ou MOV, 25 Mo maximum. Le son est retiré.
 - Tous les coffrets ont le même prix, et tous les portefeuilles aussi (`data.js`).
-- Les dossiers « + watch » ne sont pas montrés sur le site.
+- Les dossiers « + watch » et « a verifier » ne sont pas montrés sur le site.
 - Uniquement les produits sans marque que le client recevra : ce dossier est public.

@@ -31,7 +31,7 @@ window.MC = {
   //   "tout"  la même chose, plus les deux options dans le formulaire des montres
   // Leurs photos viennent des dossiers _photos/ (voir _photos/README.md).
   // Un produit sans photo reste toujours invisible pour les clients.
-  accessoires: "test",
+  accessoires: "page",
 
   // Avis clients : la même liste sur l'accueil et sous chaque montre.
   // SEULEMENT de vrais avis, avec l'accord du client, sur des captures où
