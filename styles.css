@@ -2778,3 +2778,7 @@ body:has([data-pg]) .wa-float { display: none; }
 .videos-dossier h2 { margin-bottom: 12px; font-size: 1.15rem; }
 .videos-liste { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; }
 .videos-liste .video-cadre { flex: 0 0 min(240px, 70vw); max-width: none; margin-inline: 0; align-self: flex-start; }
+
+/* Page d'un portefeuille ou d'un coffret */
+.card .piste { cursor: pointer; }
+.product-page .detail-info > .more-link { order: 99; text-align: start; }
