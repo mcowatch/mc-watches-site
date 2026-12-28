@@ -629,6 +629,32 @@ function trouverVille(tapee, adresse, dist, corr) {
 
 function installerPhase2() { installerPhase2_(); tourner(); }
 
+/** UNE FOIS (accord de Sabah) : portefeuille et coffret cadeau NEUTRES (vendus sur le site depuis les dossiers GitHub)
+ *  deviennent des produits suivis. Stock : 2 lignes après Boîte 12 (Compté / date VIDES = à donner par Sabah).
+ *  Coûts : prix 169 / 120, coût VIDE = INCONNU. Lien WhatsApp (col K) : montre la commande complète + demande de confirmer la photo. */
+function migrerExtras() {
+  var ss = SpreadsheetApp.getActive(), st = ss.getSheetByName(T_STOCK), co = ss.getSheetByName(T_COUTS);
+  if (st.getRange(30, 1).getValue() === 'Portefeuille') return 'déjà fait';
+  if (st.getRange(29, 1).getValue() !== 'Boîte 12') throw new Error('Stock pas dans la forme attendue (ligne 29 ≠ Boîte 12)');
+  st.insertRowsAfter(29, 2);   // les lignes manuelles (portefeuilles du 26 déc., Benyar, coffret test) descendent, formules suivies
+  st.getRange(30, 1, 2, 5).setValues([['Portefeuille', '-', '', '', 0], ['Coffret cadeau', '-', '', '', 0]]);
+  st.getRange(30, 3, 2, 3).setBackground('#fff4d6');
+  var r = 20; while (co.getRange(r, 1).getValue() !== '') r++;
+  co.getRange(r, 1, 2, 4).setValues([
+    ['Portefeuille', 169, '', 'INCONNU – coût par pièce à donner par Sabah'],
+    ['Coffret cadeau', 120, '', 'INCONNU – coût par pièce à donner par Sabah']]);
+  co.getRange(r, 3, 2, 1).setBackground('#fff4d6');
+  var fr = ss.getSheetByName(FR);
+  var fk = fr.getRange('K1').getFormula(), ancien = '"* اللون: "&C:C';
+  if (fk.indexOf(ancien) >= 0) fk = fk.replace(ancien, 'IF(OR(REGEXMATCH(TO_TEXT(B:B)," x[0-9]"),TO_TEXT(C:C)=""),"* الطلب: "&B:B,"* اللون: "&C:C)');
+  var fin = '&CHAR(10)&CHAR(10)&"واش كلشي صحيح؟ 😊"';
+  if (fk.indexOf(fin) >= 0 && fk.indexOf('portefeuille') < 0) fk = fk.replace(fin,
+    '&IF(REGEXMATCH(LOWER(TO_TEXT(B:B)),"portefeuille|coffret"),CHAR(10)&CHAR(10)&"📸 غادي نصيفطو ليك دابا تصويرة ديال المنتج بالضبط، عافاك أكد لينا واش هو هذا اللي بغيتي.","")' + fin);
+  fr.getRange('K1').setFormula(fk);
+  tourner();
+  return 'ok';
+}
+
 if (typeof module !== 'undefined') module.exports = { trouverCouleur_: trouverCouleur_, lireArticles: lireArticles, normTel: normTel, norm: norm, trouverVille: trouverVille, produits_: produits_, chercherColis: chercherColis };
 
 /* =====================================================================
@@ -652,18 +678,33 @@ var CATALOGUE = [
   ['MC-08', ['Marron', 'Noir cadran blanc', 'Gris', 'Bleu', 'Vert', 'Noir cadran noir']],
   ['MC-09', ['Blanc', 'Noir', 'Vert']],
   ['Boîte 6', ['-']],
-  ['Boîte 12', ['-']]
+  ['Boîte 12', ['-']],
+  // portefeuille et coffret : la couleur / le modèle vient des dossiers GitHub (nom libre), confirmé sur WhatsApp ;
+  // suivis comme UN produit chacun (stock, coût), la couleur reste écrite dans la commande
+  ['Portefeuille', ['-']],
+  ['Coffret cadeau', ['-']]
 ];
 
 /** Texte produit (commande ou Sendit) → [{modele, couleur, qte}] ; couleur '?' si inconnue. */
 function lireArticles(texte, couleurCol) {
-  var out = [], t = String(texte || '');
-  // découper à chaque « MC-0x » (et « boîte ») : « montre MC08 noir MC05 BLANC » = 2 articles
-  var re = /(mc\s*-?\s*0?\d|bo[iî]te)/ig, pos = [], m;
-  while ((m = re.exec(t)) !== null) pos.push(m.index);
-  pos.forEach(function (p0, j) {
-    var seg = t.slice(p0, j + 1 < pos.length ? pos[j + 1] : t.length), n = norm(seg), modele;
-    if (/^bo/.test(n)) modele = /12/.test(n) ? 'Boîte 12' : 'Boîte 6';
+  var out = [];
+  // le site sépare les articles par « | » ; dans chaque morceau, découper à chaque « MC-0x » / « boîte »
+  // (« montre MC08 noir MC05 BLANC » = 2 articles). Un morceau portefeuille / coffret = 1 article,
+  // même si le nom du dossier contient « boîte » ou « MC ».
+  var segs = [];
+  String(texte || '').split('|').forEach(function (t) {
+    var tp = norm(t).replace(/^[^a-z0-9]+/, '');
+    var mx = t.search(/portefeuille|coffret/i);
+    if (mx >= 0 && !/^(mc\s*-?\s*0?\d|bo)/.test(tp)) { segs.push(t.slice(mx)); return; }
+    var re = /(mc\s*-?\s*0?\d|bo[iî]te|portefeuille|coffret)/ig, pos = [], m;
+    while ((m = re.exec(t)) !== null) pos.push(m.index);
+    pos.forEach(function (p0, j) { segs.push(t.slice(p0, j + 1 < pos.length ? pos[j + 1] : t.length)); });
+  });
+  segs.forEach(function (seg) {
+    var n = norm(seg), modele;
+    if (/^portefeuille/.test(n)) modele = 'Portefeuille';
+    else if (/^coffret/.test(n)) modele = 'Coffret cadeau';
+    else if (/^bo/.test(n)) modele = /12/.test(n) ? 'Boîte 12' : 'Boîte 6';
     else modele = 'MC-0' + n.match(/mc\s*-?\s*0?(\d)/)[1];
     var q = 1, mq = seg.match(/x\s*(\d+)/i) || seg.match(/[a-z](\d)\s*[|,-]?\s*$/i);
     if (mq) q = parseInt(mq[1], 10) || 1;
@@ -840,7 +881,7 @@ function lireFactures_(k) {
 
 function lireCouts_() {
   var sh = SpreadsheetApp.getActive().getSheetByName(T_COUTS);
-  var v = sh.getRange(2, 1, 11, 4).getValues(), p = sh.getRange(2, 6, 6, 2).getValues();
+  var v = sh.getRange(2, 1, 29, 4).getValues().filter(function (r) { return r[0] !== '' && r[2] !== '' || /^(MC-|Bo)/.test(r[0]); }), p = sh.getRange(2, 6, 6, 2).getValues();
   var prod = {};
   v.forEach(function (r) { prod[r[0]] = { prix: Number(r[1]) || 0, cout: r[2] === '' ? null : Number(r[2]), statut: r[3] }; });
   return { prod: prod, outils: Number(p[0][1]) || 0, carton1: Number(p[1][1]) || 0, carton2: Number(p[2][1]) || 0,
