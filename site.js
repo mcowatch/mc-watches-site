@@ -689,6 +689,7 @@
             <button type="button" class="order-close" aria-label="Fermer">${ICON_CLOSE}</button>
           </div>
 
+          <div class="recap recap-cmd" data-cmd hidden></div>
           <div class="order-summary"></div>
 
           ${champs}
@@ -699,6 +700,7 @@
           <!-- Le bouton reste collé en bas de la fenêtre : sur téléphone
                le client le voit pendant toute la saisie.             -->
           <div class="order-pied">
+            <p class="pied-total" data-pied hidden></p>
             <p class="field-error order-send-error" role="alert"></p>
             <button type="submit" class="btn btn-solid btn-achat order-submit">Commander</button>
             <a class="btn btn-ecrire" data-ecrire target="_blank" rel="noopener" hidden>Écrire sur WhatsApp</a>
@@ -769,6 +771,41 @@
       });
     };
 
+    /* Les articles de la commande en cours. Une couleur pas encore
+       choisie reste dans la liste, avec son prix.                   */
+    const lignesFiche = (qte) => {
+      const c = (etat.p.couleurs || []).find((x) => x.nom === etat.couleur);
+      const lignes = [{ nom: etat.p.reference, couleur: etat.couleur, choix: true, qte, montant: prixTotal(etat.p, qte),
+        photo: c ? c.vignette || c.photos[0] : etat.p.couverture }];
+      if (etat.port) {
+        const coul = etat.choixPort ? etat.choixPort.c.nom : "", w = visibles("portefeuille")[0];
+        lignes.push({ cle: "port", nom: w.nom, couleur: coul, choix: true, qte: 1, montant: w.prixAvecMontre, photo: vuesAjout("port", coul)[0] });
+      }
+      if (etat.coffret) {
+        const b = visibles("coffret")[0];
+        lignes.push({ cle: "coffret", nom: b.nom, couleur: b.couleur, qte: 1, montant: b.prixAvecMontre, photo: vuesAjout("coffret", "")[0] });
+      }
+      return lignes;
+    };
+    const commandeHTML = (lignes, total) => `
+      <p class="recap-titre">Votre commande</p>
+      <ul>${lignes.map((l) => `
+        <li class="cmd-ligne">${photo(l.photo)}
+          <div><strong>${esc(l.nom)}</strong>
+            ${l.choix ? `<span class="cmd-info">Couleur : <b${l.couleur ? "" : ' class="a-choisir"'}>${esc(l.couleur || "à choisir")}</b></span>` : l.couleur ? `<span class="cmd-info">Modèle : <b>${esc(l.couleur)}</b></span>` : ""}
+            <span class="cmd-info">Quantité : <b>${l.qte}</b></span></div>
+          <div class="cmd-prix"><span class="recap-prix">${prix(l.montant)}</span>
+            ${l.cle ? `<button type="button" class="recap-sup" data-oter="${l.cle}" aria-label="${l.cle === "port" ? "Retirer le portefeuille" : "Retirer le coffret cadeau"}"><span>Retirer</span></button>` : ""}</div></li>`).join("")}
+        <li><span class="recap-nom">Livraison</span><span class="recap-prix">Gratuite</span></li>
+      </ul>
+      <p class="recap-total"><span>Total</span> <strong>${prix(total)}</strong></p>`;
+    form.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-oter]");
+      if (!b) return;
+      etat[b.dataset.oter] = false;
+      majExtras();
+    });
+
     const majExtras = () => {
       const coulPort = etat.port && etat.choixPort ? etat.choixPort.c.nom : "";
       ["port", "coffret"].forEach((cle) => {
@@ -796,13 +833,17 @@
       if (total) total.textContent = prix(prixTotal(etat.p, qte));
       const bas = zoneExtras.querySelector("[data-extras-total]");
       if (!bas) return;
-      const plus = extras();
-      bas.hidden = !plus.length;
-      if (!plus.length) return;
-      const ligne = (nom, coul, n, montant) => `<li><span><span>${esc(nom)}</span>${coul ? ` · <span>${esc(coul)}</span>` : ""}${n > 1 ? ` <b>&times;${n}</b>` : ""}</span><span>${prix(montant)}</span></li>`;
-      bas.innerHTML = `
-        <ul>${ligne(etat.p.reference, etat.couleur, qte, prixTotal(etat.p, qte))}${plus.map((x) => ligne(x.nom, x.couleur, 1, x.prix)).join("")}</ul>
-        <p><span>Total, livraison gratuite</span> <strong>${prix(totalFiche(qte))}</strong></p>`;
+      const lignes = lignesFiche(qte);
+      const montre = lignes.length < 2; /* rien d'ajouté : le formulaire reste celui d'une montre seule */
+      const montant = lignes.reduce((t, l) => t + l.montant, 0);
+      form.classList.toggle("avec-ajouts", !montre);
+      form.querySelectorAll("[data-cmd]").forEach((bloc) => {
+        bloc.hidden = montre;
+        bloc.innerHTML = montre ? "" : commandeHTML(lignes, montant);
+      });
+      const pied = form.querySelector("[data-pied]");
+      pied.hidden = montre;
+      pied.innerHTML = montre ? "" : `<span>${etat.port ? (etat.coffret ? "Montre + portefeuille + coffret" : "Montre + portefeuille") : "Montre + coffret"}</span> <strong>${prix(montant)}</strong>`;
     };
 
     /* La couleur du portefeuille suit la montre tant que le client ne
@@ -817,6 +858,8 @@
     const dessinerExtras = () => {
       etat.port = false; etat.choixPort = null; etat.portAuto = true; etat.coffret = false;
       zoneExtras.innerHTML = "";
+      form.classList.remove("avec-ajouts");
+      form.querySelectorAll("[data-cmd], [data-pied]").forEach((x) => { x.hidden = true; x.innerHTML = ""; });
       if (etat.panier || !avecAjouts(etat.p)) return;
       const port = visibles("portefeuille").find((p) => p.prixAvecMontre && p.couleurs.some(dispo));
       const coffret = visibles("coffret").find((b) => b.prixAvecMontre && !b.epuise);
@@ -830,7 +873,7 @@
       }
       const option = (cle, p) => `
         <label class="extra"><input type="checkbox" data-ex="${cle}"><span data-photo-${cle}></span>
-          <span><strong>${esc(p.nom)}</strong></span><b>+${prix(p.prixAvecMontre)}</b></label>`;
+          <span><strong>${esc(p.nom)}</strong><small data-mis>Ajouté</small></span><b>+${prix(p.prixAvecMontre)}</b></label>`;
       /* pas de « name » : ces cases ne comptent pas comme des champs du formulaire */
       zoneExtras.innerHTML = `
         <h3>Complétez votre commande <small>facultatif</small></h3>
@@ -841,7 +884,7 @@
         <p class="field-error" data-ex-err="port" role="alert"></p>
         <p class="extra-note" data-ex-note hidden>${esc(port.note)}</p>` : ""}
         ${coffret ? option("coffret", coffret) : ""}
-        <div class="extras-total" data-extras-total aria-live="polite" hidden></div>`;
+        <div class="recap" data-cmd data-extras-total aria-live="polite" hidden></div>`;
       zoneExtras.querySelectorAll("[data-ex]").forEach((x) => x.addEventListener("change", () => {
         etat[x.dataset.ex] = x.checked;
         const err = zoneExtras.querySelector(`[data-ex-err="${x.dataset.ex}"]`);
