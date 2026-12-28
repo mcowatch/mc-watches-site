@@ -184,6 +184,15 @@
     const c = cle === "port" && p.couleurs.find((x) => x.nom === coulPort);
     return (c ? c.photos : p.photosToutes || p.photos).slice(0, 6);
   };
+  /* La couleur du portefeuille, écrite en toutes lettres au-dessus des
+     boutons : assortie à la montre, choisie autrement, ou à choisir.  */
+  const poserPhrase = (cadre, montre, coulMontre, coul) => {
+    const accord = coul && accordPort(montre, coulMontre);
+    cadre.classList.toggle("a-choisir", !coul);
+    cadre.innerHTML = coul
+      ? `<span>Portefeuille</span> <b>${esc(coul)}</b>${accord && accord.nom === coul ? "<span>, assorti à votre montre</span>" : ""}`
+      : "Choisissez la couleur";
+  };
   const sommeExtras = (extras) => extras.reduce((s, x) => s + x.prix, 0);
 
   /* Avec complément, la commande s'écrit comme un panier :
@@ -816,6 +825,7 @@
       if (choix) {
         choix.hidden = !etat.port;
         zoneExtras.querySelector("[data-ex-note]").hidden = !etat.port;
+        poserPhrase(choix.querySelector("[data-phrase]"), etat.p, etat.couleur, coulPort);
         choix.querySelectorAll("[data-port]").forEach((b) =>
           b.setAttribute("aria-pressed", String(!!etat.choixPort && b.dataset.port === etat.choixPort.c.nom)));
       }
@@ -878,6 +888,7 @@
         <h3>Complétez votre commande <small>facultatif</small></h3>
         ${port ? `${option("port", port)}
         <div class="extra-choix" data-ex-choix="port" role="group" aria-label="Couleur du portefeuille" hidden>
+          <p class="choix-phrase" data-phrase aria-live="polite"></p>
           ${port.couleurs.map((c) => `<button type="button" data-port="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<em>épuisé</em>"}</button>`).join("")}
         </div>
         <p class="field-error" data-ex-err="port" role="alert"></p>
@@ -2333,6 +2344,7 @@
       if (choix) {
         choix.hidden = !ajouts.port;
         choix.querySelector("[data-ajout-err]").textContent = "";
+        poserPhrase(choix.querySelector("[data-phrase]"), p, nomMontre(), ajouts.coul);
         choix.querySelectorAll("[data-coul]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.coul === ajouts.coul)));
       }
     };
@@ -2360,7 +2372,7 @@
         <p>Dans le même colis, livraison gratuite.</p>
         ${portefeuille ? carteAjout("port", portefeuille, vues("port")) + `
         <div class="ajout-choix" data-choix role="group" aria-label="Couleur du portefeuille" hidden>
-          <div class="extra-choix">${portefeuille.couleurs.map((c) => `<button type="button" data-coul="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span></button>`).join("")}</div>
+          <div class="extra-choix"><p class="choix-phrase" data-phrase aria-live="polite"></p>${portefeuille.couleurs.map((c) => `<button type="button" data-coul="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span></button>`).join("")}</div>
           <p class="field-error" data-ajout-err role="alert"></p>
           <p class="extra-note">${esc(portefeuille.note)}</p>
         </div>` : ""}
