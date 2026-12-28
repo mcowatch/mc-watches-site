@@ -52,6 +52,8 @@
     "Complétez votre commande": "أكملوا طلبكم",
     "Dans le même colis, livraison gratuite.": "في نفس الطرد، والتوصيل مجاني.",
     "Ajouter": "أضف",
+    ", assorti à votre montre": "، متناسقة مع ساعتكم",
+    "Choisissez la couleur": "اختاروا اللون",
     "Ajouté": "تمت الإضافة",
     "Choisissez la couleur du portefeuille.": "اختاروا لون المحفظة.",
     "Total, livraison gratuite": "المجموع، التوصيل مجاني",

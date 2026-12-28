@@ -2834,3 +2834,10 @@ body:has([data-pg]) .wa-float { display: none; }
 .ajout .voir-photos { grid-row: 1 / span 2; }
 .extra .ajout-oter { padding: 0; }
 .ajout:has([aria-pressed="true"]) .ajout-oter, .extra:has(input:checked) .ajout-oter { display: block; }
+
+/* Couleur du portefeuille ajouté : écrite, et marquée sur le bouton */
+.choix-phrase { grid-column: 1 / -1; margin: 4px 0 0; font-family: var(--f-display); font-size: 0.95rem; }
+.choix-phrase:not(.a-choisir)::before { content: "✓ "; color: #17693C; font-weight: 700; }
+.choix-phrase.a-choisir { padding: 8px 12px; border-inline-start: 4px solid #9B1C1C; background: #FBE9E7; color: #7A1414; font-weight: 600; }
+.extra-choix button[aria-pressed="true"] { border-color: #17693C; box-shadow: inset 0 0 0 1px #17693C; }
+.extra-choix button[aria-pressed="true"]::after { content: "✓"; color: #17693C; font-weight: 700; }
