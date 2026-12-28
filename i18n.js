@@ -557,6 +557,7 @@
      $1 et $2 reprennent les chiffres trouvés dans l'ordre.        */
 
   var MOTIFS = [
+    [/^Avec une montre dans le même panier : (\d+) DH au lieu de (\d+) DH\.$/, "مع ساعة في نفس السلة: $1 درهم بدل $2 درهم."],
     [/^\+(\d+) DH$/, "+$1 درهم"],
     [/^Commander · (\d+) DH$/, "اطلب · $1 درهم"],
     [/^(\d+) DH de moins avec la montre$/, "أقل بـ $1 درهم مع الساعة"],
