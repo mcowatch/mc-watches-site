@@ -706,8 +706,8 @@
 
           ${champs}
 
-          <div class="extras" data-extras hidden></div>
           <div class="recap" data-recap aria-live="polite" hidden></div>
+          <div class="recap" data-cmd data-extras-total aria-live="polite" hidden></div>
 
           <!-- Le bouton reste collé en bas de la fenêtre : sur téléphone
                le client le voit pendant toute la saisie.             -->
@@ -719,6 +719,10 @@
           </div>
           <p class="order-fine">Prix final, rien à payer maintenant. Nous vous envoyons un message WhatsApp pour confirmer, puis vous payez au livreur.</p>
           <p class="order-alt" hidden><a data-alt-wa target="_blank" rel="noopener">Commander sur WhatsApp à la place</a></p>
+
+          <!-- Les compléments viennent après « Commander » (demande de Sabah).
+               Ce qui est choisi se lit dans le détail, au-dessus du bouton. -->
+          <div class="extras" data-extras hidden></div>
         </form>
 
         <div class="order-done" hidden>
@@ -743,8 +747,10 @@
 
     /* Couleur épuisée choisie dans le formulaire : WhatsApp à la place
        de l'envoi, aucune commande ne part.                          */
+    const couleurFiche = () => (etat.p && etat.p.couleurs ? etat.p.couleurs.find((x) => x.nom === etat.couleur) : null);
+    const enRupture = () => { const c = couleurFiche(); return !!c && !dispo(c); };
     const majRupture = () => {
-      const c = etat.p && etat.p.couleurs ? etat.p.couleurs.find((x) => x.nom === etat.couleur) : null;
+      const c = couleurFiche();
       const note = resume.querySelector("[data-note-epuise]");
       if (note) note.hidden = !c || dispo(c);
       majBoutonEpuise(el.querySelector(".order-submit"), el.querySelector(".order-pied [data-ecrire]"), etat.p, c);
@@ -925,14 +931,13 @@
       const total = resume.querySelector("[data-total]");
       /* en haut, le prix de l'article ; ses ajouts sont détaillés en bas avec le total */
       if (total) total.textContent = prix(prixTotal(etat.p, qte));
-      const bas = zoneExtras.querySelector("[data-extras-total]");
-      if (!bas) return;
+      if (!zoneExtras.children.length) return;
       const lignes = lignesFiche(qte);
       const montre = lignes.length < 2; /* rien d'ajouté : le formulaire reste celui d'une montre seule */
       const montant = lignes.reduce((t, l) => t + l.montant, 0);
       form.classList.toggle("avec-ajouts", !montre);
       form.querySelectorAll("[data-cmd]").forEach((bloc) => {
-        bloc.hidden = montre;
+        bloc.hidden = montre || enRupture();
         bloc.innerHTML = montre ? "" : commandeHTML(lignes, montant);
       });
       const pied = form.querySelector("[data-pied]");
@@ -978,8 +983,7 @@
         </div>
         <p class="field-error" data-ex-err="port" role="alert"></p>
         <p class="extra-note" data-ex-note hidden>${esc(port.note)}</p>` : ""}
-        ${coffret ? option("coffret", coffret) : ""}
-        <div class="recap" data-cmd data-extras-total aria-live="polite" hidden></div>`;
+        ${coffret ? option("coffret", coffret) : ""}`;
       zoneExtras.querySelectorAll("[data-ex]").forEach((x) => x.addEventListener("change", () => {
         etat[x.dataset.ex] = x.checked;
         const err = zoneExtras.querySelector(`[data-ex-err="${x.dataset.ex}"]`);
