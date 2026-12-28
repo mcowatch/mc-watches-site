@@ -2880,3 +2880,6 @@ body:has([data-pg]) .wa-float { display: none; }
 .card-pack.est-choisi .btn-achat { border-color: #17693C; background: #17693C; color: #fff; }
 .card-pack.est-choisi .btn-achat::before { content: "✓"; margin-inline-end: 6px; }
 .product-page .swatch-group { scroll-margin-top: 84px; }
+.card-pack .extra-choix { margin-bottom: 12px; }
+.card-pack .extra-choix button { font-size: 0.88rem; line-height: 1.25; }
+.packs-fiche .note-montre { margin-top: 14px; }
