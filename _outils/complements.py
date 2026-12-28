@@ -56,8 +56,8 @@ def ordre(nom):
 def cle_de(dossier):
     """« wallets/Bleu Nuit/modele 2 » -> « wallets/bleu nuit » ; None = pas sur le site."""
     parts = [re.sub(r"\s+", " ", p).strip() for p in unicodedata.normalize("NFC", dossier).lower().split("/")]
-    if parts[0] in PACKS:  # un sous-dossier = une couleur, comme pour les portefeuilles
-        return parts[0] if len(parts) == 1 or parts[1].startswith("all") else "/".join(parts[:2])
+    if parts[0] in PACKS:
+        return parts[0]
     if parts[0] not in ("wallets", "box"):
         return None
     if re.match(r"vid[eé]os?$", parts[-1]):

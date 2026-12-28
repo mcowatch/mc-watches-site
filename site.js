@@ -1859,16 +1859,6 @@
     "portefeuille": { nom: "Montre + portefeuille", avec: ["port"], dossier: "wallets + watch" },
     "complet": { nom: "Montre + portefeuille + coffret", avec: ["port", "coffret"], dossier: "wallet + box + watch" }
   };
-  /* Un sous-dossier = une couleur du pack. « montre » est la couleur de
-     la montre qui lui correspond : le même nom, sinon « ensemble » dans
-     data.js (BLACK = Noir cadran blanc). Sans correspondance, le client
-     voit les photos et choisit la montre à l'étape suivante.           */
-  const teintesPacks = (MC.couleursPacks || []).map((x) => teinteDe(x.toLowerCase()).nom);
-  const couleursPack = (dossier, montre) => sousDossiers(dossier).filter((d) => !teintesPacks.length || teintesPacks.includes(d.nom)).map((d) => {
-    const m = montre.couleurs.find((c) => c.nom.toLowerCase() === d.nom.toLowerCase())
-      || montre.couleurs.find((c) => c.ensemble && teinteDe(c.ensemble).nom === d.nom) || null;
-    return { nom: d.nom, code: d.code, photos: d.photos, montre: m };
-  });
   const packs = () => {
     const montre = MC.produits.find((p) => avecAjouts(p) && p.couleurs.some(dispo));
     if (!montre) return [];
@@ -1876,8 +1866,7 @@
     return Object.keys(PACKS).filter((k) => PACKS[k].avec.every((x) => a[x])).map((k) => {
       const plus = PACKS[k].avec.map((x) => a[x]);
       return {
-        cle: k, nom: PACKS[k].nom, montre: montre, plus: plus, seules: photosDossier(PACKS[k].dossier),
-        couleurs: couleursPack(PACKS[k].dossier, montre),
+        cle: k, nom: PACKS[k].nom, montre: montre, plus: plus, photos: photosDossier(PACKS[k].dossier),
         prix: plus.reduce((s, x) => s + x.prixAvecMontre, montre.prix),
         separe: plus.reduce((s, x) => s + x.prix, montre.prix)
       };
@@ -1886,18 +1875,12 @@
   /* La carte d'un pack. Sur la page des packs, elle mène à la montre ;
      sur la montre elle-même, « choisir » met les ajouts sur place.  */
   const cartePack = (k, choisir) => {
-    let c = null; /* couleur du pack ; aucune = les photos de toutes */
-    const toutesPhotos = k.couleurs.length ? melange(k.couleurs.map((x) => x.photos)) : k.seules;
-    const epuisee = () => !!c && !!c.montre && !dispo(c.montre);
-    /* couleur de montre à reprendre : jamais une couleur épuisée */
-    const nomMontre = () => (c && c.montre && dispo(c.montre) ? c.montre.nom : "");
-    const lien = () => `produit.html?ref=${encodeURIComponent(k.montre.reference)}&pack=${k.cle}` +
-      (nomMontre() ? `&couleur=${encodeURIComponent(nomMontre())}` : "");
+    const lien = `produit.html?ref=${encodeURIComponent(k.montre.reference)}&pack=${k.cle}`;
     /* sans photo du pack : une photo de chaque article */
     const seules = [k.montre.couverture || k.montre.couleurs[0].photos[0]].concat(k.plus.map((x) => (x.photosToutes || x.photos)[0]));
     const carte = html(`
       <article class="card card-pack">
-        <div class="card-media">${toutesPhotos.length ? `
+        <div class="card-media">${k.photos.length ? `
           <div class="piste" tabindex="0"></div>
           <button type="button" class="car-btn car-prev" aria-label="Photo précédente">${ICON_PREV}</button>
           <button type="button" class="car-btn car-next" aria-label="Photo suivante">${ICON_NEXT}</button>
@@ -1905,48 +1888,21 @@
           <div class="pack-photos pack-${seules.length}">${seules.map((src) => `<img ${attrsPhoto(src, TAILLE.carte)} width="900" height="1200" loading="lazy" decoding="async" alt="">`).join("")}</div>`}
         </div>
         <div class="card-body">
-          ${choisir ? `<h3 class="card-title">${esc(k.nom)}</h3>` : `<h2 class="card-title"><a data-lien>${esc(k.nom)}</a></h2>`}
+          ${choisir ? `<h3 class="card-title">${esc(k.nom)}</h3>` : `<h2 class="card-title"><a href="${lien}">${esc(k.nom)}</a></h2>`}
           <ul class="pack-contenu">
             <li>Montre ${esc(k.montre.reference)}</li>
             ${k.plus.map((x) => `<li><span>${esc(x.nom)}</span>${x.couleur ? ` · <span>${esc(x.couleur)}</span>` : ""}</li>`).join("")}
           </ul>
-          ${k.couleurs.length ? `
-          <div class="extra-choix" role="group" aria-label="Choisir une couleur">${btnToutes(k)}${k.couleurs.map((x) => `<button type="button" data-teinte="${esc(x.nom)}" aria-pressed="false"><i style="${style(x)}"></i><span>${esc(x.nom)}</span></button>`).join("")}</div>
-          <p class="card-epuise" aria-live="polite" hidden><span data-nom></span> <span>épuisé</span></p>` : ""}
           <p class="card-price">${prix(k.prix)} <s>${prix(k.separe)}</s></p>
           <p class="pack-eco">Vous économisez ${prix(k.separe - k.prix)}</p>
-          ${choisir ? `<button type="button" class="btn btn-solid btn-achat" data-pack="${k.cle}" aria-pressed="false">Choisir ce pack</button>` : `<a class="btn btn-solid btn-achat" data-lien>Choisir ce pack</a>`}
+          ${choisir ? `<button type="button" class="btn btn-solid btn-achat" data-pack="${k.cle}" aria-pressed="false">Choisir ce pack</button>` : `<a class="btn btn-solid btn-achat" href="${lien}">Choisir ce pack</a>`}
         </div>
       </article>`);
-    const car = toutesPhotos.length && galerie({
-      media: carte.querySelector(".card-media"), photos: () => (c ? c.photos : toutesPhotos), taille: TAILLE.carte, urgent: false,
-      alt: () => T(k.nom) + (c ? ", " + T(c.nom) : "")
-    });
-    const prendre = () => { if (choisir) choisir(k, nomMontre()); else window.location.href = lien(); };
-    const poser = (x) => {
-      c = x;
-      if (car) car.reset();
-      carte.querySelectorAll("a[data-lien]").forEach((a) => { a.href = lien(); });
-      carte.querySelectorAll("[data-teinte], [data-toutes]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.teinte || "") === (c ? c.nom : ""))));
-      const note = carte.querySelector(".card-epuise");
-      if (!note) return;
-      note.hidden = !epuisee();
-      note.querySelector("[data-nom]").textContent = epuisee() ? c.montre.nom : "";
-    };
-    carte.querySelectorAll("[data-teinte], [data-toutes]").forEach((b) => b.addEventListener("click", () => {
-      const x = k.couleurs.find((y) => y.nom === b.dataset.teinte) || null;
-      poser(x === c ? null : x);
-    }));
-    if (car) carte.querySelector(".piste").addEventListener("click", prendre);
-    if (choisir) {
-      carte.querySelector("[data-pack]").addEventListener("click", prendre);
-      /* la page de la montre : la carte montre la couleur de la montre affichée */
-      carte.suivre = (nom) => {
-        const x = k.couleurs.find((y) => y.montre && y.montre.nom === nom) || null;
-        if (x !== c) poser(x);
-      };
+    if (k.photos.length) {
+      galerie({ media: carte.querySelector(".card-media"), photos: () => k.photos, taille: TAILLE.carte, urgent: false, alt: () => T(k.nom) }).reset();
+      carte.querySelector(".piste").addEventListener("click", () => { if (choisir) choisir(k); else window.location.href = lien; });
     }
-    poser(null);
+    if (choisir) carte.querySelector("[data-pack]").addEventListener("click", () => choisir(k));
     return carte;
   };
   function initPacks() {
@@ -2384,7 +2340,6 @@
         <h2 id="packs-fiche-titre">Packs cadeaux</h2>
         <p>Votre montre avec un portefeuille, un coffret cadeau, ou les deux.</p>
         <div class="grid grid-packs"></div>
-        <p class="note-montre">Les autres couleurs de la montre se choisissent en haut de la page.</p>
       </section>
       <section class="others" aria-labelledby="autres-titre">
         <h2 id="autres-titre">Autres modèles</h2>
@@ -2558,10 +2513,8 @@
     }
 
     /* Les packs, plus bas : un toucher met les ajouts du pack à la montre
-       affichée, garde sa couleur (ou prend celle du pack), et remonte au choix de la couleur.    */
-    const choisirPack = (k, nom) => {
-      const i = p.couleurs.findIndex((c) => c.nom === nom);
-      if (i >= 0 && !(couleurChoisie && i === ci)) { ci = i; couleurChoisie = true; majCouleur(); }
+       affichée, garde sa couleur, et remonte au choix de la couleur.    */
+    const choisirPack = (k) => {
       ["port", "coffret"].forEach((x) => { ajouts[x] = PACKS[k.cle].avec.includes(x); });
       accorderAjout();
       majAjouts();
@@ -2584,7 +2537,6 @@
       racine.querySelectorAll("[data-epuisee]").forEach((x) => { x.hidden = !rupture; });
       racine.querySelector(".actions-duo").hidden = rupture;
       completer.hidden = rupture || !completer.children.length;
-      zonePacks.querySelectorAll(".card").forEach((x) => x.suivre(couleurChoisie ? c : ""));
       zonePacks.hidden = rupture || !zonePacks.querySelector(".card");
       accorderAjout();
       majAjouts();

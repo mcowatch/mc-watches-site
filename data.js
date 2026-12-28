@@ -36,10 +36,6 @@ window.MC = {
   // Une montre dans le panier : un portefeuille et un coffret par montre
   // passent au prix « prixAvecMontre ». false = toujours le prix normal.
   prixAvecMontreAuPanier: true,
-  // Couleurs proposées sur les packs : les dossiers BLACK et BROWN de
-  // « box + watch », « wallets + watch » et « wallet + box + watch ».
-  // Pour en ajouter une : ["black", "brown", "green"]. Liste vide = tous les dossiers.
-  couleursPacks: ["black", "brown"],
 
   // Avis clients : la même liste sur l'accueil et sous chaque montre.
   // SEULEMENT de vrais avis, avec l'accord du client, sur des captures où

@@ -7,7 +7,7 @@ Le site suit ces dossiers tout seul.
 | `wallets/BLACK`, `wallets/BROWN`, ... | une couleur de portefeuille par dossier |
 | `wallets/ALL COLOURS` | facultatif : les premières photos, avant le choix d'une couleur |
 | `box/ROUGE`, `box/NOIR`, ... | un coffret par dossier, avec le nom du dossier |
-| `box + watch`, `wallets + watch`, `wallet + box + watch` | les photos des trois packs, page « Packs cadeaux ». Un dossier par couleur (`BLACK` et `BROWN`) = un bouton de couleur. Pour une autre couleur : `couleursPacks` dans `data.js` |
+| `box + watch`, `wallets + watch`, `wallet + box + watch` | les photos des trois packs, page « Packs cadeaux » |
 | `wallets/VIDEOS`, `box/VIDEOS` | les vidéos, sous les produits |
 
 **Ajouter** : ouvrez `wallets` ou `box`, **Add file**, **Upload files**, puis glissez vos photos, ou un dossier entier pour une nouvelle couleur ou un nouveau coffret. Bouton vert **Commit changes**.

@@ -1,60 +1,54 @@
 /* Ecrit par _outils/complements.py : ne pas modifier a la main. */
 window.MC_PHOTOS = {
-  "box + watch/black": [
-    "box-watch-black-5ec8f97091.jpg",
-    "box-watch-black-2f6636df6a.jpg"
-  ],
-  "box + watch/brown": [
-    "box-watch-brown-0cd3de6c39.jpg"
+  "box + watch": [
+    "box-watch-5ec8f97091.jpg",
+    "box-watch-2f6636df6a.jpg",
+    "box-watch-0cd3de6c39.jpg"
   ],
   "box/giftbox": [
     "box-giftbox-d9d3c179a8.jpg",
     "box-giftbox-787aa216c0.jpg",
     "box-giftbox-ebb83aa48b.jpg"
   ],
-  "wallet + box + watch/black": [
-    "wallet-box-watch-black-aa89912836.jpg",
-    "wallet-box-watch-black-cd5d09490a.jpg",
-    "wallet-box-watch-black-c01ab232d9.jpg",
-    "wallet-box-watch-black-6760268bf0.jpg",
-    "wallet-box-watch-black-ad0463021f.jpg",
-    "wallet-box-watch-black-031c25ad6d.jpg",
-    "wallet-box-watch-black-067faed8dd.jpg",
-    "wallet-box-watch-black-8a268f44af.jpg",
-    "wallet-box-watch-black-06f538077a.jpg",
-    "wallet-box-watch-black-2ffad416ae.jpg",
-    "wallet-box-watch-black-cf1b5dc6bf.jpg",
-    "wallet-box-watch-black-24c315c4dd.jpg"
+  "wallet + box + watch": [
+    "wallet-box-watch-aa89912836.jpg",
+    "wallet-box-watch-cd5d09490a.jpg",
+    "wallet-box-watch-c01ab232d9.jpg",
+    "wallet-box-watch-6760268bf0.jpg",
+    "wallet-box-watch-ad0463021f.jpg",
+    "wallet-box-watch-031c25ad6d.jpg",
+    "wallet-box-watch-067faed8dd.jpg",
+    "wallet-box-watch-8a268f44af.jpg",
+    "wallet-box-watch-06f538077a.jpg",
+    "wallet-box-watch-2ffad416ae.jpg",
+    "wallet-box-watch-cf1b5dc6bf.jpg",
+    "wallet-box-watch-24c315c4dd.jpg",
+    "wallet-box-watch-2337bd816a.jpg",
+    "wallet-box-watch-fa88dac4ec.jpg",
+    "wallet-box-watch-f097bde5ac.jpg",
+    "wallet-box-watch-84a54c6c86.jpg",
+    "wallet-box-watch-4f83e8f607.jpg",
+    "wallet-box-watch-5915fae5b2.jpg",
+    "wallet-box-watch-3a4813920e.jpg",
+    "wallet-box-watch-5c3943631e.jpg",
+    "wallet-box-watch-c5ebb848bc.jpg",
+    "wallet-box-watch-f44972e683.jpg",
+    "wallet-box-watch-9e4342dbab.jpg"
   ],
-  "wallet + box + watch/brown": [
-    "wallet-box-watch-brown-2337bd816a.jpg",
-    "wallet-box-watch-brown-fa88dac4ec.jpg",
-    "wallet-box-watch-brown-f097bde5ac.jpg",
-    "wallet-box-watch-brown-84a54c6c86.jpg",
-    "wallet-box-watch-brown-4f83e8f607.jpg",
-    "wallet-box-watch-brown-5915fae5b2.jpg",
-    "wallet-box-watch-brown-3a4813920e.jpg",
-    "wallet-box-watch-brown-5c3943631e.jpg",
-    "wallet-box-watch-brown-c5ebb848bc.jpg",
-    "wallet-box-watch-brown-f44972e683.jpg",
-    "wallet-box-watch-brown-9e4342dbab.jpg"
-  ],
-  "wallets + watch/black": [
-    "wallets-watch-black-eae34b8069.jpg",
-    "wallets-watch-black-051b2964c3.jpg",
-    "wallets-watch-black-eebedca2ce.jpg",
-    "wallets-watch-black-e7ffe54b7d.jpg",
-    "wallets-watch-black-4eb0ea7141.jpg",
-    "wallets-watch-black-1fbebf61d2.jpg",
-    "wallets-watch-black-12bff18dbc.jpg"
-  ],
-  "wallets + watch/brown": [
-    "wallets-watch-brown-dd7d38b26b.jpg",
-    "wallets-watch-brown-af75f99c13.jpg",
-    "wallets-watch-brown-24de3fee4c.jpg",
-    "wallets-watch-brown-dbc81778aa.jpg",
-    "wallets-watch-brown-e6df0865c0.jpg",
-    "wallets-watch-brown-651109e97a.jpg"
+  "wallets + watch": [
+    "wallets-watch-eae34b8069.jpg",
+    "wallets-watch-051b2964c3.jpg",
+    "wallets-watch-eebedca2ce.jpg",
+    "wallets-watch-e7ffe54b7d.jpg",
+    "wallets-watch-4eb0ea7141.jpg",
+    "wallets-watch-1fbebf61d2.jpg",
+    "wallets-watch-12bff18dbc.jpg",
+    "wallets-watch-dd7d38b26b.jpg",
+    "wallets-watch-af75f99c13.jpg",
+    "wallets-watch-24de3fee4c.jpg",
+    "wallets-watch-dbc81778aa.jpg",
+    "wallets-watch-e6df0865c0.jpg",
+    "wallets-watch-651109e97a.jpg"
   ],
   "wallets/all colours": [
     "wallets-all-colours-f8dc57e6b1.jpg",
