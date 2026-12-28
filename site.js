@@ -106,14 +106,35 @@
   const niveau = modeTest ? "tout" : MC.accessoires;
   const extrasActifs = niveau === "tout";
   const photosDossier = (nom) => ((window.MC_PHOTOS || {})[nom.toLowerCase()] || []).map((n) => "images/complements/" + n);
-  /* Sans vraie photo : un dessin en mode test, rien pour les clients. */
-  const photosOuDessin = (nom) => {
-    const photos = photosDossier(nom);
-    return photos.length || !modeTest ? photos : [`images/complements/${nom.replace(/[^a-z0-9]+/g, "-")}.svg`];
+  /* ----- Les dossiers de GitHub font le catalogue -----
+     _photos/wallets/<couleur> = une couleur de portefeuille,
+     _photos/box/<nom> = un coffret. Dossier ajouté = il apparaît,
+     dossier vidé ou supprimé = il disparaît. Rien à changer ici : une
+     couleur absente de cette liste s'affiche avec le nom du dossier.  */
+  const TEINTES = [
+    ["Noir", "#1E1E1E", "noir black"], ["Marron", "#7A4B2B", "marron brown brun"], ["Marron foncé", "#4A2C1A", "marron foncé|marron fonce|dark brown"],
+    ["Marron clair", "#A9744A", "marron clair|light brown"], ["Camel", "#B9854F", "camel cognac tan"], ["Bleu", "#2B4C7E", "bleu blue"],
+    ["Bleu marine", "#1F2A44", "bleu marine|bleu nuit|navy|navy blue|dark blue"], ["Gris", "#7D8085", "gris grey gray"], ["Blanc", "#F4F1EA", "blanc white"],
+    ["Beige", "#D8C3A0", "beige"], ["Vert", "#3F5B45", "vert green"], ["Rouge", "#A9262B", "rouge red"], ["Bordeaux", "#5E1F2B", "bordeaux burgundy"],
+    ["Orange", "#C96A2B", "orange"], ["Jaune", "#D9B23C", "jaune yellow"], ["Rose", "#D49AA5", "rose pink"], ["Violet", "#5D4470", "violet purple"],
+    ["Doré", "#C2A15A", "doré dore gold"], ["Argenté", "#B9BCC0", "argenté argente silver"]
+  ];
+  const teinteDe = (dossier) => {
+    const i = TEINTES.findIndex((t) => t[2].split(t[2].indexOf("|") < 0 ? " " : "|").indexOf(dossier) >= 0);
+    return i < 0 ? { nom: dossier.charAt(0).toUpperCase() + dossier.slice(1), code: "#B8B2A6", rang: 99 }
+      : { nom: TEINTES[i][0], code: TEINTES[i][1], rang: i };
   };
-  /* Photos d'ensemble, facultatives : jamais nécessaires pour vendre. */
-  const TONS = ["black", "brown"];
-  const ensemble = (dossier, ton) => (ton ? photosOuDessin(dossier + "/" + ton) : []);
+  /* [{ cle, nom, code, rang, photos }], deux dossiers du même nom réunis */
+  const sousDossiers = (racine) => {
+    const r = [];
+    Object.keys(window.MC_PHOTOS || {}).forEach((k) => {
+      if (k.indexOf(racine + "/") !== 0 || k === "wallets/all colours") return;
+      const cle = k.slice(racine.length + 1), t = teinteDe(cle), deja = r.find((x) => x.nom === t.nom);
+      if (deja) deja.photos = deja.photos.concat(photosDossier(k));
+      else r.push({ cle: cle, nom: t.nom, code: t.code, rang: t.rang, photos: photosDossier(k) });
+    });
+    return r.filter((x) => x.photos.length).sort((a, b) => a.rang - b.rang || (a.nom < b.nom ? -1 : 1));
+  };
 
   /* une photo de chaque liste à tour de rôle : noir, marron, noir… */
   const melange = (listes) => {
@@ -123,52 +144,38 @@
   };
 
   MC.produits.forEach((p) => {
-    if (p.type === "portefeuille") {
-      p.couleurs.forEach((c) => {
-        c.photos = photosOuDessin("wallets/" + c.ensemble);
-        c.photosEnsemble = ensemble("wallets + watch", c.ensemble);
-      });
-      p.couleurs = p.couleurs.filter((c) => c.photos.length);
-      p.photosToutes = photosOuDessin("wallets/all colours");
-      p.photosEnsemble = melange(p.couleurs.map((c) => c.photosEnsemble));
-      if (!extrasActifs && niveau !== "page" || !p.couleurs.length) p.cache = true;
-    }
-    if (p.type === "coffret") {
-      p.photos = photosOuDessin("box");
-      p.photosEnsemble = melange(TONS.map((t) => ensemble("box + watch", t)));
-      if (!extrasActifs && niveau !== "page" || !p.photos.length) p.cache = true;
-    }
+    if (p.type !== "portefeuille") return;
+    /* data.js ne garde que les réglages d'une couleur (épuisé, montre assortie) */
+    p.couleurs = sousDossiers("wallets").map((d) => {
+      return Object.assign({ code: d.code }, p.couleurs.find((x) => x.nom === d.nom), { nom: d.nom, photos: d.photos });
+    });
+    /* sans photo « ALL COLOURS » : les photos de chaque couleur à tour de rôle */
+    const toutes = photosDossier("wallets/all colours");
+    p.photosToutes = toutes.length ? toutes : melange(p.couleurs.map((c) => c.photos));
+    if (!extrasActifs && niveau !== "page" || !p.couleurs.length) p.cache = true;
   });
+  /* Le coffret de data.js donne le prix ; chaque dossier en fait un article. */
+  MC.produits = MC.produits.reduce((liste, p) => {
+    if (p.type !== "coffret") return liste.concat(p);
+    const coffrets = sousDossiers("box").map((d) => Object.assign({}, p, { couleur: d.nom, photos: d.photos }));
+    const seules = photosDossier("box");
+    if (seules.length) coffrets.push(Object.assign({}, p, { couleur: "", photos: seules }));
+    if (!extrasActifs && niveau !== "page") coffrets.forEach((c) => { c.cache = true; });
+    return liste.concat(coffrets);
+  }, []);
   const visibles = (type) => MC.produits.filter((p) => p.type === type && !p.cache);
-  /* 6 photos au plus : le produit seul d'abord, puis avec la montre. */
-  const suite = (seul, avecMontre) => {
-    const fin = (avecMontre || []).slice(0, 2);
-    return seul.slice(0, 6 - fin.length).concat(fin);
-  };
   /* La couleur du portefeuille qui va avec la montre (data.js : ensemble). */
   const accordPort = (p, nomMontre) => {
     const m = p.couleurs.find((c) => c.nom === nomMontre);
     const port = visibles("portefeuille")[0];
     return (m && m.ensemble && port && port.couleurs.find((c) => c.ensemble === m.ensemble && dispo(c))) || null;
   };
-  /* Photos des deux ajouts d'une montre, dans la page et le formulaire.
-     Le produit seul d'abord. Les dernières le montrent avec la montre,
-     ou avec la montre ET l'autre ajout quand le client prend les deux. */
-  const vuesAjout = (cle, nomMontre, p, coulPort, lesDeux) => {
-    const montre = p.couleurs.find((c) => c.nom === nomMontre);
-    const tonMontre = montre && montre.ensemble;
-    if (cle === "port") {
-      const port = visibles("portefeuille")[0];
-      const c = port.couleurs.find((x) => x.nom === coulPort);
-      if (!c) return suite(port.photosToutes, port.photosEnsemble);
-      const trois = lesDeux ? ensemble("wallet + box + watch", c.ensemble) : [];
-      return suite(c.photos, trois.length ? trois : c.photosEnsemble);
-    }
-    const box = visibles("coffret")[0];
-    const c = lesDeux && visibles("portefeuille")[0].couleurs.find((x) => x.nom === coulPort);
-    const trois = c ? ensemble("wallet + box + watch", c.ensemble) : [];
-    const deux = tonMontre ? ensemble("box + watch", tonMontre) : [];
-    return suite(box.photos, trois.length ? trois : deux.length ? deux : box.photosEnsemble);
+  /* Photos des deux ajouts d'une montre, dans la page et le formulaire :
+     6 au plus, le produit seul.                                       */
+  const vuesAjout = (cle, coulPort) => {
+    const p = visibles(cle === "port" ? "portefeuille" : "coffret")[0];
+    const c = cle === "port" && p.couleurs.find((x) => x.nom === coulPort);
+    return (c ? c.photos : p.photosToutes || p.photos).slice(0, 6);
   };
   const sommeExtras = (extras) => extras.reduce((s, x) => s + x.prix, 0);
 
@@ -738,7 +745,7 @@
       const coulPort = etat.port && etat.choixPort ? etat.choixPort.c.nom : "";
       ["port", "coffret"].forEach((cle) => {
         const cadre = zoneExtras.querySelector(`[data-photo-${cle}]`);
-        if (cadre) poserVignette(cadre, vuesAjout(cle, etat.couleur, etat.p, coulPort, etat.port && etat.coffret), cle === "port" ? "Photos du portefeuille" : "Photos du coffret cadeau");
+        if (cadre) poserVignette(cadre, vuesAjout(cle, coulPort), cle === "port" ? "Photos du portefeuille" : "Photos du coffret cadeau");
       });
       zoneExtras.querySelectorAll("[data-ex]").forEach((x) => { x.checked = etat[x.dataset.ex]; });
       const choix = zoneExtras.querySelector('[data-ex-choix="port"]');
@@ -1379,6 +1386,27 @@
     });
   }
 
+  /* Vidéos des dossiers wallets/VIDEOS et box/VIDEOS, sous les produits. */
+  function initVideosDossiers() {
+    document.querySelectorAll("[data-videos]").forEach((zone) => {
+      const liste = (window.MC_VIDEOS || {})[zone.dataset.videos] || [];
+      zone.hidden = !liste.length || !visibles(zone.dataset.type).length;
+      if (zone.hidden) return;
+      zone.innerHTML = `
+        <h2>En vidéo</h2>
+        <div class="videos-liste">${liste.map((v) => `
+          <div class="video-cadre" style="aspect-ratio:${Number(v.l)}/${Number(v.h)}">
+            <video playsinline webkit-playsinline muted preload="none" src="images/complements/${esc(v.nom)}.mp4"></video>
+            <button type="button" class="video-lire" aria-label="Lire la vidéo">
+              <img src="images/complements/${esc(v.nom)}.webp" width="${Number(v.l)}" height="${Number(v.h)}" loading="lazy" decoding="async" alt="">
+              <span aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+            </button>
+          </div>`).join("")}
+        </div>`;
+      zone.querySelectorAll(".video-cadre").forEach(initVideo);
+    });
+  }
+
   function galerie({ media, photos, alt, onChange, taille = TAILLE.fiche, urgent = true }) {
     const piste = media.querySelector(".piste");
     const compteur = media.querySelector(".count");
@@ -1453,11 +1481,10 @@
 
     const fiche = () => `produit.html?ref=${encodeURIComponent(p.reference)}` +
       (c ? `&couleur=${encodeURIComponent(c.nom)}${dispo(c) ? "" : "&epuise=1"}` : "");
-    /* Toutes les couleurs d'abord, puis avec une montre. Une couleur
-       choisie ne montre que ses propres photos.                      */
+    /* Toutes les couleurs d'abord ; une couleur choisie ne montre que
+       ses propres photos.                                            */
     const vues = () => (montre || p.type === "boite" ? []
-      : c ? suite(c.photos, c.photosEnsemble)
-        : suite(teintes ? p.photosToutes : p.photos, p.photosEnsemble));
+      : c ? c.photos : teintes ? p.photosToutes : p.photos);
     const glisse = vues().length > 0; /* portefeuille, coffret : toutes les photos se font glisser */
     const photo = () => (c ? c.photos[0] : p.couverture || (teintes ? p.couleurs[0].photos[0] : p.photos[0]));
 
@@ -1474,7 +1501,7 @@
         </${montre ? "a" : "div"}>
         <div class="card-body">
           <h3 class="card-title">${montre ? `<a data-lien>${esc(p.reference)}</a>` : esc(p.nomCourt || p.nom)}</h3>
-          <p class="card-ref">${esc(p.motcle || "Couvercle transparent")}</p>
+          <p class="card-ref">${esc(p.type === "coffret" && p.couleur || p.motcle || (teintes ? p.couleurs.map((x) => T(x.nom)).join(" · ") : "Couvercle transparent"))}</p>
           <p class="card-price">${prix(p.prix)}</p>
           ${teintes && p.couleurs.length > 1 ? `<div class="swatches" role="group" aria-label="Choisir une couleur"></div>` : ""}
           ${teintes && p.couleurs.some((x) => !dispo(x)) ? `<p class="card-epuise" aria-live="polite" hidden><span data-nom></span> <span>épuisé</span></p>` : ""}
@@ -2036,7 +2063,7 @@
     const completer = racine.querySelector("[data-completer]");
     const ajouts = { port: false, coffret: false, coul: "", auto: true, maj: () => majAjouts() };
     const nomMontre = () => (couleurChoisie ? p.couleurs[ci].nom : "");
-    const vues = (cle) => vuesAjout(cle, nomMontre(), p, ajouts.port ? ajouts.coul : "", ajouts.port && ajouts.coffret);
+    const vues = (cle) => vuesAjout(cle, ajouts.port ? ajouts.coul : "");
     const majAjouts = () => {
       completer.querySelectorAll("[data-voir]").forEach((b) => {
         const v = vues(b.dataset.voir);
@@ -2324,8 +2351,10 @@
     }
   };
 
-  function produitDe(ref) {
+  function produitDe(ref, couleur) {
     var liste = MC.produits || [];
+    /* plusieurs coffrets portent le même nom : la couleur les distingue */
+    for (var k=0;k<liste.length;k++) if (liste[k].type === "coffret" && refProduit(liste[k]) === ref && liste[k].couleur === couleur) return liste[k];
     for (var i=0;i<liste.length;i++) if (refProduit(liste[i]) === ref) return liste[i];
     return null;
   }
@@ -2340,7 +2369,7 @@
     return false;
   }
   function photoDe(ref, couleur) {
-    var p = produitDe(ref);
+    var p = produitDe(ref, couleur);
     if (!p) return "";
     if (p.couleurs) {
       for (var i=0;i<p.couleurs.length;i++){
@@ -2802,6 +2831,7 @@
     document.querySelectorAll("[data-si]").forEach((s) => { s.hidden = !visibles(s.dataset.si).length; });
     /* Page pas encore en vente : le visiteur va vers les montres. */
     if (!enVente && document.querySelector('[data-si="portefeuille"]')) location.replace("produits.html");
+    initVideosDossiers();
     document.querySelectorAll('[data-auto="portefeuille-avec-montre"]').forEach((e) => {
       const p = ports.find((x) => x.prixAvecMontre);
       e.hidden = !p || !extrasActifs;

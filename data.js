@@ -366,9 +366,11 @@ window.MC = {
        Les noms « Portefeuille » et « Coffret cadeau » sont ceux de la
        feuille de commandes : ne les changez pas d'un seul côté.       */
     {
-      /* Le client choisit la couleur ; le modèle exact se confirme sur WhatsApp. */
+      /* Le client choisit la couleur ; le modèle exact se confirme sur WhatsApp.
+         Les couleurs viennent des dossiers _photos/wallets/ : cette liste ne sert
+         qu'à régler l'une d'elles (epuise: true, montre assortie).             */
       type: "portefeuille", reference: "Portefeuille", nom: "Portefeuille", rang: 1,
-      motcle: "Noir ou marron", prix: 169, prixAvecMontre: 119, qteMax: 1,
+      prix: 169, prixAvecMontre: 119, qteMax: 1,
       note: "Même forme, même qualité : seul l'aspect peut varier. Nous vous le confirmons par WhatsApp ou par téléphone avant l'envoi.",
       couleurs: [
         { nom: "Noir", code: "#1E1E1E", ensemble: "black" },

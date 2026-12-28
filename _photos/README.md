@@ -1,26 +1,23 @@
-# Photos des portefeuilles et du coffret cadeau
+# Portefeuilles et coffrets : photos et vidéos
 
-| Dossier | Photos | Où elles s'affichent |
-|---|---|---|
-| `box` | coffret cadeau | avec les boîtes de rangement et dans le formulaire |
-| `wallets/BLACK` | portefeuilles noirs | page Portefeuilles et formulaire |
-| `wallets/BROWN` | portefeuilles marron | page Portefeuilles et formulaire |
-| `wallets/ALL COLOURS` | les deux couleurs ensemble | première photo de la page Portefeuilles |
-| `box + watch` | coffret avec une montre | avec les boîtes de rangement et dans le formulaire |
-| `wallets + watch` | portefeuille avec une montre | page Portefeuilles et formulaire |
-| `wallet + box + watch` | les trois ensemble | formulaire |
+Le site suit ces dossiers tout seul.
 
-Les trois derniers ont chacun un dossier `BLACK` (MC-08 Noir cadran blanc, portefeuille noir) et un dossier `BROWN` (MC-08 Marron, portefeuille marron). Le formulaire les montre seulement si le client a choisi ces couleurs.
+| Dossier | Sur le site |
+|---|---|
+| `wallets/BLACK`, `wallets/BROWN`, ... | une couleur de portefeuille par dossier |
+| `wallets/ALL COLOURS` | facultatif : les premières photos, avant le choix d'une couleur |
+| `box/ROUGE`, `box/NOIR`, ... | un coffret par dossier, avec le nom du dossier |
+| `wallets/VIDEOS`, `box/VIDEOS` | les vidéos, sous les produits |
 
-1. Ouvrez un dossier ci-dessus, puis son sous-dossier.
-2. **Add file**, puis **Upload files** : déposez vos photos.
-3. Bouton vert **Commit changes**.
+**Ajouter** : ouvrez `wallets` ou `box`, **Add file**, **Upload files**, puis glissez vos photos, ou un dossier entier pour une nouvelle couleur ou un nouveau coffret. Bouton vert **Commit changes**.
 
-Le site se met à jour tout seul en quelques minutes.
+**Enlever** : ouvrez la photo, menu **...**, **Delete file**. Pour tout un dossier : ouvrez-le, menu **...**, **Delete directory**.
 
-- `box`, `wallets/BLACK` et `wallets/BROWN` sont nécessaires : sans photo, le produit reste invisible pour les clients. Les autres sont facultatifs.
-- Ne changez pas le nom des dossiers.
-- Le nom des photos est libre. Elles s'affichent dans l'ordre des noms : `1.jpg` est la première.
-- Formats : JPG, PNG, WEBP ou HEIC, en vertical. 25 Mo maximum par photo. Pas de vidéo ni de DNG.
-- Pour enlever une photo du site, supprimez-la du dossier.
+Le site se met à jour en quelques minutes. Un dossier sans photo n'apparaît pas.
+
+- Couleurs en français ou en anglais : `BLUE` et `BLEU` donnent « Bleu ».
+- Photos : JPG, PNG, WEBP ou HEIC, 25 Mo maximum, en vertical. Pas de DNG. Elles s'affichent dans l'ordre des noms.
+- Vidéos : MP4 ou MOV, 25 Mo maximum. Le son est retiré.
+- Tous les coffrets ont le même prix, et tous les portefeuilles aussi (`data.js`).
+- Les dossiers « + watch » ne sont pas montrés sur le site.
 - Uniquement les produits sans marque que le client recevra : ce dossier est public.

@@ -1,1 +1,1 @@
-Déposez ici les photos : le coffret cadeau (fermé et ouvert).
+Un dossier par coffret, avec ses photos dedans. Voir README.md.

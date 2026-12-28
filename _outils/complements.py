@@ -1,6 +1,6 @@
 """
-MC WATCHES - PHOTOS DES PORTEFEUILLES ET DU COFFRET
-================================================
+MC WATCHES - PHOTOS DES PORTEFEUILLES ET DES COFFRETS
+====================================================
 
 Lance tout seul par GitHub (.github/workflows/photos.yml) des qu'une photo
 est ajoutee, remplacee ou supprimee dans _photos/. A la main :
@@ -9,6 +9,8 @@ est ajoutee, remplacee ou supprimee dans _photos/. A la main :
 
 Pour chaque dossier de _photos/, le script cree des copies legeres dans
 images/complements/ et ecrit la liste dans photos-complements.js.
+Le site affiche ce que contient cette liste : un dossier dans wallets/ =
+une couleur, un dossier dans box/ = un coffret. Dossier vide = rien.
 Les photos d'origine ne sont jamais modifiees, et ne sont pas publiees
 (GitHub Pages ignore les dossiers qui commencent par « _ »).
 Le nom des copies change avec la photo : un telephone ne garde jamais
@@ -21,6 +23,8 @@ import hashlib
 import json
 import os
 import re
+import subprocess
+import unicodedata
 
 from photos import LARGEURS, RACINE, Image, ImageOps, chemin_webp, creer_webp
 
@@ -36,17 +40,27 @@ except ImportError:
 SOURCE = os.path.join(RACINE, "_photos")
 SORTIE = os.path.join(RACINE, "images", "complements")
 LISTE = os.path.join(RACINE, "photos-complements.js")
-# Les seuls dossiers lus par le site (site.js utilise les memes noms).
-# Majuscules ou minuscules : aucune importance.
-DOSSIERS = ["box", "wallets/BLACK", "wallets/BROWN", "wallets/ALL COLOURS"] + [
-    f"{d}/{c}" for d in ("wallets + watch", "box + watch", "wallet + box + watch") for c in ("BLACK", "BROWN")]
-CLES = [d.lower() for d in DOSSIERS]
+# wallets/<couleur> et box/<coffret> : noms libres.
+# Les autres dossiers (« ... + watch ») ne sont pas montres sur le site.
+VIDEOS = [".mp4", ".mov", ".m4v", ".webm"]
 Image.MAX_IMAGE_PIXELS = 210_000_000  # photos 200 Mpx des telephones
 
 
 def ordre(nom):
     """1, 2, 10 et non 1, 10, 2."""
     return [(0, int(m), "") if m.isdigit() else (1, 0, m) for m in re.findall(r"\d+|\D+", nom.lower())]
+
+
+def cle_de(dossier):
+    """« wallets/Bleu Nuit/modele 2 » -> « wallets/bleu nuit » ; None = pas sur le site."""
+    parts = [re.sub(r"\s+", " ", p).strip() for p in unicodedata.normalize("NFC", dossier).lower().split("/")]
+    if parts[0] not in ("wallets", "box"):
+        return None
+    if re.match(r"vid[eé]os?$", parts[-1]):
+        return parts[0] + "/videos"
+    if parts[0] == "wallets" and (len(parts) == 1 or parts[1].startswith("all")):
+        return "wallets/all colours"
+    return "/".join(parts[:2])
 
 
 def preparer(chemin, dossier):
@@ -63,22 +77,54 @@ def preparer(chemin, dossier):
     return os.path.basename(jpg)
 
 
+def preparer_video(chemin, prefixe):
+    """MP4 leger (720 px, sans son, sans lieu ni date) et son image."""
+    with open(chemin, "rb") as f:
+        nom = f"{prefixe}-video-{hashlib.sha256(f.read()).hexdigest()[:10]}"
+    mp4, image = (os.path.join(SORTIE, nom + e) for e in (".mp4", ".webp"))
+    if not (os.path.exists(mp4) and os.path.exists(image)):
+        infos = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_transfer",
+                                "-of", "csv=p=0", chemin], capture_output=True, text=True, check=True).stdout
+        filtre = "scale='if(gt(iw,ih),-2,min(720,iw))':'if(gt(iw,ih),min(720,ih),-2)',scale=trunc(iw/2)*2:trunc(ih/2)*2"
+        if "arib-std-b67" in infos or "smpte2084" in infos:  # video HDR d'un telephone : couleurs normales
+            filtre = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,"
+                      "zscale=t=bt709:m=bt709:r=tv," + filtre)
+        provisoire = mp4 + ".tmp.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", chemin, "-map", "0:v:0", "-map_metadata", "-1", "-vf", filtre + ",format=yuv420p",
+                        "-r", "30", "-c:v", "libx264", "-crf", "27", "-preset", "slow", "-movflags", "+faststart", provisoire], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", provisoire, "-frames:v", "1", mp4 + ".tmp.png"], check=True)
+        with Image.open(mp4 + ".tmp.png") as im:
+            im.save(image, "WEBP", quality=80)
+        os.remove(mp4 + ".tmp.png")
+        os.replace(provisoire, mp4)
+    with Image.open(image) as im:
+        return {"nom": nom, "l": im.width, "h": im.height}
+
+
 def main():
     os.makedirs(SORTIE, exist_ok=True)
-    liste, ignorees = {}, []
+    liste, videos, ignorees = {}, {}, []
     for racine, sous, fichiers in os.walk(SOURCE):
         sous.sort()
         dossier = os.path.relpath(racine, SOURCE).replace(os.sep, "/")
-        cle = re.sub(r"^wallets/all.*", "wallets/all colours", dossier.lower())
+        cle = cle_de(dossier)
         noms = liste.get(cle, [])
-        prefixe = re.sub(r"[^a-z0-9]+", "-", cle)
+        prefixe = re.sub(r"[^a-z0-9]+", "-", cle or "").strip("-")
         for fichier in sorted(fichiers, key=ordre):
             ext = os.path.splitext(fichier)[1].lower()
             if fichier.startswith(".") or ext in (".txt", ".md"):
                 continue
             try:
-                if cle not in CLES:
-                    raise ValueError("mauvais dossier, utilisez : " + ", ".join(DOSSIERS))
+                if not cle:
+                    raise ValueError("dossier non montre sur le site")
+                if ext in VIDEOS:  # aussi acceptees dans le dossier d'une couleur
+                    rayon = cle.split("/")[0]
+                    v = preparer_video(os.path.join(racine, fichier), rayon)
+                    if v not in videos.setdefault(rayon, []):
+                        videos[rayon].append(v)
+                    continue
+                if cle.endswith("/videos"):
+                    raise ValueError("ce dossier est pour les videos")
                 if ext not in FORMATS:
                     raise ValueError("format non accepte")
                 nom = preparer(os.path.join(racine, fichier), prefixe)
@@ -90,16 +136,19 @@ def main():
             liste[cle] = noms
 
     gardes = {os.path.splitext(n)[0] for noms in liste.values() for n in noms}
+    gardes |= {v["nom"] for l in videos.values() for v in l}
     for nom in os.listdir(SORTIE):
-        base = re.sub(r"(-(800|1200)\.webp|\.jpg)$", "", nom)
+        base = re.sub(r"(-(800|1200)\.webp|\.webp|\.jpg|\.mp4|\.mp4\.tmp\.\w+)$", "", nom)
         if base != nom and base not in gardes:
             os.remove(os.path.join(SORTIE, nom))
 
     with open(LISTE, "w", encoding="utf-8", newline="\n") as f:
         f.write("/* Ecrit par _outils/complements.py : ne pas modifier a la main. */\n"
-                "window.MC_PHOTOS = " + json.dumps(liste, indent=2, sort_keys=True) + ";\n")
+                "window.MC_PHOTOS = " + json.dumps(liste, indent=2, sort_keys=True, ensure_ascii=False) + ";\n"
+                "window.MC_VIDEOS = " + json.dumps(videos, indent=2, sort_keys=True) + ";\n")
 
     lignes = [f"{len(n)} photo(s) : {d}" for d, n in liste.items()] or ["Aucune photo."]
+    lignes += [f"{len(v)} video(s) : {d}" for d, v in videos.items()]
     lignes += ["IGNOREE  " + x for x in ignorees]
     print("\n".join(lignes))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
