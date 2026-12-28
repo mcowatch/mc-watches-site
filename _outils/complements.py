@@ -27,6 +27,7 @@ from photos import LARGEURS, RACINE, Image, ImageOps, chemin_webp, creer_webp
 FORMATS = [".jpg", ".jpeg", ".png", ".webp"]
 try:
     import pillow_heif
+    pillow_heif.options.DISABLE_SECURITY_LIMITS = True  # sinon les photos 200 Mpx des telephones sont refusees
     pillow_heif.register_heif_opener()
     FORMATS += [".heic", ".heif"]
 except ImportError:

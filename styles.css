@@ -2726,16 +2726,36 @@ body:has([data-pg]) .wa-float { display: none; }
 .extra small { color: var(--muted); font-size: 0.82rem; line-height: 1.3; }
 .extra b { font-family: var(--f-display); white-space: nowrap; }
 .extra-choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 8px; }
-.extra-choix button { padding: 0 0 7px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
-.extra-choix button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.extra-choix button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.extra-choix button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
 .extra-choix button:disabled { opacity: 0.5; cursor: not-allowed; }
-.extra-choix img { display: block; width: 100%; height: 84px; object-fit: contain; background: #E9E3D6; }
-.extra-choix span, .extra-choix small, .extra-choix em { display: block; font-size: 0.82rem; line-height: 1.3; font-style: normal; }
-.extra-choix span { margin-top: 5px; font-weight: 600; }
-.extras-total { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; font-family: var(--f-display); font-weight: 600; }
-.extras-total strong { margin-inline-start: auto; white-space: nowrap; }
-.extras-total [data-ensemble][hidden] { display: none; }
+.extra-choix i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); }
+.extra-choix em { font-size: 0.82rem; font-style: normal; }
+.extras-total { margin: 10px 0 0; font-family: var(--f-display); }
+.extras-total ul { margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.extras-total li, .extras-total p { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 3px 0; }
+.extras-total li > span:last-child, .extras-total strong { white-space: nowrap; }
+.extras-total p { margin-top: 5px; padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
 .extras-total strong { font-size: 1.15rem; }
+
+/* sous « Commander », sur la page d'une montre */
+.completer { margin: 18px 0 6px; padding: 14px; border: 1px solid var(--line); }
+.completer[hidden], .ajout-choix[hidden] { display: none; }
+.completer h2 { margin: 0; font-size: 1.1rem; }
+.completer > p { margin: 2px 0 10px; color: var(--muted); font-size: 0.88rem; }
+.ajout { display: grid; grid-template-columns: 60px minmax(0, 1fr); border: 1px solid var(--line); background: #fff; }
+.ajout + .ajout, .ajout-choix + .ajout { margin-top: 8px; }
+.ajout:has([aria-pressed="true"]) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ajout .voir-photos { width: 60px; height: 100%; min-height: 80px; }
+.ajout-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.ajout-btn strong, .ajout-btn small, .ajout-prix { display: block; }
+.ajout-btn strong, .ajout-prix, .ajout-btn em { font-family: var(--f-display); }
+.ajout-prix b, .ajout-prix s { white-space: nowrap; }
+.ajout-prix s { color: var(--muted); font-size: 0.88rem; }
+.ajout-btn small { color: var(--muted); font-size: 0.8rem; line-height: 1.3; }
+.ajout-btn em { flex: none; padding: 8px 12px; border: 1px solid var(--ink); font-size: 0.86rem; font-style: normal; font-weight: 600; }
+.ajout-btn[aria-pressed="true"] em { color: #fff; background: var(--ink); }
+.ajout-choix { padding: 8px 0 2px; }
 .note-montre { margin-top: 20px; max-width: 40em; }
 .group[data-si][hidden], [data-lien-portefeuilles][hidden], .extra-note[hidden] { display: none; }
 .card-media { position: relative; }
@@ -2745,9 +2765,9 @@ body:has([data-pg]) .wa-float { display: none; }
 .voir-photos { position: relative; display: block; width: 48px; height: 64px; padding: 0; border: 0; background: #E9E3D6; cursor: zoom-in; }
 .voir-photos img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .voir-photos span { position: absolute; inset-inline-end: 0; bottom: 0; padding: 1px 5px; color: #fff; background: rgba(18, 18, 18, 0.78); font-family: var(--f-display); font-size: 0.6875rem; line-height: 1.4; direction: ltr; }
-.extras-total .voir-photos { width: 60px; height: 80px; }
 .grand-photos .avis-pages figure { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 60px 12px 24px; }
 .grand-photos .avis-pages img { flex: 0 1 auto; width: auto; max-width: 100%; min-height: 0; height: auto; max-height: calc(100% - 36px); object-fit: contain; border-radius: 0; background: #E9E3D6; }
 .grand-photos .avis-pages figcaption { margin: 0; direction: ltr; font-family: var(--f-display); font-size: 0.875rem; }
 @media (hover: hover) { .grand-photos .avis-page-btn { display: grid; } }
 .extra-note { margin: 6px 0 10px; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
+.pan-qte button:disabled { opacity: 0.35; cursor: not-allowed; }

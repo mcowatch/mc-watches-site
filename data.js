@@ -369,7 +369,7 @@ window.MC = {
       /* Le client choisit la couleur ; le modèle exact se confirme sur WhatsApp. */
       type: "portefeuille", reference: "Portefeuille", nom: "Portefeuille", rang: 1,
       motcle: "Noir ou marron", prix: 169, prixAvecMontre: 119, qteMax: 1,
-      note: "Le modèle peut varier. Avant l'envoi, nous confirmons avec vous sur WhatsApp la photo du portefeuille exact.",
+      note: "Même forme, même qualité : seul l'aspect peut varier. Nous vous le confirmons par WhatsApp ou par téléphone avant l'envoi.",
       couleurs: [
         { nom: "Noir", code: "#1E1E1E", ensemble: "black" },
         { nom: "Marron", code: "#7A4B2B", ensemble: "brown" }

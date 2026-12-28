@@ -42,8 +42,15 @@
     "Photos de votre choix ensemble": "صور اختياركم معاً",
     "Couleur du portefeuille": "لون المحفظة",
     "Choisissez la couleur du portefeuille, ou décochez la case.": "اختاروا لون المحفظة، أو أزيلوا العلامة من الخانة.",
-    "Le modèle peut varier. Avant l'envoi, nous confirmons avec vous sur WhatsApp la photo du portefeuille exact.":
-      "قد يختلف الموديل. قبل الإرسال، نؤكد معكم على واتساب صورة المحفظة نفسها.",
+    "Même forme, même qualité : seul l'aspect peut varier. Nous vous le confirmons par WhatsApp ou par téléphone avant l'envoi.":
+      "نفس الشكل ونفس الجودة، فقط المظهر قد يختلف. نؤكده معكم عبر واتساب أو الهاتف قبل الإرسال.",
+    "Complétez votre montre": "أكملوا ساعتكم",
+    "Complétez votre commande": "أكملوا طلبكم",
+    "Dans le même colis, livraison gratuite.": "في نفس الطرد، والتوصيل مجاني.",
+    "Ajouter": "أضف",
+    "Ajouté": "تمت الإضافة",
+    "Choisissez la couleur du portefeuille.": "اختاروا لون المحفظة.",
+    "Total, livraison gratuite": "المجموع، التوصيل مجاني",
     "Portefeuille : modèle à confirmer avec une photo.": "المحفظة: الموديل يُؤكد بصورة.",
     "Coffret cadeau": "علبة هدية",
     "Coffret pour une montre": "علبة لساعة واحدة",
@@ -547,6 +554,8 @@
 
   var MOTIFS = [
     [/^\+(\d+) DH$/, "+$1 درهم"],
+    [/^Commander · (\d+) DH$/, "اطلب · $1 درهم"],
+    [/^(\d+) DH de moins avec la montre$/, "أقل بـ $1 درهم مع الساعة"],
     [/^Avec une montre, le portefeuille est à (\d+) DH au lieu de (\d+) DH : cochez-le dans le formulaire de la montre\.$/,
       "مع ساعة، ثمن المحفظة $1 درهم بدل $2 درهم: اختاروها في استمارة طلب الساعة."],
     [/^Avec une montre, le coffret cadeau est à (\d+) DH au lieu de (\d+) DH : cochez-le dans le formulaire de la montre\.$/,
