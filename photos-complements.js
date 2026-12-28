@@ -61,5 +61,19 @@ window.MC_PHOTOS = {
     "wallets-all-colours-67d3136681.jpg",
     "wallets-all-colours-ccd20a4060.jpg",
     "wallets-all-colours-4b7645039a.jpg"
+  ],
+  "wallets/black": [
+    "wallets-black-a39aa07563.jpg",
+    "wallets-black-4d72109cff.jpg",
+    "wallets-black-81734fbd1c.jpg",
+    "wallets-black-b2c8c64a0b.jpg",
+    "wallets-black-3e5b64e00e.jpg",
+    "wallets-black-cc9374c868.jpg",
+    "wallets-black-af7220dce2.jpg",
+    "wallets-black-f0943503ee.jpg",
+    "wallets-black-fa7b80fb4a.jpg",
+    "wallets-black-d8a0350f30.jpg",
+    "wallets-black-e5171df282.jpg",
+    "wallets-black-437e3a81ec.jpg"
   ]
 };
