@@ -655,12 +655,26 @@
     form.addEventListener("focusin", (e) => {
       chargerVilles(dessiner);
       if (e.target === champ) { dessiner(); monter(); }
-      else if (!boite.contains(e.target)) fermer();
+      else if (!boite.contains(e.target)) fermerApres();
     });
-    /* toucher ailleurs ferme la liste ; la faire défiler ne la ferme pas */
+    /* toucher ailleurs ferme la liste ; la faire défiler ne la ferme pas.
+       On attend la fin du toucher : fermer pendant le geste remonte la page,
+       et le doigt posé sur « Adresse » tombe à côté. */
+    let ailleurs = false, attente = 0;
+    const fermerApres = () => {
+      if (ailleurs) return;               /* le doigt est encore posé */
+      clearTimeout(attente);
+      attente = setTimeout(() => { if (document.activeElement !== champ) fermer(); }, 150);
+    };
     document.addEventListener("pointerdown", (e) => {
-      if (!boite.hidden && !boite.contains(e.target) && e.target !== champ) fermer();
+      ailleurs = !boite.hidden && !boite.contains(e.target) && e.target !== champ;
     });
+    ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, () => {
+      if (!ailleurs) return;
+      ailleurs = false;
+      clearTimeout(attente);
+      attente = setTimeout(fermer, 150);
+    }));
     champ.addEventListener("click", () => { if (boite.hidden) dessiner(); });
     champ.addEventListener("input", () => { majAide(); dessiner(); });
     /* le curseur reste dans le champ : le clavier du téléphone ne se
@@ -690,6 +704,13 @@
     });
     return { fermer, majAide };
   }
+
+  /* la barre « Commander » reste en bas de l'écran : sans cela, elle peut
+     cacher le champ à corriger et le client croit que rien ne se passe */
+  const montrerErreur = (champ) => {
+    champ.focus({ preventScroll: true });
+    champ.scrollIntoView({ block: "center" });
+  };
 
   function creerDialogue() {
     const champs = champsHTML("of");
@@ -1283,7 +1304,7 @@
         pixelPerso("FormulaireErreur", {
           champs: [...form.querySelectorAll('[aria-invalid="true"]')].map((x) => x.name).join(",")
         });
-        premier.focus();
+        montrerErreur(premier);
         return;
       }
       if (etat.pack && etat.port && !etat.choixPort) {
@@ -1291,7 +1312,7 @@
         sel.setAttribute("aria-invalid", "true");
         form.querySelector("#of-port-err").textContent = "Choisissez une couleur.";
         sel.closest(".oc-coul").classList.add("is-erreur");
-        sel.focus();
+        montrerErreur(sel);
         return;
       }
       if (etat.port && !etat.choixPort) {
