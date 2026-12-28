@@ -141,6 +141,17 @@
     }
   });
   const visibles = (type) => MC.produits.filter((p) => p.type === type && !p.cache);
+  /* 6 photos au plus : le produit seul d'abord, puis avec la montre. */
+  const suite = (seul, avecMontre) => {
+    const fin = (avecMontre || []).slice(0, 2);
+    return seul.slice(0, 6 - fin.length).concat(fin);
+  };
+  /* La couleur du portefeuille qui va avec la montre (data.js : ensemble). */
+  const accordPort = (p, nomMontre) => {
+    const m = p.couleurs.find((c) => c.nom === nomMontre);
+    const port = visibles("portefeuille")[0];
+    return (m && m.ensemble && port && port.couleurs.find((c) => c.ensemble === m.ensemble && dispo(c))) || null;
+  };
   const sommeExtras = (extras) => extras.reduce((s, x) => s + x.prix, 0);
 
   /* Avec complément, la commande s'écrit comme un panier :
@@ -706,70 +717,95 @@
     };
 
     const majExtras = () => {
-      /* Portefeuille : la couleur choisie, sinon toutes les couleurs. */
+      const port = visibles("portefeuille")[0];
       const cadrePort = zoneExtras.querySelector("[data-photo-port]");
       if (cadrePort) {
-        const p = visibles("portefeuille")[0];
-        poserVignette(cadrePort, etat.port && etat.choixPort ? etat.choixPort.c.photos : p.photosToutes.concat(p.couleurs.filter(dispo).flatMap((c) => c.photos)), "Photos du portefeuille");
+        const c = etat.port && etat.choixPort ? etat.choixPort.c : null;
+        poserVignette(cadrePort, c ? suite(c.photos, c.photosEnsemble) : suite(port.photosToutes, port.photosEnsemble), "Photos du portefeuille");
       }
+      const coffret = visibles("coffret")[0];
       const cadreCoffret = zoneExtras.querySelector("[data-photo-coffret]");
-      if (cadreCoffret) poserVignette(cadreCoffret, visibles("coffret")[0].photos, "Photos du coffret cadeau");
+      if (cadreCoffret) poserVignette(cadreCoffret, suite(coffret.photos, coffret.photosEnsemble), "Photos du coffret cadeau");
+      zoneExtras.querySelectorAll("[data-ex]").forEach((x) => { x.checked = etat[x.dataset.ex]; });
+      const choix = zoneExtras.querySelector('[data-ex-choix="port"]');
+      if (choix) {
+        choix.hidden = !etat.port;
+        zoneExtras.querySelector("[data-ex-note]").hidden = !etat.port;
+        choix.querySelectorAll("[data-port]").forEach((b) =>
+          b.setAttribute("aria-pressed", String(!!etat.choixPort && b.dataset.port === etat.choixPort.c.nom)));
+      }
+      if (etat.ajouts) {
+        etat.ajouts.port = etat.port; etat.ajouts.coffret = etat.coffret;
+        etat.ajouts.coul = etat.choixPort ? etat.choixPort.c.nom : "";
+        etat.ajouts.auto = etat.portAuto;
+        etat.ajouts.maj();
+      }
       if (!form.elements.qte) return; /* formulaire pas encore dessiné */
       const qte = Number(form.elements.qte.value) || 1;
       const total = resume.querySelector("[data-total]");
       if (total) total.textContent = prix(totalFiche(qte));
       const bas = zoneExtras.querySelector("[data-extras-total]");
       if (!bas) return;
-      bas.hidden = !extras().length;
-      bas.querySelector("strong").textContent = prix(totalFiche(qte));
-      /* La photo d'ensemble ne sort que si elle montre la montre ET le
-         portefeuille choisis ; sinon, pas de photo.                  */
-      const montre = etat.p.couleurs.find((c) => c.nom === etat.couleur);
-      const ton = montre && montre.ensemble;
-      const port = etat.port && etat.choixPort;
-      const photosEns = port && port.c.ensemble !== ton ? [] : ensemble(port && etat.coffret ? "wallet + box + watch" : port ? "wallets + watch" : "box + watch", ton);
-      poserVignette(bas.querySelector("[data-ensemble]"), photosEns, "Photos de votre choix ensemble");
+      const plus = extras();
+      bas.hidden = !plus.length;
+      if (!plus.length) return;
+      const ligne = (nom, coul, n, montant) => `<li><span><span>${esc(nom)}</span>${coul ? ` · <span>${esc(coul)}</span>` : ""}${n > 1 ? ` <b>&times;${n}</b>` : ""}</span><span>${prix(montant)}</span></li>`;
+      bas.innerHTML = `
+        <ul>${ligne(etat.p.reference, etat.couleur, qte, prixTotal(etat.p, qte))}${plus.map((x) => ligne(x.nom, x.couleur, 1, x.prix)).join("")}</ul>
+        <p><span>Total, livraison gratuite</span> <strong>${prix(totalFiche(qte))}</strong></p>`;
+    };
+
+    /* La couleur du portefeuille suit la montre tant que le client ne
+       l'a pas choisie lui-même.                                     */
+    const accorder = () => {
+      if (!etat.port || !(etat.portAuto || !etat.choixPort)) return;
+      const c = accordPort(etat.p, etat.couleur);
+      if (c) { etat.choixPort = { p: visibles("portefeuille")[0], c: c }; etat.portAuto = true; }
+      else if (etat.portAuto) { etat.choixPort = null; }
     };
 
     const dessinerExtras = () => {
-      etat.port = false; etat.choixPort = null; etat.coffret = false;
+      etat.port = false; etat.choixPort = null; etat.portAuto = true; etat.coffret = false;
       zoneExtras.innerHTML = "";
       if (etat.panier || !extrasActifs || etat.p.type !== "montre") return;
-      const ports = visibles("portefeuille").filter((p) => p.prixAvecMontre && p.couleurs.some(dispo));
+      const port = visibles("portefeuille").find((p) => p.prixAvecMontre && p.couleurs.some(dispo));
       const coffret = visibles("coffret").find((b) => b.prixAvecMontre && !b.epuise);
-      if (!ports.length && !coffret) return;
+      if (!port && !coffret) return;
+      /* ce qui a déjà été ajouté sur la page de la montre */
+      const a = etat.ajouts;
+      if (a) {
+        etat.port = !!port && a.port; etat.coffret = !!coffret && a.coffret; etat.portAuto = a.auto;
+        const c = port && port.couleurs.find((x) => x.nom === a.coul && dispo(x));
+        if (etat.port && c) etat.choixPort = { p: port, c: c };
+      }
+      const option = (cle, p) => `
+        <label class="extra"><input type="checkbox" data-ex="${cle}"><span data-photo-${cle}></span>
+          <span><strong>${esc(p.nom)}</strong></span><b>+${prix(p.prixAvecMontre)}</b></label>`;
       /* pas de « name » : ces cases ne comptent pas comme des champs du formulaire */
       zoneExtras.innerHTML = `
-        <h3>À ajouter dans le même colis <small>facultatif</small></h3>
-        ${ports.length ? `
-        <label class="extra"><input type="checkbox" data-ex="port"><span data-photo-port></span>
-          <span><strong>Portefeuille homme</strong><small>${esc(ports[0].motcle)}</small></span><b>+${prix(ports[0].prixAvecMontre)}</b></label>
+        <h3>Complétez votre commande <small>facultatif</small></h3>
+        ${port ? `${option("port", port)}
         <div class="extra-choix" data-ex-choix="port" role="group" aria-label="Couleur du portefeuille" hidden>
-          ${ports.map((p, i) => p.couleurs.map((c, j) => `<button type="button" data-port="${i}:${j}" aria-pressed="false"${dispo(c) ? "" : " disabled"}>${photo(c.photos[0])}<span>${esc(c.nom)}</span>${dispo(c) ? "" : "<em>épuisé</em>"}</button>`).join("")).join("")}
+          ${port.couleurs.map((c) => `<button type="button" data-port="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<em>épuisé</em>"}</button>`).join("")}
         </div>
         <p class="field-error" data-ex-err="port" role="alert"></p>
-        <p class="extra-note" data-ex-note hidden>${esc(ports[0].note)}</p>` : ""}
-        ${coffret ? `
-        <label class="extra"><input type="checkbox" data-ex="coffret"><span data-photo-coffret></span>
-          <span><strong>Coffret cadeau</strong><small>Coffret pour une montre</small></span><b>+${prix(coffret.prixAvecMontre)}</b></label>` : ""}
-        <p class="extras-total" data-extras-total aria-live="polite" hidden><span data-ensemble></span><span>Total avec vos ajouts</span> <strong></strong></p>`;
+        <p class="extra-note" data-ex-note hidden>${esc(port.note)}</p>` : ""}
+        ${coffret ? option("coffret", coffret) : ""}
+        <div class="extras-total" data-extras-total aria-live="polite" hidden></div>`;
       zoneExtras.querySelectorAll("[data-ex]").forEach((x) => x.addEventListener("change", () => {
         etat[x.dataset.ex] = x.checked;
-        const choix = zoneExtras.querySelector(`[data-ex-choix="${x.dataset.ex}"]`);
-        if (choix) {
-          choix.hidden = !x.checked;
-          zoneExtras.querySelector(`[data-ex-err="${x.dataset.ex}"]`).textContent = "";
-        }
-        if (x.dataset.ex === "port") zoneExtras.querySelector("[data-ex-note]").hidden = !x.checked;
+        const err = zoneExtras.querySelector(`[data-ex-err="${x.dataset.ex}"]`);
+        if (err) err.textContent = "";
+        accorder();
         majExtras();
       }));
       zoneExtras.querySelectorAll("[data-port]").forEach((b) => b.addEventListener("click", () => {
-        const [i, j] = b.dataset.port.split(":").map(Number);
-        etat.choixPort = { p: ports[i], c: ports[i].couleurs[j] };
-        zoneExtras.querySelectorAll("[data-port]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        etat.choixPort = { p: port, c: port.couleurs.find((c) => c.nom === b.dataset.port) };
+        etat.portAuto = false;
         zoneExtras.querySelector('[data-ex-err="port"]').textContent = "";
         majExtras();
       }));
+      accorder();
       majExtras();
     };
 
@@ -862,6 +898,7 @@
         resume.querySelector(".oc-coul").classList.remove("is-erreur");
         resume.querySelector("#of-coul-err").textContent = "";
         majRupture();
+        accorder();
         majExtras();
         if (etat.surCouleur) etat.surCouleur(nom);
       });
@@ -1159,7 +1196,8 @@
     };
 
     return {
-      ouvrir(p, couleur, surCouleur) {
+      ouvrir(p, couleur, surCouleur, ajouts) {
+        etat.ajouts = ajouts || null;
         etat.panier = false;
         etat.p = p;
         etat.couleur = couleur || "";
@@ -1173,6 +1211,7 @@
         });
       },
       ouvrirPanier() {
+        etat.ajouts = null;
         etat.panier = true;
         etat.p = null;
         etat.couleur = "";
@@ -1192,14 +1231,15 @@
 
   /* couleur = "" quand le client n'a choisi aucune couleur : il la
      choisit alors dans le formulaire. surCouleur (facultatif) renvoie
-     la couleur choisie dans le formulaire à la page.               */
-  function ouvrirCommande(p, couleur, surCouleur) {
+     la couleur choisie dans le formulaire à la page. ajouts
+     (facultatif) : portefeuille et coffret déjà ajoutés sur la page. */
+  function ouvrirCommande(p, couleur, surCouleur, ajouts) {
     if (!dlg) dlg = creerDialogue();
     if (!dlg.supporte) {
       window.open(lienWhatsApp(messageCommande(p, couleur)), "_blank", "noopener");
       return;
     }
-    dlg.ouvrir(p, couleur, surCouleur);
+    dlg.ouvrir(p, couleur, surCouleur, ajouts);
   }
 
   /* Pendant la saisie du téléphone : dès que le numéro est bon, on
@@ -1399,11 +1439,11 @@
 
     const fiche = () => `produit.html?ref=${encodeURIComponent(p.reference)}` +
       (c ? `&couleur=${encodeURIComponent(c.nom)}${dispo(c) ? "" : "&epuise=1"}` : "");
-    /* Toutes les couleurs d'abord, puis le produit seul, puis avec une
-       montre. Une couleur choisie ne montre que ses propres photos.   */
+    /* Toutes les couleurs d'abord, puis avec une montre. Une couleur
+       choisie ne montre que ses propres photos.                      */
     const vues = () => (montre || p.type === "boite" ? []
-      : c ? c.photos.concat(c.photosEnsemble || [])
-        : (p.photosToutes || []).concat(teintes ? p.couleurs.flatMap((x) => x.photos) : p.photos, p.photosEnsemble || []));
+      : c ? suite(c.photos, c.photosEnsemble)
+        : suite(teintes ? p.photosToutes : p.photos, p.photosEnsemble));
     const glisse = vues().length > 0; /* portefeuille, coffret : toutes les photos se font glisser */
     const photo = () => (c ? c.photos[0] : p.couverture || (teintes ? p.couleurs[0].photos[0] : p.photos[0]));
 
@@ -1867,6 +1907,7 @@
             <p class="note-epuise" data-epuisee hidden>Cette couleur est épuisée. Écrivez-nous, ou choisissez une autre couleur.</p>
             <button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
             <a class="btn btn-ecrire" data-ecrire target="_blank" rel="noopener" hidden>Écrire sur WhatsApp</a>
+            <section class="completer" data-completer aria-labelledby="completer-titre" hidden></section>
             <div class="actions-duo">
               <button type="button" class="btn btn-ghost" data-panier>Ajouter au panier</button>
               <a class="btn btn-ghost" data-wa target="_blank" rel="noopener">Poser une question</a>
@@ -1921,7 +1962,7 @@
       <div class="barre-cmd" data-barre hidden>
         <a class="barre-wa" data-wa target="_blank" rel="noopener" aria-label="Poser une question sur WhatsApp"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4.5h16v11H9.5L5 19.5v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a>
         <div class="barre-txt">
-          <strong>${prix(p.prix)}</strong>
+          <strong data-barre-prix>${prix(p.prix)}</strong>
           <span data-barre-coul>Livraison gratuite</span>
         </div>
         <button type="button" class="btn btn-solid btn-achat" data-order-barre>Commander</button>
@@ -1973,6 +2014,76 @@
 
     const erreurCoul = racine.querySelector("[data-coul-err]");
 
+    /* ----- Portefeuille et coffret, sous « Commander » -----
+       Rien n'est ajouté d'avance. Le choix passe dans le formulaire,
+       et revient ici s'il y est changé.                             */
+    const portefeuille = extrasActifs && visibles("portefeuille").find((x) => x.prixAvecMontre && x.couleurs.some(dispo));
+    const coffret = extrasActifs && visibles("coffret").find((x) => x.prixAvecMontre && !x.epuise);
+    const completer = racine.querySelector("[data-completer]");
+    const ajouts = { port: false, coffret: false, coul: "", auto: true, maj: () => majAjouts() };
+    const nomMontre = () => (couleurChoisie ? p.couleurs[ci].nom : "");
+    const majAjouts = () => {
+      const plus = (ajouts.port ? portefeuille.prixAvecMontre : 0) + (ajouts.coffret ? coffret.prixAvecMontre : 0);
+      const texte = plus ? `Commander · ${prix(p.prix + plus)}` : "Commander";
+      racine.querySelector("[data-order]").textContent = texte;
+      racine.querySelector("[data-barre-prix]").textContent = prix(p.prix + plus);
+      completer.querySelectorAll("[data-ajout]").forEach((b) => {
+        const mis = ajouts[b.dataset.ajout];
+        b.setAttribute("aria-pressed", String(mis));
+        b.querySelector("[data-etat]").textContent = mis ? "Ajouté" : "Ajouter";
+      });
+      const choix = completer.querySelector("[data-choix]");
+      if (choix) {
+        choix.hidden = !ajouts.port;
+        choix.querySelectorAll("[data-coul]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.coul === ajouts.coul)));
+      }
+    };
+    /* même règle que dans le formulaire : la couleur suit la montre
+       tant que le client ne l'a pas choisie                         */
+    const accorderAjout = () => {
+      if (!ajouts.port || !ajouts.auto) return;
+      const c = accordPort(p, nomMontre());
+      ajouts.coul = c ? c.nom : "";
+    };
+    if (portefeuille || coffret) {
+      const carteAjout = (cle, x, photos) => `
+        <div class="ajout">
+          <button type="button" class="voir-photos" data-voir="${cle}" aria-label="${cle === "port" ? "Photos du portefeuille" : "Photos du coffret cadeau"}"><img ${attrsPhoto(photos[0], "64px")} width="60" height="80" loading="lazy" decoding="async" alt=""><span aria-hidden="true">${photos.length > 1 ? "1/" + photos.length : "+"}</span></button>
+          <button type="button" class="ajout-btn" data-ajout="${cle}" aria-pressed="false">
+            <span><strong>${esc(x.nom)}</strong>
+              <span class="ajout-prix"><b>+${prix(x.prixAvecMontre)}</b> <s>${prix(x.prix)}</s></span>
+              <small>${x.prix - x.prixAvecMontre} DH de moins avec la montre</small></span>
+            <em data-etat>Ajouter</em>
+          </button>
+        </div>`;
+      const vuesPort = portefeuille ? suite(portefeuille.photosToutes, portefeuille.photosEnsemble) : [];
+      const vuesCoffret = coffret ? suite(coffret.photos, coffret.photosEnsemble) : [];
+      completer.innerHTML = `
+        <h2 id="completer-titre">Complétez votre montre</h2>
+        <p>Dans le même colis, livraison gratuite.</p>
+        ${portefeuille ? carteAjout("port", portefeuille, vuesPort) + `
+        <div class="ajout-choix" data-choix role="group" aria-label="Couleur du portefeuille" hidden>
+          <div class="extra-choix">${portefeuille.couleurs.map((c) => `<button type="button" data-coul="${esc(c.nom)}" aria-pressed="false"${dispo(c) ? "" : " disabled"}><i style="${style(c)}"></i><span>${esc(c.nom)}</span></button>`).join("")}</div>
+          <p class="extra-note">${esc(portefeuille.note)}</p>
+        </div>` : ""}
+        ${coffret ? carteAjout("coffret", coffret, vuesCoffret) : ""}`;
+      completer.querySelectorAll("[data-voir]").forEach((b) => b.addEventListener("click", () => {
+        const c = portefeuille && portefeuille.couleurs.find((x) => x.nom === ajouts.coul);
+        const port = b.dataset.voir === "port";
+        ouvrirPhotos(!port ? vuesCoffret : ajouts.port && c ? suite(c.photos, c.photosEnsemble) : vuesPort,
+          port ? "Photos du portefeuille" : "Photos du coffret cadeau", b);
+      }));
+      completer.querySelectorAll("[data-ajout]").forEach((b) => b.addEventListener("click", () => {
+        ajouts[b.dataset.ajout] = !ajouts[b.dataset.ajout];
+        accorderAjout();
+        majAjouts();
+      }));
+      completer.querySelectorAll("[data-coul]").forEach((b) => b.addEventListener("click", () => {
+        ajouts.coul = b.dataset.coul; ajouts.auto = false;
+        majAjouts();
+      }));
+    }
+
     const majCouleur = () => {
       const c = p.couleurs[ci].nom;
       /* Tant que le client n'a touché à aucune couleur, aucune n'est
@@ -1987,6 +2098,9 @@
       majBoutonEpuise(racine.querySelector("[data-order-barre]"), racine.querySelector("[data-ecrire-barre]"), p, choisie);
       racine.querySelectorAll("[data-epuisee]").forEach((x) => { x.hidden = !rupture; });
       racine.querySelector(".actions-duo").hidden = rupture;
+      completer.hidden = rupture || !completer.children.length;
+      accorderAjout();
+      majAjouts();
       racine.querySelector(".barre-wa").hidden = rupture;
       if (couleurChoisie) {
         erreurCoul.textContent = "";
@@ -2018,7 +2132,7 @@
       ci = i; couleurChoisie = true; majCouleur();
     };
     const commander = () =>
-      ouvrirCommande(p, couleurChoisie ? p.couleurs[ci].nom : "", depuisFormulaire);
+      ouvrirCommande(p, couleurChoisie ? p.couleurs[ci].nom : "", depuisFormulaire, ajouts);
     racine.querySelector("[data-order]").addEventListener("click", commander);
 
     /* Barre du bas : visible quand les boutons de la fiche sont
