@@ -12,6 +12,14 @@ window.MC_PHOTOS = {
     "box-giftbox-787aa216c0.jpg",
     "box-giftbox-ebb83aa48b.jpg"
   ],
+  "box/giftbox 2": [
+    "box-giftbox-2-9511316920.jpg",
+    "box-giftbox-2-944ca8802b.jpg",
+    "box-giftbox-2-fe4f3c583b.jpg",
+    "box-giftbox-2-0d23a275f9.jpg",
+    "box-giftbox-2-e385a84b6c.jpg",
+    "box-giftbox-2-34b310a30b.jpg"
+  ],
   "wallet + box + watch/black": [
     "wallet-box-watch-black-aa89912836.jpg",
     "wallet-box-watch-black-cd5d09490a.jpg",
