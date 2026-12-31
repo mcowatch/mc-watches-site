@@ -2116,14 +2116,16 @@
   function initCatalogue() {
     document.querySelectorAll("[data-produits]").forEach((zone) => {
       const max = Number(zone.getAttribute("data-max")) || Infinity;
-      /* accueil (data-avec-packs) : la meilleure vente, les packs, puis les
-         autres montres (demande de Sabah). Une montre de plus complète la
-         grille à deux colonnes ; à trois colonnes, le style la retire. */
-      const lesPacks = zone.hasAttribute("data-avec-packs") ? packs() : [];
-      zone.classList.toggle("avec-packs", lesPacks.length === 3);
-      const montres = parRang(zone.getAttribute("data-produits")).slice(0, max + (lesPacks.length === 3 ? 1 : 0));
+      /* accueil (data-avec-packs) : la meilleure vente, les portefeuilles,
+         les packs, puis les autres montres (demande de Sabah). 10 cartes
+         remplissent la grille à deux colonnes ; à trois, le style retire
+         la dixième. Sans packs, 6 cartes.                               */
+      const accueil = zone.hasAttribute("data-avec-packs");
+      const suite = accueil ? visibles("portefeuille").map(creerCarte).concat(packs().map((k) => cartePack(k))) : [];
+      zone.classList.toggle("avec-packs", suite.length >= 3);
+      const montres = parRang(zone.getAttribute("data-produits")).slice(0, accueil ? (suite.length >= 3 ? max + 4 : max) - suite.length : max);
       montres.forEach((p, i) => {
-        if (i === 1) lesPacks.forEach((k) => zone.appendChild(cartePack(k)));
+        if (i === 1) suite.forEach((x) => zone.appendChild(x));
         const carte = creerCarte(p);
         carte.dataset.forme = p.forme || "";
         carte.dataset.bracelet = p.bracelet || "";
