@@ -403,6 +403,8 @@
     "Avis suivant": "الرأي التالي",
     "Colis bien arrivé, client content.": "وصل الطلب، والزبون فرحان.",
     "« Merci mon frère. Le colis est bien arrivé. Merci 🤍 »": "« شكرا خويا، راه وصلات لامانة. شكرا 🤍 »",
+    "Un merci, et déjà envie d'en voir d'autres.": "كلمة شكر، ورغبة في رؤية المزيد.",
+    "« Oui, merci à vous mon frère. Mes salutations à vous. Si vous avez d'autres belles marques, j'aimerais bien les voir. »": "« نعم شكرا لكم اخي، او تحياتي ليكم. الى عندكم شي ماركات اخرى زوينة مكرهتش نشوف »",
     "Montre reçue, et un merci qui fait plaisir.": "وصلت الساعة، وكلمة شكر تُفرح.",
     "« Merci, que Dieu vous bénisse. »": "« شكرا بارك الله فيكم »",
     "WhatsApp, traduit de l'arabe": "واتساب",
