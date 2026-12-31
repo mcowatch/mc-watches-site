@@ -177,11 +177,25 @@
     const port = visibles("portefeuille")[0];
     return (m && m.ensemble && port && port.couleurs.find((c) => c.ensemble === m.ensemble && dispo(c))) || null;
   };
+  /* Tous les coffrets proposés avec une montre : un par dossier de
+     _photos/box. Le premier est pris tant que le client n'en a pas
+     choisi un autre. À plusieurs, chaque modèle a son bouton.       */
+  const boites = () => visibles("coffret").filter((b) => b.prixAvecMontre && !b.epuise);
+  const boiteDe = (nom) => boites().find((b) => nom && b.couleur === nom) || boites()[0];
+  const btnsBoites = () => (boites().length < 2 ? "" : `
+    <div class="extra-choix choix-boite" role="group" aria-label="Modèle du coffret cadeau">
+      <p>Modèle du coffret cadeau</p>
+      ${boites().map((b) => `<button type="button" data-boite="${esc(b.couleur)}" aria-pressed="false"><img ${attrsPhoto(b.photos[0], "64px")} width="36" height="48" loading="lazy" decoding="async" alt=""><span>${esc(b.couleur || b.nom)}</span></button>`).join("")}
+    </div>`);
+  /* le modèle n'est marqué choisi que si le coffret est ajouté */
+  const marquerBoite = (zone, mis, nom) => zone.querySelectorAll("[data-boite]").forEach((b) =>
+    b.setAttribute("aria-pressed", String(mis && b.dataset.boite === boiteDe(nom).couleur)));
   /* Photos des deux ajouts d'une montre, dans la page et le formulaire :
      6 au plus, le produit seul.                                       */
   const vuesAjout = (cle, coulPort) => {
-    const p = visibles(cle === "port" ? "portefeuille" : "coffret")[0];
-    const c = cle === "port" && p.couleurs.find((x) => x.nom === coulPort);
+    if (cle === "coffret") return boiteDe(coulPort).photos.slice(0, 6);
+    const p = visibles("portefeuille")[0];
+    const c = p.couleurs.find((x) => x.nom === coulPort);
     return (c ? c.photos : p.photosToutes || p.photos).slice(0, 6);
   };
   /* Revenir à toutes les couleurs d'un portefeuille : ce bouton, ou
@@ -762,7 +776,7 @@
     const form = el.querySelector("form");
     const done = el.querySelector(".order-done");
     const resume = el.querySelector(".order-summary");
-    const etat = { p: null, couleur: "", panier: false, port: false, choixPort: null, coffret: false };
+    const etat = { p: null, couleur: "", panier: false, port: false, choixPort: null, coffret: false, boite: "" };
     const zoneExtras = el.querySelector("[data-extras]");
     const listeVille = initListeVille(form, "of");
 
@@ -786,7 +800,7 @@
         liste.push({ ref: refProduit(p), nom: p.nom, couleur: c.nom, prix: p.prixAvecMontre });
       }
       if (etat.coffret) {
-        const b = visibles("coffret")[0];
+        const b = boiteDe(etat.boite);
         liste.push({ ref: refProduit(b), nom: b.nom, couleur: b.couleur || "", prix: b.prixAvecMontre });
       }
       return liste;
@@ -821,8 +835,8 @@
         lignes.push({ cle: "port", nom: w.nom, couleur: coul, choix: true, qte: 1, montant: w.prixAvecMontre, photo: vuesAjout("port", coul)[0] });
       }
       if (etat.coffret) {
-        const b = visibles("coffret")[0];
-        lignes.push({ cle: "coffret", nom: b.nom, couleur: b.couleur, qte: 1, montant: b.prixAvecMontre, photo: vuesAjout("coffret", "")[0] });
+        const b = boiteDe(etat.boite);
+        lignes.push({ cle: "coffret", nom: b.nom, couleur: b.couleur, qte: 1, montant: b.prixAvecMontre, photo: vuesAjout("coffret", etat.boite)[0] });
       }
       return lignes;
     };
@@ -862,13 +876,14 @@
       </div>`;
     const dessinerPack = () => {
       const { p, pack } = etat;
-      const w = etat.port && visibles("portefeuille")[0], b = etat.coffret && visibles("coffret")[0];
+      const w = etat.port && visibles("portefeuille")[0], b = etat.coffret && boiteDe(etat.boite);
       resume.innerHTML = `
         <p class="order-product"><strong>${esc(pack.nom)}</strong></p>
         <div class="oc-coul" data-art="montre"><div data-vue></div>${choixDe("of-coul", `Montre ${esc(p.reference)}`, p.couleurs, etat.couleur, 'name="coul" required')}</div>
         <p class="note-epuise" data-note-epuise role="status" hidden>Cette couleur est épuisée. Écrivez-nous, ou choisissez une autre couleur.</p>
         ${w ? `<div class="oc-coul" data-art="port"><div data-vue></div>${choixDe("of-port", esc(w.nom), w.couleurs.filter(dispo), "", "required")}</div>` : ""}
-        ${b ? `<div class="oc-coul" data-art="coffret"><div data-vue></div><div class="oc-choix"><strong>${esc(b.nom)}</strong>${b.couleur ? `<span class="cmd-info">Modèle : <b>${esc(b.couleur)}</b></span>` : ""}</div></div>` : ""}
+        ${b ? `<div class="oc-coul" data-art="coffret"><div data-vue></div><div class="oc-choix">${boites().length > 1 ? `<label for="of-boite">${esc(b.nom)}</label>
+          <div class="oc-select sans-rond"><select id="of-boite">${boites().map((x) => `<option value="${esc(x.couleur)}"${x === b ? " selected" : ""}>${esc(x.couleur || x.nom)}</option>`).join("")}</select></div>` : `<strong>${esc(b.nom)}</strong>`}${b.couleur && boites().length < 2 ? `<span class="cmd-info">Modèle : <b>${esc(b.couleur)}</b></span>` : ""}</div></div>` : ""}
         <input type="hidden" name="qte" value="1">
         <div class="pack-prix"><span>Prix du pack</span><span><s>${prix(pack.separe)}</s> <strong>${prix(pack.prix)}</strong></span></div>
         <p class="pack-eco">Vous économisez ${prix(pack.separe - pack.prix)}</p>
@@ -894,6 +909,8 @@
         etat.portAuto = false;
         majExtras();
       });
+      const selB = resume.querySelector("#of-boite");
+      if (selB) selB.addEventListener("change", () => { etat.boite = selB.value; majExtras(); });
       majExtras();
     };
     const majPack = () => {
@@ -908,7 +925,7 @@
       const c = p.couleurs.find((x) => x.nom === etat.couleur), port = etat.choixPort && etat.choixPort.c;
       poser("montre", c, c ? c.photos : [p.couverture || p.couleurs[0].photos[0]], "Photos de la montre");
       if (etat.port) poser("port", port, vuesAjout("port", port ? port.nom : ""), "Photos du portefeuille");
-      if (etat.coffret) poser("coffret", null, vuesAjout("coffret", ""), "Photos du coffret cadeau");
+      if (etat.coffret) poser("coffret", null, vuesAjout("coffret", etat.boite), "Photos du coffret cadeau");
       const selP = resume.querySelector("#of-port");
       if (selP) {
         selP.value = port ? port.nom : "";
@@ -927,9 +944,10 @@
       const coulPort = etat.port && etat.choixPort ? etat.choixPort.c.nom : "";
       ["port", "coffret"].forEach((cle) => {
         const cadre = zoneExtras.querySelector(`[data-photo-${cle}]`);
-        if (cadre) poserVignette(cadre, vuesAjout(cle, coulPort), cle === "port" ? "Photos du portefeuille" : "Photos du coffret cadeau");
+        if (cadre) poserVignette(cadre, vuesAjout(cle, cle === "port" ? coulPort : etat.boite), cle === "port" ? "Photos du portefeuille" : "Photos du coffret cadeau");
       });
       zoneExtras.querySelectorAll("[data-ex]").forEach((x) => { x.checked = etat[x.dataset.ex]; });
+      marquerBoite(zoneExtras, etat.coffret, etat.boite);
       const choix = zoneExtras.querySelector('[data-ex-choix="port"]');
       if (choix) {
         choix.hidden = !etat.port;
@@ -942,6 +960,7 @@
       }
       if (etat.ajouts) {
         etat.ajouts.port = etat.port; etat.ajouts.coffret = etat.coffret;
+        etat.ajouts.boite = etat.boite;
         etat.ajouts.coul = etat.choixPort ? etat.choixPort.c.nom : "";
         etat.ajouts.auto = etat.portAuto;
         etat.ajouts.maj();
@@ -975,18 +994,18 @@
     };
 
     const dessinerExtras = () => {
-      etat.port = false; etat.choixPort = null; etat.portAuto = true; etat.coffret = false;
+      etat.port = false; etat.choixPort = null; etat.portAuto = true; etat.coffret = false; etat.boite = "";
       zoneExtras.innerHTML = "";
       form.classList.remove("avec-ajouts");
       form.querySelectorAll("[data-cmd], [data-pied]").forEach((x) => { x.hidden = true; x.innerHTML = ""; });
       if (etat.panier || !avecAjouts(etat.p)) return;
       const port = visibles("portefeuille").find((p) => p.prixAvecMontre && p.couleurs.some(dispo));
-      const coffret = visibles("coffret").find((b) => b.prixAvecMontre && !b.epuise);
+      const coffret = boites()[0];
       if (!port && !coffret) return;
       /* ce qui a déjà été ajouté sur la page de la montre */
       const a = etat.ajouts;
       if (a) {
-        etat.port = !!port && a.port; etat.coffret = !!coffret && a.coffret; etat.portAuto = a.auto;
+        etat.port = !!port && a.port; etat.coffret = !!coffret && a.coffret; etat.boite = a.boite || ""; etat.portAuto = a.auto;
         const c = port && port.couleurs.find((x) => x.nom === a.coul && dispo(x));
         if (etat.port && c) etat.choixPort = { p: port, c: c };
       }
@@ -1004,7 +1023,11 @@
         </div>
         <p class="field-error" data-ex-err="port" role="alert"></p>
         <p class="extra-note" data-ex-note hidden>${esc(port.note)}</p>` : ""}
-        ${coffret ? option("coffret", coffret) : ""}`;
+        ${coffret ? option("coffret", coffret) + btnsBoites() : ""}`;
+      zoneExtras.querySelectorAll("[data-boite]").forEach((b) => b.addEventListener("click", () => {
+        etat.boite = b.dataset.boite; etat.coffret = true; /* toucher un modèle l'ajoute */
+        majExtras();
+      }));
       zoneExtras.querySelectorAll("[data-ex]").forEach((x) => x.addEventListener("change", () => {
         etat[x.dataset.ex] = x.checked;
         const err = zoneExtras.querySelector(`[data-ex-err="${x.dataset.ex}"]`);
@@ -1974,7 +1997,7 @@
      ajout qui n'est plus en vente retire les packs qui le contiennent. */
   const ajoutsDe = (p) => ({
     port: avecAjouts(p) && visibles("portefeuille").find((x) => x.prixAvecMontre && x.couleurs.some(dispo)),
-    coffret: avecAjouts(p) && visibles("coffret").find((x) => x.prixAvecMontre && !x.epuise)
+    coffret: avecAjouts(p) && boites()[0]
   });
   const PACKS = {
     "coffret": { nom: "Montre + coffret", avec: ["coffret"], dossier: "box + watch" },
@@ -2029,7 +2052,7 @@
           ${choisir ? `<h3 class="card-title">${esc(k.nom)}</h3>` : `<h2 class="card-title"><a data-lien>${esc(k.nom)}</a></h2>`}
           <ul class="pack-contenu">
             <li>Montre ${esc(k.montre.reference)}</li>
-            ${k.plus.map((x) => `<li><span>${esc(x.nom)}</span>${x.couleur ? ` · <span>${esc(x.couleur)}</span>` : ""}</li>`).join("")}
+            ${k.plus.map((x) => `<li><span>${esc(x.nom)}</span>${x.couleur && boites().length < 2 ? ` · <span>${esc(x.couleur)}</span>` : ""}</li>`).join("")}
           </ul>
           ${k.couleurs.length ? `
           <div class="extra-choix" role="group" aria-label="Choisir une couleur">${k.couleurs.map((x) => `<button type="button" data-teinte="${esc(x.nom)}" aria-pressed="false"><i style="${style(x)}"></i><span>${esc(x.nom)}</span></button>`).join("")}</div>
@@ -2048,7 +2071,7 @@
       if (choisir) { choisir(k, nomMontre()); return; }
       if (!window.HTMLDialogElement) { allerMontre(); return; } /* navigateur sans fenêtre : la page de la montre */
       const mis = (x) => PACKS[k.cle].avec.includes(x);
-      ouvrirCommande(k.montre, nomMontre(), null, { port: mis("port"), coffret: mis("coffret"), coul: "", auto: true, maj: () => {} }, k);
+      ouvrirCommande(k.montre, nomMontre(), null, { port: mis("port"), coffret: mis("coffret"), boite: "", coul: "", auto: true, maj: () => {} }, k);
     };
     const poser = (x) => {
       c = x;
@@ -2588,12 +2611,12 @@
        et revient ici s'il y est changé.                             */
     const { port: portefeuille, coffret } = ajoutsDe(p);
     const completer = racine.querySelector("[data-completer]");
-    const ajouts = { port: false, coffret: false, coul: "", auto: true, maj: () => majAjouts() };
+    const ajouts = { port: false, coffret: false, boite: "", coul: "", auto: true, maj: () => majAjouts() };
     /* venu de la page des packs : les ajouts du pack sont déjà mis */
     const packDemande = packs().find((k) => k.montre === p && k.cle === params.get("pack"));
     if (packDemande) PACKS[packDemande.cle].avec.forEach((x) => { ajouts[x] = true; });
     const nomMontre = () => (couleurChoisie ? p.couleurs[ci].nom : "");
-    const vues = (cle) => vuesAjout(cle, ajouts.port ? ajouts.coul : "");
+    const vues = (cle) => vuesAjout(cle, cle === "coffret" ? ajouts.boite : ajouts.port ? ajouts.coul : "");
     const zonePacks = racine.querySelector("[data-packs-fiche]");
     const majAjouts = () => {
       zonePacks.querySelectorAll("[data-pack]").forEach((b) => {
@@ -2623,7 +2646,7 @@
       if (detail) {
         detail.hidden = !plus;
         const ligne = (nom, coul, montant) => `<li><span><span>${esc(nom)}</span>${coul ? ` · <span>${esc(coul)}</span>` : ""}</span><span>${prix(montant)}</span></li>`;
-        detail.innerHTML = plus ? `<ul>${ligne(p.reference, nomMontre(), p.prix)}${ajouts.port ? ligne(portefeuille.nom, ajouts.coul, portefeuille.prixAvecMontre) : ""}${ajouts.coffret ? ligne(coffret.nom, coffret.couleur, coffret.prixAvecMontre) : ""}</ul>
+        detail.innerHTML = plus ? `<ul>${ligne(p.reference, nomMontre(), p.prix)}${ajouts.port ? ligne(portefeuille.nom, ajouts.coul, portefeuille.prixAvecMontre) : ""}${ajouts.coffret ? ligne(coffret.nom, boiteDe(ajouts.boite).couleur, coffret.prixAvecMontre) : ""}</ul>
           <p><span>Total, livraison gratuite</span> <strong>${prix(p.prix + plus)}</strong></p>` : "";
       }
       completer.querySelectorAll("[data-ajout]").forEach((b) => {
@@ -2631,6 +2654,7 @@
         b.setAttribute("aria-pressed", String(mis));
         b.querySelector("[data-etat]").textContent = mis ? "Ajouté" : "Ajouter";
       });
+      marquerBoite(completer, ajouts.coffret, ajouts.boite);
       const choix = completer.querySelector("[data-choix]");
       if (choix) {
         choix.hidden = !ajouts.port;
@@ -2669,7 +2693,7 @@
           <p class="field-error" data-ajout-err role="alert"></p>
           <p class="extra-note">${esc(portefeuille.note)}</p>
         </div>` : ""}
-        ${coffret ? carteAjout("coffret", coffret, vues("coffret")) : ""}
+        ${coffret ? carteAjout("coffret", coffret, vues("coffret")) + btnsBoites() : ""}
         <div class="extras-total" data-detail aria-live="polite" hidden></div>`;
       completer.querySelectorAll("[data-voir]").forEach((b) => b.addEventListener("click", () =>
         ouvrirPhotos(vues(b.dataset.voir), b.getAttribute("aria-label"), b)));
@@ -2682,6 +2706,10 @@
         ajouts[b.dataset.ajoutOter] = false;
         majAjouts();
         completer.querySelector(`[data-ajout="${b.dataset.ajoutOter}"]`).focus(); /* le lien touché vient de disparaître */
+      }));
+      completer.querySelectorAll("[data-boite]").forEach((b) => b.addEventListener("click", () => {
+        ajouts.boite = b.dataset.boite; ajouts.coffret = true; /* toucher un modèle l'ajoute */
+        majAjouts();
       }));
       completer.querySelectorAll("[data-coul], [data-toutes]").forEach((b) => b.addEventListener("click", () => {
         const nom = b.dataset.coul || "";
@@ -2789,14 +2817,14 @@
       const mis = [p];
       Panier.ajouter(p, p.couleurs[ci].nom, 1);
       if (ajouts.port) { Panier.ajouter(portefeuille, ajouts.coul, 1); mis.push(portefeuille); }
-      if (ajouts.coffret) { Panier.ajouter(coffret, "", 1); mis.push(coffret); }
+      if (ajouts.coffret) { const b = boiteDe(ajouts.boite); Panier.ajouter(b, b.couleur, 1); mis.push(coffret); }
       confirmerAjout(racine.querySelector(".detail-actions"));
       pixel("AddToCart", {
         value: mis.reduce((s, x) => s + (x === p ? x.prix : x.prixAvecMontre), 0), currency: "MAD",
         content_type: "product", content_ids: mis.map(refProduit)
       });
       /* c'est dans le panier : la page repart sans ajout */
-      ajouts.port = false; ajouts.coffret = false; ajouts.coul = ""; ajouts.auto = true;
+      ajouts.port = false; ajouts.coffret = false; ajouts.boite = ""; ajouts.coul = ""; ajouts.auto = true;
       majAjouts();
     });
 
