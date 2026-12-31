@@ -99,6 +99,7 @@ function tourner() {
     traiterFeuille_(COLLER, dist, colis, auto, null, liens);
     ecrireOngletSendit_(colis, liens);
     try { majPhase2_(colis); } catch (e) { journal_('Tableau', '', '', 'ERREUR', String(e).slice(0, 400)); }
+    try { majSuivi_(colis); } catch (e) { journal_('Suivi', '', '', 'ERREUR', String(e).slice(0, 400)); }
     setReglage_('Dernière synchro', new Date());
   } finally { lock.releaseLock(); }
 }
@@ -1611,3 +1612,89 @@ function doGet(e) {
   }
   return out({ ok: false, erreur: 'action' });
 }
+
+/* ============================================================
+ * SUIVI CLIENT (Sabah, 31 déc. 2026) : lien WhatsApp « un clic » avec le lien de suivi Sendit
+ * à 3 moments : 1 ramassé / en route, 2 en livraison, 3 injoignable ou reporté (1 fois par jour).
+ * Rien n'est envoyé : Sabah clique, vérifie, appuie sur Envoyer dans WhatsApp, puis coche « Envoyé ? ».
+ * ============================================================ */
+var C_SUIVI_FR = 26, C_SUIVI_CC = 20; // Z / T : message à envoyer ; AA / U : case « Envoyé ? »
+var SUIVI_LIEN = 'https://app.sendit.ma/deliveries/';
+var SUIVI_ETAPES = { PICKEDUP: 1, WAREHOUSE: 1, TRANSIT: 1, DISTRIBUTED: 2, DELIVERING: 2, UNREACHABLE: 3, POSTPONED: 3 };
+var SUIVI_NOMS = { 1: 'Ramassé', 2: 'En livraison', 3: 'Injoignable / reporté' };
+
+function messageSuivi_(etape, prenom, produit, montant, lien) {
+  var p = prenom ? ' ' + prenom : '';
+  if (etape === 1) return 'السلام عليكم' + p + ' 👋 الطلبية ديالك ديال MC Watches' + (produit ? ' (' + produit + ')' : '') +
+    ' خرجات مع شركة التوصيل Sendit. تقدر تتبعها من هنا: ' + lien + ' . المبلغ: ' + montant + ' درهم عند الاستلام. شكرا على الثقة 🙏';
+  if (etape === 2) return 'السلام عليكم' + p + '، الطلبية ديالك غادي توصلك اليوم إن شاء الله 🚚 خلي التيليفون مشعول وجهز ' + montant +
+    ' درهم. الليفرور غادي يعيط ليك. تتبع: ' + lien;
+  return 'السلام عليكم' + p + '، الليفرور ديال Sendit ما قدرش يتواصل معاك اليوم. شنو هو النهار والوقت اللي يناسبك باش نوصلو ليك الطلبية؟ 🙏 تتبع: ' + lien;
+}
+
+/** Calcule l'étape à proposer. envoyes = "1,2,3@2026-12-31" ; jour = "2026-12-31". */
+function etapeSuivi_(status, envoyes, jour) {
+  var e = SUIVI_ETAPES[status];
+  if (!e) return 0;
+  var s = ',' + (envoyes || '') + ',';
+  if (e === 3) return s.indexOf(',3@' + jour + ',') >= 0 ? 0 : 3;
+  if (s.indexOf(',' + e + ',') >= 0) return 0;
+  if (e === 1 && s.indexOf(',2,') >= 0) return 0;
+  return e;
+}
+
+function majSuivi_(colis) {
+  if (!reglageExiste_('Suivi client (un clic)')) {
+    SpreadsheetApp.getActive().getSheetByName(T_SYS).appendRow(['Suivi client (un clic)', 'Oui', 'Oui = colonnes « Message suivi » / « Envoyé ? » (Sabah, 31 déc.). Non = arrêt.']);
+    SpreadsheetApp.getActive().getSheetByName(T_SYS).appendRow(['Suivi client : à partir du', new Date(2026, 11, 30), 'Seuls les colis créés à partir de cette date reçoivent un message de suivi.']);
+  }
+  if (reglage_('Suivi client (un clic)') !== 'Oui') return;
+  var d0 = reglage_('Suivi client : à partir du'), depuis = d0 instanceof Date ? d0 : new Date(2026, 11, 30);
+  var props = PropertiesService.getScriptProperties();
+  var envoyes = JSON.parse(props.getProperty('SUIVI_ENVOYES') || '{}');
+  var affiches = JSON.parse(props.getProperty('SUIVI_AFFICHES') || '{}');
+  var jour = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
+  var nouveauxAffiches = {};
+  [[FR, C_CODE, C_SUIVI_FR], [COLLER, CC_CODE, C_SUIVI_CC]].forEach(function (f) {
+    var sh = SpreadsheetApp.getActive().getSheetByName(f[0]);
+    if (!sh || sh.getLastRow() < 2) return;
+    var n = sh.getLastRow() - 1, col = f[2];
+    if (sh.getMaxColumns() < col + 1) sh.insertColumnsAfter(sh.getMaxColumns(), col + 1 - sh.getMaxColumns());
+    if (sh.getRange(1, col).getValue() !== 'Message suivi') {
+      sh.getRange(1, col, 1, 2).setValues([['Message suivi', 'Envoyé ?']]).setFontWeight('bold');
+      sh.getRange(2, col + 1, sh.getMaxRows() - 1, 1).insertCheckboxes();
+    }
+    var v = sh.getRange(2, 1, n, col + 1).getValues();
+    var sortie = [], change = false;
+    v.forEach(function (r) {
+      var code = String(r[f[1] - 1]).trim(), coche = r[col] === true, ancien = r[col - 1];
+      // 1) Sabah a coché : l'étape affichée est notée comme envoyée.
+      if (coche && code && affiches[code]) {
+        envoyes[code] = (envoyes[code] ? envoyes[code] + ',' : '') + affiches[code];
+      }
+      var p = code ? colis.byCode[code] : null, cell = '';
+      if (p && !p.exclu && p.created instanceof Date && p.created >= depuis) {
+        var e = etapeSuivi_(p.status, envoyes[code], jour);
+        if (e) {
+          var produit = f[0] === FR ? (String(r[1]).trim() + ' ' + String(r[2]).trim()).trim() : String(r[8]).trim();
+          produit = produit.replace(/\s*\|\s*/g, ' + ');
+          var prenom = String(p.name || '').trim().split(/\s+/)[0] || '';
+          var tel = normTel(p.tel);
+          if (tel) {
+            var txt = messageSuivi_(e, prenom, produit, p.amount, SUIVI_LIEN + code);
+            var url = 'https://wa.me/212' + tel.slice(1) + '?text=' + encodeURIComponent(txt);
+            cell = '=HYPERLINK("' + url + '","📲 Envoyer ' + e + ' – ' + SUIVI_NOMS[e] + '")';
+            nouveauxAffiches[code] = e === 3 ? '3@' + jour : String(e);
+          }
+        }
+      }
+      var avant = typeof ancien === 'string' ? ancien : String(ancien);
+      if (coche || (cell === '' ? avant !== '' : true)) change = true;
+      sortie.push([cell, false]);
+    });
+    if (change) sh.getRange(2, col, n, 2).setValues(sortie);
+  });
+  props.setProperty('SUIVI_ENVOYES', JSON.stringify(envoyes));
+  props.setProperty('SUIVI_AFFICHES', JSON.stringify(nouveauxAffiches));
+}
+if (typeof module !== 'undefined') { module.exports.etapeSuivi_ = etapeSuivi_; module.exports.messageSuivi_ = messageSuivi_; }
