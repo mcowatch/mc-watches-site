@@ -2900,3 +2900,11 @@ body:has([data-pg]) .wa-float { display: none; }
   .avec-packs .card-pack .extra-choix button { justify-content: flex-start; text-align: start; }
   .avec-packs .card-pack .extra-choix i { flex: none; }
 }
+
+/* ----- Plusieurs coffrets cadeaux avec une montre : un bouton par modèle ----- */
+.choix-boite { padding-top: 8px; }
+.choix-boite p { grid-column: 1 / -1; margin: 0; font-size: 0.9rem; font-weight: 600; }
+.choix-boite button { justify-content: flex-start; padding: 6px; text-align: start; line-height: 1.25; }
+.choix-boite img { flex: none; width: 36px; height: 48px; object-fit: contain; }
+.choix-boite button span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.order-dialog .oc-select.sans-rond select { padding-left: 12px; padding-right: 12px; }

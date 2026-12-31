@@ -50,6 +50,7 @@
     "Photos du coffret cadeau": "صور علبة الهدية",
     "Photos de votre choix ensemble": "صور اختياركم معاً",
     "Couleur du portefeuille": "لون المحفظة",
+    "Modèle du coffret cadeau": "موديل علبة الهدية",
     "Choisissez la couleur du portefeuille, ou décochez la case.": "اختاروا لون المحفظة، أو أزيلوا العلامة من الخانة.",
     "Même forme, même qualité : seul l'aspect peut varier. Nous vous le confirmons par WhatsApp ou par téléphone avant l'envoi.":
       "نفس الشكل ونفس الجودة، فقط المظهر قد يختلف. نؤكده معكم عبر واتساب أو الهاتف قبل الإرسال.",
