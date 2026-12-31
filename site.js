@@ -2093,7 +2093,14 @@
   function initCatalogue() {
     document.querySelectorAll("[data-produits]").forEach((zone) => {
       const max = Number(zone.getAttribute("data-max")) || Infinity;
-      parRang(zone.getAttribute("data-produits")).slice(0, max).forEach((p) => {
+      /* accueil (data-avec-packs) : la meilleure vente, les packs, puis les
+         autres montres (demande de Sabah). Une montre de plus complète la
+         grille à deux colonnes ; à trois colonnes, le style la retire. */
+      const lesPacks = zone.hasAttribute("data-avec-packs") ? packs() : [];
+      zone.classList.toggle("avec-packs", lesPacks.length === 3);
+      const montres = parRang(zone.getAttribute("data-produits")).slice(0, max + (lesPacks.length === 3 ? 1 : 0));
+      montres.forEach((p, i) => {
+        if (i === 1) lesPacks.forEach((k) => zone.appendChild(cartePack(k)));
         const carte = creerCarte(p);
         carte.dataset.forme = p.forme || "";
         carte.dataset.bracelet = p.bracelet || "";
