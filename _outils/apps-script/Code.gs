@@ -1620,8 +1620,8 @@ function doGet(e) {
  * ============================================================ */
 var C_SUIVI_FR = 26, C_SUIVI_CC = 20; // Z / T : message à envoyer ; AA / U : case « Envoyé ? »
 var SUIVI_LIEN = 'https://app.sendit.ma/deliveries/';
-var SUIVI_ETAPES = { PICKEDUP: 1, WAREHOUSE: 1, TRANSIT: 1, DISTRIBUTED: 2, DELIVERING: 2, UNREACHABLE: 3, POSTPONED: 3 };
-var SUIVI_NOMS = { 1: 'Ramassé', 2: 'En livraison', 3: 'Injoignable / reporté' };
+var SUIVI_ETAPES = { PICKEDUP: 1, WAREHOUSE: 1, TRANSIT: 1, DISTRIBUTED: 2, DELIVERING: 2, UNREACHABLE: 3, POSTPONED: 3, DELIVERED: 4 };
+var SUIVI_NOMS = { 1: 'Ramassé', 2: 'En livraison', 3: 'Injoignable / reporté', 4: 'Avis client' };
 
 function messageSuivi_(etape, prenom, produit, montant, lien) {
   var p = prenom ? ' ' + prenom : '';
@@ -1629,6 +1629,7 @@ function messageSuivi_(etape, prenom, produit, montant, lien) {
     ' خرجات مع شركة التوصيل Sendit. تقدر تتبعها من هنا: ' + lien + ' . المبلغ: ' + montant + ' درهم عند الاستلام. شكرا على الثقة 🙏';
   if (etape === 2) return 'السلام عليكم' + p + '، الطلبية ديالك غادي توصلك اليوم إن شاء الله 🚚 خلي التيليفون مشعول وجهز ' + montant +
     ' درهم. الليفرور غادي يعيط ليك. تتبع: ' + lien;
+  if (etape === 4) return 'مرحبا 👋\nكنتمنّاو تكونو توصلتو بالطلب ديالكم من MC Watches.\nواش دازت عملية التوصيل مزيان؟ وواش عجبكم المنتج؟\nالرأي ديالكم كيساعدنا نحسنو الخدمة ديالنا.'; // texte de Sabah, 31 déc.
   return 'السلام عليكم' + p + '، الليفرور ديال Sendit ما قدرش يتواصل معاك اليوم. شنو هو النهار والوقت اللي يناسبك باش نوصلو ليك الطلبية؟ 🙏 تتبع: ' + lien;
 }
 
