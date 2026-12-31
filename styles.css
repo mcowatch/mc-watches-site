@@ -2908,3 +2908,6 @@ body:has([data-pg]) .wa-float { display: none; }
   .avec-packs .card-pack .pack-contenu { display: none; }
   .avec-packs .card-pack .pack-eco { font-size: 0.78rem; letter-spacing: -0.01em; }
 }
+/* accueil : ronds seuls sur la carte du portefeuille, comme les montres ;
+   toucher encore la couleur choisie remontre toutes les photos */
+.avec-packs .card .toutes { display: none; }
