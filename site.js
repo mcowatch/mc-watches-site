@@ -2055,7 +2055,7 @@
             ${k.plus.map((x) => `<li><span>${esc(x.nom)}</span>${x.couleur && boites().length < 2 ? ` · <span>${esc(x.couleur)}</span>` : ""}</li>`).join("")}
           </ul>
           ${k.couleurs.length ? `
-          <div class="extra-choix" role="group" aria-label="Choisir une couleur">${k.couleurs.map((x) => `<button type="button" data-teinte="${esc(x.nom)}" aria-pressed="false"><i style="${style(x)}"></i><span>${esc(x.nom)}</span></button>`).join("")}</div>
+          <div class="swatches" role="group" aria-label="Choisir une couleur">${k.couleurs.map((x) => `<button type="button" class="swatch${x.montre && !dispo(x.montre) ? " est-epuisee" : ""}" data-teinte="${esc(x.nom)}" style="${style(x)}" aria-label="${esc(T(x.nom))}" title="${esc(T(x.nom))}" aria-pressed="false"></button>`).join("")}</div>
           <p class="card-epuise" aria-live="polite" hidden><span data-nom></span> <span>épuisé</span></p>` : ""}
           <p class="card-price">${prix(k.prix)} <s>${prix(k.separe)}</s></p>
           <p class="pack-eco">Vous économisez ${prix(k.separe - k.prix)}</p>

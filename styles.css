@@ -2876,8 +2876,6 @@ body:has([data-pg]) .wa-float { display: none; }
 .card-pack.est-choisi .btn-achat { border-color: #17693C; background: #17693C; color: #fff; }
 .card-pack.est-choisi .btn-achat::before { content: "✓"; margin-inline-end: 6px; }
 .product-page .swatch-group { scroll-margin-top: 84px; }
-.card-pack .extra-choix { margin-bottom: 12px; }
-.card-pack .extra-choix button { font-size: 0.88rem; line-height: 1.25; }
 .packs-fiche .note-montre { margin-top: 14px; }
 
 /* Formulaire d'un pack : les articles d'abord, puis les coordonnées */
@@ -2895,11 +2893,6 @@ body:has([data-pg]) .wa-float { display: none; }
 @media (min-width: 1001px) { .grid.avec-packs > .card:nth-child(10) { display: none; } }
 .avec-packs + .more-link { display: flex; flex-wrap: wrap; gap: 12px; }
 .more-link [hidden] { display: none; }
-@media (max-width: 640px) {
-  .avec-packs .card-pack .extra-choix { grid-template-columns: 1fr; gap: 6px; }
-  .avec-packs .card-pack .extra-choix button { justify-content: flex-start; text-align: start; }
-  .avec-packs .card-pack .extra-choix i { flex: none; }
-}
 
 /* ----- Plusieurs coffrets cadeaux avec une montre : un bouton par modèle ----- */
 .choix-boite { padding-top: 8px; }
@@ -2908,3 +2901,10 @@ body:has([data-pg]) .wa-float { display: none; }
 .choix-boite img { flex: none; width: 36px; height: 48px; object-fit: contain; }
 .choix-boite button span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .order-dialog .oc-select.sans-rond select { padding-left: 12px; padding-right: 12px; }
+
+/* Accueil sur téléphone : une carte de pack aussi haute que celle d'une
+   montre, sans vide avant « Commander ». Le titre dit déjà le contenu. */
+@media (max-width: 640px) {
+  .avec-packs .card-pack .pack-contenu { display: none; }
+  .avec-packs .card-pack .pack-eco { font-size: 0.78rem; letter-spacing: -0.01em; }
+}
