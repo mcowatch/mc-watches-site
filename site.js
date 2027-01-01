@@ -84,6 +84,10 @@
   };
 
   const refProduit = (p) => p.reference || p.nom || "";
+  /* Le nom montré au client : « titre » de data.js, sinon la référence.
+     La référence reste celle des liens et de la feuille de commandes. */
+  const nomClient = (p) => p.titre || p.reference;
+  const nomClientRef = (ref) => nomClient(MC.produits.find((p) => p.reference === ref) || { reference: ref });
 
   /* ---------- Prix d'une commande ----------
      UNE seule fonction calcule le total. Le récapitulatif, le formulaire
@@ -279,6 +283,8 @@
   };
 
   const prix = (n) => `${n} DH`;
+  /* prixBarre dans data.js : ancien prix, affiché barré à côté du prix */
+  const prixRaye = (p) => p.prixBarre > p.prix ? ` <s>${prix(p.prixBarre)}</s>` : "";
 
   /* ---------- Les phrases envoyées sur WhatsApp ----------
      T() et TPL() viennent de i18n.js. En arabe, c'est la version
@@ -299,7 +305,7 @@
   const messageCommande = (p, couleur) =>
     couleur
       ? TPL("Bonjour MC Watches, je commande {reference}, couleur {couleur}, à {prix} DH. Je vous envoie mon nom, mon téléphone, ma ville et mon adresse.",
-          { reference: p.reference, couleur: T(couleur), prix: p.prix })
+          { reference: nomClient(p), couleur: T(couleur), prix: p.prix })
       : TPL("Bonjour MC Watches, je commande {produit} à {prix} DH. Je vous envoie mon nom, mon téléphone, ma ville et mon adresse.",
           { produit: T(p.nom), prix: p.prix });
 
@@ -309,7 +315,7 @@
     ? lienWhatsApp(TPL("Bonjour MC Watches, je voudrais le {produit} couleur {couleur}, marqué épuisé sur le site. Sera-t-il de nouveau disponible ?",
       { produit: T(p.nom), couleur: T(c.nom) }))
     : lienWhatsApp(TPL("Bonjour MC Watches, je voudrais la montre {reference} couleur {couleur}, marquée épuisée sur le site. Sera-t-elle de nouveau disponible ?",
-    { reference: p.reference, couleur: T(c.nom) }));
+    { reference: nomClient(p), couleur: T(c.nom) }));
   /* Le bouton « Commander » cède la place à WhatsApp quand la couleur
      choisie est épuisée, et revient avec une couleur en stock.       */
   const majBoutonEpuise = (bouton, lien, p, c) => {
@@ -828,7 +834,7 @@
        choisie reste dans la liste, avec son prix.                   */
     const lignesFiche = (qte) => {
       const c = (etat.p.couleurs || []).find((x) => x.nom === etat.couleur);
-      const lignes = [{ nom: etat.p.reference, couleur: etat.couleur, choix: true, qte, montant: prixTotal(etat.p, qte),
+      const lignes = [{ nom: nomClient(etat.p), couleur: etat.couleur, choix: true, qte, montant: prixTotal(etat.p, qte),
         photo: c ? c.vignette || c.photos[0] : etat.p.couverture }];
       if (etat.port) {
         const coul = etat.choixPort ? etat.choixPort.c.nom : "", w = visibles("portefeuille")[0];
@@ -879,7 +885,7 @@
       const w = etat.port && visibles("portefeuille")[0], b = etat.coffret && boiteDe(etat.boite);
       resume.innerHTML = `
         <p class="order-product"><strong>${esc(pack.nom)}</strong></p>
-        <div class="oc-coul" data-art="montre"><div data-vue></div>${choixDe("of-coul", `Montre ${esc(p.reference)}`, p.couleurs, etat.couleur, 'name="coul" required')}</div>
+        <div class="oc-coul" data-art="montre"><div data-vue></div>${choixDe("of-coul", `Montre ${esc(nomClient(p))}`, p.couleurs, etat.couleur, 'name="coul" required')}</div>
         <p class="note-epuise" data-note-epuise role="status" hidden>Cette couleur est épuisée. Écrivez-nous, ou choisissez une autre couleur.</p>
         ${w ? `<div class="oc-coul" data-art="port"><div data-vue></div>${choixDe("of-port", esc(w.nom), w.couleurs.filter(dispo), "", "required")}</div>` : ""}
         ${b ? `<div class="oc-coul" data-art="coffret"><div data-vue></div><div class="oc-choix">${boites().length > 1 ? `<label for="of-boite">${esc(b.nom)}</label>
@@ -1170,7 +1176,7 @@
       if (etat.panier) {
         const k = Panier.calcul();
         const lignes = Panier.lignes.map(function (l) {
-          return "• " + l.ref + (l.couleur ? " " + T(l.couleur) : "") + " x" + l.qte;
+          return "• " + nomClientRef(l.ref) + (l.couleur ? " " + T(l.couleur) : "") + " x" + l.qte;
         }).join("\n");
         return lienWhatsApp(
           T("Bonjour MC Watches, je commande :") + "\n" + lignes +
@@ -1358,7 +1364,7 @@
       } else if (etat.p.type !== "montre") {
         recap.innerHTML = `<div class="recap">${recapHTML([{ nom: etat.p.nom, couleur: etat.couleur || etat.p.couleur, qte: c.qte, montant: prixTotal(etat.p, c.qte) }], totalFiche(c.qte))}</div>`;
       } else if (plus.length) {
-        recap.innerHTML = `<div class="recap">${recapHTML([{ nom: etat.p.reference, couleur: etat.couleur, qte: c.qte, montant: prixTotal(etat.p, c.qte) }]
+        recap.innerHTML = `<div class="recap">${recapHTML([{ nom: nomClient(etat.p), couleur: etat.couleur, qte: c.qte, montant: prixTotal(etat.p, c.qte) }]
           .concat(plus.map((x) => ({ nom: x.nom, couleur: x.couleur, qte: 1, montant: x.prix }))), totalFiche(c.qte))}</div>`;
       } else {
         recap.innerHTML = `<ul class="order-panier"><li><span>${esc(T(etat.p.nom))}${etat.couleur ? " · " + esc(T(etat.couleur)) : ""} <b>&times;${c.qte}</b></span></li>${plus.map((x) => `<li><span>${esc(T(x.nom))}${x.couleur ? " · " + esc(T(x.couleur)) : ""} <b>&times;1</b></span></li>`).join("")}</ul>
@@ -1744,9 +1750,9 @@
             : `<img class="card-img" width="900" height="1200" sizes="${TAILLE.carte}" loading="lazy" decoding="async" alt="${esc(p.nom)}">`}
         </${montre ? "a" : "div"}>
         <div class="card-body">
-          <h3 class="card-title">${montre ? `<a data-lien>${esc(p.reference)}</a>` : aFiche ? `<a data-lien>${esc(p.nom)}</a>` : esc(p.nomCourt || p.nom)}</h3>
+          <h3 class="card-title">${montre ? `<a data-lien>${esc(nomClient(p))}</a>` : aFiche ? `<a data-lien>${esc(p.nom)}</a>` : esc(p.nomCourt || p.nom)}</h3>
           <p class="card-ref">${esc(p.type === "coffret" && p.couleur || p.motcle || (teintes ? p.couleurs.map((x) => T(x.nom)).join(" · ") : "Couvercle transparent"))}</p>
-          <p class="card-price">${prix(p.prix)}</p>
+          <p class="card-price">${prix(p.prix)}${prixRaye(p)}</p>
           ${teintes && p.couleurs.length > 1 ? `<div class="swatches" role="group" aria-label="Choisir une couleur"></div>` : ""}
           ${teintes && p.couleurs.some((x) => !dispo(x)) ? `<p class="card-epuise" aria-live="polite" hidden><span data-nom></span> <span>épuisé</span></p>` : ""}
           <button type="button" class="btn btn-solid btn-achat" data-order>Commander</button>
@@ -2051,7 +2057,7 @@
         <div class="card-body">
           ${choisir ? `<h3 class="card-title">${esc(k.nom)}</h3>` : `<h2 class="card-title"><a data-lien>${esc(k.nom)}</a></h2>`}
           <ul class="pack-contenu">
-            <li>Montre ${esc(k.montre.reference)}</li>
+            <li>Montre ${esc(nomClient(k.montre))}</li>
             ${k.plus.map((x) => `<li><span>${esc(x.nom)}</span>${x.couleur && boites().length < 2 ? ` · <span>${esc(x.couleur)}</span>` : ""}</li>`).join("")}
           </ul>
           ${k.couleurs.length ? `
@@ -2361,10 +2367,10 @@
             : apercu);
 
     /* Titre, description, JSON-LD */
-    document.title = `${p.motcle || "Montre homme"} ${p.reference}, ${prix(p.prix)} au Maroc | MC Watches`;
+    document.title = `${p.motcle || "Montre homme"} ${nomClient(p)}, ${prix(p.prix)} au Maroc | MC Watches`;
     const desc = document.querySelector('meta[name="description"]');
     if (desc) {
-      desc.content = `${p.motcle ? p.motcle + " " + p.reference : p.nom} : ${p.couleurs.map((c) => c.nom.toLowerCase()).join(", ")}. ${prix(p.prix)}, livraison gratuite partout au Maroc, paiement à la livraison.`;
+      desc.content = `${p.motcle ? p.motcle + " " + nomClient(p) : p.nom} : ${p.couleurs.map((c) => c.nom.toLowerCase()).join(", ")}. ${prix(p.prix)}, livraison gratuite partout au Maroc, paiement à la livraison.`;
     }
     /* Une adresse propre par modele, pour Google et les partages :
        canonical, versions FR / AR et balises Open Graph. */
@@ -2385,11 +2391,11 @@
     ld.textContent = JSON.stringify({
       "@context": "https://schema.org",
       "@type": "Product",
-      name: p.motcle ? `${p.motcle} ${p.reference}` : p.nom,
+      name: p.motcle ? `${p.motcle} ${nomClient(p)}` : p.nom,
       sku: p.reference,
-      description: `${p.description ? p.description + " " : ""}${p.categorie || "Montre pour homme"} ${p.reference}, disponible en ${p.couleurs.map((c) => c.nom.toLowerCase()).join(", ")}. Livraison gratuite partout au Maroc, paiement à la livraison, échange ou retour sous 7 jours.`,
+      description: `${p.description ? p.description + " " : ""}${p.categorie || "Montre pour homme"} ${nomClient(p)}, disponible en ${p.couleurs.map((c) => c.nom.toLowerCase()).join(", ")}. Livraison gratuite partout au Maroc, paiement à la livraison, échange ou retour sous 7 jours.`,
       image: p.couleurs.map((c) => `${MC.domaine}/${c.photos[0]}`),
-      brand: { "@type": "Brand", name: "MC Watches" },
+      brand: { "@type": "Brand", name: p.marque || "MC Watches" },
       offers: {
         "@type": "Offer",
         priceCurrency: "MAD",
@@ -2433,7 +2439,7 @@
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Accueil", item: `${MC.domaine}/` },
         { "@type": "ListItem", position: 2, name: "Montres", item: `${MC.domaine}/produits.html` },
-        { "@type": "ListItem", position: 3, name: p.reference, item: urlFiche }
+        { "@type": "ListItem", position: 3, name: nomClient(p), item: urlFiche }
       ]
     });
     document.head.appendChild(fil);
@@ -2445,7 +2451,7 @@
       .map((x) => `
         <a class="mini" href="produit.html?ref=${encodeURIComponent(x.reference)}">
           <img ${attrsPhoto(x.couverture || x.couleurs[0].photos[0], TAILLE.autre)} width="900" height="1200" loading="lazy" decoding="async" alt="">
-          <span class="mini-name">${esc(x.reference)}</span>
+          <span class="mini-name">${esc(nomClient(x))}</span>
           <span class="mini-price">${prix(x.prix)}</span>
         </a>`)
       .join("");
@@ -2458,7 +2464,7 @@
         <span aria-hidden="true">/</span>
         <a href="produits.html#montres">Montres</a>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">${esc(p.reference)}</span>
+        <span aria-current="page">${esc(nomClient(p))}</span>
       </nav>
 
       <div class="detail">
@@ -2481,7 +2487,7 @@
               <h1>${esc(p.nom)}</h1>
               <p class="card-ref">${esc(p.motcle || p.categorie || "")}</p>
             </div>
-            <p class="detail-price">${prix(p.prix)}</p>
+            <p class="detail-price">${prix(p.prix)}${prixRaye(p)}</p>
             <p class="tete-promesse">Livraison gratuite · Vous payez au livreur</p>
           </div>
 
@@ -2501,7 +2507,7 @@
               <a class="btn btn-ghost" data-wa target="_blank" rel="noopener">Poser une question</a>
             </div>
           </div>
-          ${offreLot(p) ? `<p class="offre-lot">2 montres : ${prix(prixTotal(p, 2))} au lieu de ${prix(p.prix * 2)}. Chaque montre en plus coûte ${REMISE_SUPP} DH de moins.</p>` : ""}
+          ${offreLot(p) && p.qteMax !== 1 ? `<p class="offre-lot">2 montres : ${prix(prixTotal(p, 2))} au lieu de ${prix(p.prix * 2)}. Chaque montre en plus coûte ${REMISE_SUPP} DH de moins.</p>` : ""}
 
           ${p.video ? `
           <!-- Sans son. Rien n'est téléchargé avant le toucher (preload="none"). -->
@@ -2527,6 +2533,7 @@
           </section>
 
           ${p.description ? `<p class="detail-desc">${esc(p.description)}</p>` : ""}
+          ${p.caracteristiques ? `<section class="specs"><h2>Caractéristiques</h2><dl>${p.caracteristiques.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></section>` : ""}
 
           <div class="faq faq-fiche">
             <details><summary>Quel est le délai de livraison ?</summary><p>Casablanca, Rabat et environs : 24 à 48 heures. Autres villes du Maroc : 3 jours. Les délais sont comptés en jours ouvrables à partir de la confirmation de votre commande.</p></details>
@@ -2648,7 +2655,7 @@
       if (detail) {
         detail.hidden = !plus;
         const ligne = (nom, coul, montant) => `<li><span><span>${esc(nom)}</span>${coul ? ` · <span>${esc(coul)}</span>` : ""}</span><span>${prix(montant)}</span></li>`;
-        detail.innerHTML = plus ? `<ul>${ligne(p.reference, nomMontre(), p.prix)}${ajouts.port ? ligne(portefeuille.nom, ajouts.coul, portefeuille.prixAvecMontre) : ""}${ajouts.coffret ? ligne(coffret.nom, boiteDe(ajouts.boite).couleur, coffret.prixAvecMontre) : ""}</ul>
+        detail.innerHTML = plus ? `<ul>${ligne(nomClient(p), nomMontre(), p.prix)}${ajouts.port ? ligne(portefeuille.nom, ajouts.coul, portefeuille.prixAvecMontre) : ""}${ajouts.coffret ? ligne(coffret.nom, boiteDe(ajouts.boite).couleur, coffret.prixAvecMontre) : ""}</ul>
           <p><span>Total, livraison gratuite</span> <strong>${prix(p.prix + plus)}</strong></p>` : "";
       }
       completer.querySelectorAll("[data-ajout]").forEach((b) => {
@@ -2870,12 +2877,15 @@
     /* Portefeuille et coffret : le prix « avec montre » vaut pour un de
        chaque par montre du panier. Montre retirée = prix normal.    */
     maxQte: function (l) {
-      return l.type === "portefeuille" || l.type === "coffret" ? Math.max(1, this.nbMontres()) : 20;
+      if (l.type === "portefeuille" || l.type === "coffret") return Math.max(1, this.nbMontres());
+      var p = produitDe(l.ref); /* qteMax dans data.js : 1 = une seule pièce */
+      return (p && p.qteMax) || 20;
     },
     nbMontres: function () {
       return this.lignes.reduce(function (s, l) { return s + (l.type === "montre" ? l.qte : 0); }, 0);
     },
     regler: function () {
+      this.lignes.forEach(function (l) { if (l.type === "montre") l.qte = Math.min(l.qte, Panier.maxQte(l)); });
       var reste = { portefeuille: this.nbMontres(), coffret: this.nbMontres() };
       this.lignes.forEach(function (l) {
         if (!(l.type in reste)) return;
@@ -3376,7 +3386,7 @@
       var lienMerci = lienWhatsApp(
         T("Bonjour MC Watches, je commande :") + "\n" +
         Panier.lignes.map(function (l) {
-          return "• " + (l.type === "montre" ? l.ref : T(l.nom)) + (l.couleur ? " " + T(l.couleur) : "") + " x" + l.qte + " : " + TPL("{prix} DH", { prix: l.prix * l.qte });
+          return "• " + (l.type === "montre" ? nomClientRef(l.ref) : T(l.nom)) + (l.couleur ? " " + T(l.couleur) : "") + " x" + l.qte + " : " + TPL("{prix} DH", { prix: l.prix * l.qte });
         }).join("\n") +
         (k.remise > 0 ? "\n" + TPL("Offre lot : -{prix} DH", { prix: k.remise }) : "") +
         "\n" + T("Livraison gratuite") +

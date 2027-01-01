@@ -128,6 +128,7 @@
     "Montre carrée homme dorée ou noire": "ساعة رجالية مربعة ذهبية أو سوداء",
     "Montre carrée homme grise": "ساعة رجالية مربعة رمادية",
     "Montre classique homme": "ساعة رجالية كلاسيكية",
+    "Montre chronographe homme": "ساعة كرونوغراف رجالية",
     /* --- descriptions pour Google (balises meta des pages) --- */
     "Montres pour homme à prix abordables. Livraison gratuite partout au Maroc et paiement à la livraison. Boutique basée à Casablanca.":
       "ساعات رجالية بأسعار في المتناول. توصيل مجاني إلى جميع أنحاء المغرب والدفع عند التسليم. متجر مقره الدار البيضاء.",
@@ -274,6 +275,25 @@
       "علبة دائرية، وأرقام رومانية، وعقارب زرقاء، وتاج محمي بقوس على الجانب. على سوار بنقشة التمساح، بالرمادي أو البني أو الأسود أو الأزرق أو الأخضر مع ميناء فاتح، أو بالأسود الكامل مع ميناء أسود.",
     "Un boîtier carré aux vis apparentes, des chiffres romains et un bracelet argenté à maillons vissés. Une montre élégante qui se porte au bureau comme le week-end. En blanc, en noir ou en vert.":
       "علبة مربعة ببراغٍ ظاهرة، وأرقام رومانية، وسوار فضي اللون بحلقات مثبتة بالبراغي. ساعة أنيقة تُلبس في العمل كما في عطلة نهاية الأسبوع. متوفرة بالأبيض أو الأسود أو الأخضر.",
+    "Un chronographe à trois compteurs, dont un décoré d'une lune sur fond bleu, avec la date. Le boîtier argenté mesure 42 mm, le bracelet est en cuir effet croco, le mouvement à quartz. Une montre Benyar, livrée dans sa boîte, qui va avec une chemise comme avec un jean. En marron avec cadran clair, en noir ou en bleu.":
+      "كرونوغراف بثلاثة عدادات، أحدها مزيّن بقمر على خلفية زرقاء، مع التاريخ. العلبة فضية اللون بقطر 42 مم، والسوار من الجلد بنقشة التمساح، والحركة كوارتز. ساعة Benyar تُسلَّم في علبتها، وتناسب القميص كما الجينز. متوفرة بالبني مع ميناء فاتح، بالأسود أو بالأزرق.",
+    /* --- caractéristiques (data.js) --- */
+    "Caractéristiques": "المواصفات",
+    "Marque": "العلامة",
+    "Mouvement": "الحركة",
+    "Fonctions": "الوظائف",
+    "Boîtier": "العلبة",
+    "Verre": "الزجاج",
+    "Bracelet": "السوار",
+    "Poids": "الوزن",
+    "Dans la boîte": "داخل العلبة",
+    "Quartz (PE903)": "كوارتز (PE903)",
+    "Chronographe, trois compteurs, date": "كرونوغراف، ثلاثة عدادات، التاريخ",
+    "Acier inoxydable argenté, 42 mm, épaisseur 13 mm": "فولاذ مقاوم للصدأ فضي اللون، 42 مم، السماكة 13 مم",
+    "Hardlex (verre minéral renforcé)": "Hardlex (زجاج معدني مقوّى)",
+    "Cuir effet croco, 22 mm de large, 220 mm de long": "جلد بنقشة التمساح، العرض 22 مم، الطول 220 مم",
+    "65,5 g environ": "حوالي 65,5 غ",
+    "La montre, son coffret, le manuel": "الساعة وعلبتها ودليل الاستعمال",
     "Bleu": "أزرق",
     "Bleu avec cadran blanc": "أزرق بميناء أبيض",
     "Noir cadran noir": "أسود بميناء أسود",
@@ -599,7 +619,7 @@
       "مع ساعة، ثمن علبة الهدية $1 درهم بدل $2 درهم: اختاروها في استمارة طلب الساعة."],
     [/^(\d+) DH$/, "$1 درهم"],
     [/^Vous économisez (\d+) DH$/, "توفّرون $1 درهم"],
-    [/^Montre (MC-\d+)$/, "ساعة $1"],
+    [/^Montre (MC-\d+|Benyar Chronograph)$/, "ساعة $1"],
     [/^Meilleure vente : (MC-\d+) · (\d+) DH$/, "الأكثر مبيعاً: $1 · $2 درهم"],
     [/^(\d+) DH l'unité$/, "$1 درهم للوحدة"],
     [/^− (\d+) DH$/, "− $1 درهم"],
@@ -611,7 +631,7 @@
       "ساعتان: $1 درهم بدل $2 درهم. كل ساعة إضافية تكلّف $3 درهم أقل."],
     [/^Collection (MC-\d+)$/, "مجموعة $1"],
     [/^Voir la photo (\d+)$/, "عرض الصورة $1"],
-    [/^(.+) (MC-\d+), (\d+) DH au Maroc \| MC Watches$/, function (m, quoi, ref, p) {
+    [/^(.+) (MC-\d+|Benyar Chronograph), (\d+) DH au Maroc \| MC Watches$/, function (m, quoi, ref, p) {
       return texte(quoi) + " " + ref + "، " + p + " درهم في المغرب | MC Watches";
     }],
     /* « Collection MC-01, Noir - photo 2 sur 7 » : chaque morceau à part.
@@ -621,7 +641,7 @@
     }],
     [/^Photos : (.+)$/, function (m, quoi) { return "صور: " + texte(quoi); }],
     /* « Collection MC-01, Noir » : le nom du produit, puis la couleur */
-    [/^(Collection MC-\d+|Boîte de rangement - \d+ montres), (.+)$/, function (m, nom, couleur) {
+    [/^(Collection MC-\d+|Benyar Chronograph|Boîte de rangement - \d+ montres), (.+)$/, function (m, nom, couleur) {
       return texte(nom) + "، " + texte(couleur);
     }]
   ];

@@ -365,6 +365,43 @@ window.MC = {
       photosCommunes: ["images/mc09/ALL1.jpg", "images/mc09/ALL2.jpg", "images/mc09/ALL3.jpg"]
     },
 
+    {
+      type: "montre",
+      categorie: "Montre pour homme",
+      reference: "MC-10",
+      // marque = la marque indiquée à Google pour cette montre.
+      // Marron : une seule pièce. Dès qu'elle est vendue, ajoutez epuise: true à la couleur.
+      marque: "Benyar", qteMax: 1,
+      rang: 10, forme: "ronde", bracelet: "autre", couverture: "images/couvertures/MC-10.jpg",
+      // titre = le nom montré au client à la place de MC-10.
+      nom: "Benyar Chronograph", titre: "Benyar Chronograph",
+      motcle: "Montre chronographe homme",
+      description: "Un chronographe à trois compteurs, dont un décoré d'une lune sur fond bleu, avec la date. Le boîtier argenté mesure 42 mm, le bracelet est en cuir effet croco, le mouvement à quartz. Une montre Benyar, livrée dans sa boîte, qui va avec une chemise comme avec un jean. En marron avec cadran clair, en noir ou en bleu.",
+      // Tableau « Caractéristiques » de la fiche (facultatif). Arabe : i18n.js.
+      caracteristiques: [
+        ["Marque", "Benyar"],
+        ["Mouvement", "Quartz (PE903)"],
+        ["Fonctions", "Chronographe, trois compteurs, date"],
+        ["Boîtier", "Acier inoxydable argenté, 42 mm, épaisseur 13 mm"],
+        ["Verre", "Hardlex (verre minéral renforcé)"],
+        ["Bracelet", "Cuir effet croco, 22 mm de large, 220 mm de long"],
+        ["Poids", "65,5 g environ"],
+        ["Dans la boîte", "La montre, son coffret, le manuel"]
+      ],
+      prix: 399,
+      prixBarre: 449, // affiché barré ; enlever la ligne = plus de prix barré
+      couleurs: [
+        // Couleur vendue : ajoutez epuise: true juste après son code.
+        { nom: "Marron", code: "#7A4B2B", sansCommunes: true,
+          photos: ["images/mc10/MARRON1.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON2.jpg", "images/mc10/STUDIO5.jpg", "images/mc10/MARRON3.jpg", "images/mc10/STUDIO2.jpg", "images/mc10/MARRON4.jpg", "images/mc10/STUDIO3.jpg", "images/mc10/MARRON6.jpg", "images/mc10/STUDIO4.jpg", "images/mc10/MARRON7.jpg", "images/mc10/MARRON5.jpg", "images/mc10/MARRON8.jpg", "images/mc10/MARRON9.jpg", "images/mc10/MARRON10.jpg", "images/mc10/MARRON11.jpg", "images/mc10/MARRON12.jpg"] },
+        { nom: "Noir", code: "#171717", sansCommunes: true,
+          photos: ["images/mc10/NOIR1.jpg", "images/mc10/NOIR2.jpg", "images/mc10/NOIR3.jpg", "images/mc10/NOIR4.jpg", "images/mc10/NOIR5.jpg", "images/mc10/NOIR6.jpg", "images/mc10/NOIR7.jpg"] },
+        { nom: "Bleu", code: "#243D68", sansCommunes: true,
+          photos: ["images/mc10/BLEU1.jpg", "images/mc10/BLEU2.jpg", "images/mc10/BLEU3.jpg", "images/mc10/BLEU4.jpg", "images/mc10/BLEU5.jpg"] }
+      ],
+      photosCommunes: ["images/mc10/MARRON1.jpg", "images/mc10/NOIR1.jpg", "images/mc10/BLEU1.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON2.jpg", "images/mc10/MARRON3.jpg"]
+    },
+
     /* PORTEFEUILLES ET COFFRET
          prix            prix quand il est commandé seul
          prixAvecMontre  prix quand il est ajouté à une montre
