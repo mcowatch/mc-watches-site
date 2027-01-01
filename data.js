@@ -403,7 +403,7 @@ window.MC = {
         { nom: "Bleu", code: "#243D68", sansCommunes: true,
           photos: ["images/mc10/BLEU1.jpg", "images/mc10/BLEU2.jpg", "images/mc10/BLEU3.jpg", "images/mc10/BLEU4.jpg", "images/mc10/BLEU5.jpg", "images/mc10/COFFRET1.jpg"] }
       ],
-      photosCommunes: ["images/mc10/MARRON1.jpg", "images/mc10/NOIR1.jpg", "images/mc10/BLEU1.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON2.jpg", "images/mc10/MARRON3.jpg", "images/mc10/COFFRET1.jpg"]
+      photosCommunes: ["images/mc10/MARRON4.jpg", "images/mc10/MARRON1.jpg", "images/mc10/NOIR1.jpg", "images/mc10/BLEU1.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON2.jpg", "images/mc10/MARRON3.jpg", "images/mc10/COFFRET1.jpg"]
     },
 
     /* PORTEFEUILLES ET COFFRET
