@@ -2358,10 +2358,12 @@
     let couleurChoisie = couleurDemandee >= 0;
     /* Avant le choix (demande de Sabah) : d'abord la photo où toutes les
        couleurs sont ensemble, puis UNE photo par couleur en stock, puis
-       les autres photos de groupe. Choisir une couleur passe à ses
-       photos ; un lien avec ?couleur= ouvre directement dessus.     */
+       les autres photos de groupe, puis toutes les photos de chaque
+       couleur en stock. Choisir une couleur passe à ses photos ; un
+       lien avec ?couleur= ouvre directement dessus.                 */
     const groupe = p.photosCommunes || [];
-    const apercu = [...new Set([groupe[0] || p.couverture, ...p.couleurs.filter(dispo).map((c) => c.photos[0]), ...groupe])].filter(Boolean);
+    const apercu = [...new Set([groupe[0] || p.couverture, ...p.couleurs.filter(dispo).map((c) => c.photos[0]), ...groupe,
+      ...p.couleurs.filter(dispo).flatMap((c) => c.photos)])].filter(Boolean);
     const photos = () => (couleurChoisie
             ? [...p.couleurs[ci].photos, ...communes(p, p.couleurs[ci])]
             : apercu);
@@ -2521,6 +2523,11 @@
               </button>
             </div>
           </section>` : ""}
+
+          ${p.livreAvec ? `<section class="livre-avec"><h2>Livré avec la montre</h2>
+            <img ${attrsPhoto(p.livreAvec.photo, TAILLE.fiche)} width="1254" height="1254" loading="lazy" decoding="async" alt="">
+            <p>Vous recevez avec votre montre :</p>
+            <ul>${p.livreAvec.liste.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
 
           <!-- Ce que le client se demande avant de laisser son numéro. -->
           <section class="deroule" aria-labelledby="deroule-titre">

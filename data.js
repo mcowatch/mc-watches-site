@@ -385,21 +385,25 @@ window.MC = {
         ["Boîtier", "Acier inoxydable argenté, 42 mm, épaisseur 13 mm"],
         ["Verre", "Hardlex (verre minéral renforcé)"],
         ["Bracelet", "Cuir effet croco, 22 mm de large, 220 mm de long"],
-        ["Poids", "65,5 g environ"],
-        ["Dans la boîte", "La montre, son coffret, le manuel"]
+        ["Poids", "65,5 g environ"]
       ],
+      // Bloc « Livré avec la montre » de la fiche (facultatif). Arabe : i18n.js.
+      livreAvec: {
+        photo: "images/mc10/COFFRET1.jpg",
+        liste: ["Le coffret Benyar", "Le sac cadeau Benyar", "Le chiffon de nettoyage", "La carte de garantie", "Le manuel d'utilisation"]
+      },
       prix: 399,
       prixBarre: 449, // affiché barré ; enlever la ligne = plus de prix barré
       couleurs: [
         // Couleur vendue : ajoutez epuise: true juste après son code.
         { nom: "Marron", code: "#7A4B2B", sansCommunes: true,
-          photos: ["images/mc10/MARRON1.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON2.jpg", "images/mc10/STUDIO5.jpg", "images/mc10/MARRON3.jpg", "images/mc10/STUDIO2.jpg", "images/mc10/MARRON4.jpg", "images/mc10/STUDIO3.jpg", "images/mc10/MARRON6.jpg", "images/mc10/STUDIO4.jpg", "images/mc10/MARRON7.jpg", "images/mc10/MARRON5.jpg", "images/mc10/MARRON8.jpg", "images/mc10/MARRON9.jpg", "images/mc10/MARRON10.jpg", "images/mc10/MARRON11.jpg", "images/mc10/MARRON12.jpg"] },
+          photos: ["images/mc10/MARRON1.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON2.jpg", "images/mc10/STUDIO5.jpg", "images/mc10/MARRON3.jpg", "images/mc10/STUDIO2.jpg", "images/mc10/MARRON4.jpg", "images/mc10/STUDIO3.jpg", "images/mc10/MARRON6.jpg", "images/mc10/STUDIO4.jpg", "images/mc10/MARRON7.jpg", "images/mc10/MARRON5.jpg", "images/mc10/MARRON8.jpg", "images/mc10/MARRON9.jpg", "images/mc10/MARRON10.jpg", "images/mc10/MARRON11.jpg", "images/mc10/MARRON12.jpg", "images/mc10/COFFRET1.jpg"] },
         { nom: "Noir", code: "#171717", sansCommunes: true,
-          photos: ["images/mc10/NOIR1.jpg", "images/mc10/NOIR2.jpg", "images/mc10/NOIR3.jpg", "images/mc10/NOIR4.jpg", "images/mc10/NOIR5.jpg", "images/mc10/NOIR6.jpg", "images/mc10/NOIR7.jpg"] },
+          photos: ["images/mc10/NOIR1.jpg", "images/mc10/NOIR2.jpg", "images/mc10/NOIR3.jpg", "images/mc10/NOIR4.jpg", "images/mc10/NOIR5.jpg", "images/mc10/NOIR6.jpg", "images/mc10/NOIR7.jpg", "images/mc10/COFFRET1.jpg"] },
         { nom: "Bleu", code: "#243D68", sansCommunes: true,
-          photos: ["images/mc10/BLEU1.jpg", "images/mc10/BLEU2.jpg", "images/mc10/BLEU3.jpg", "images/mc10/BLEU4.jpg", "images/mc10/BLEU5.jpg"] }
+          photos: ["images/mc10/BLEU1.jpg", "images/mc10/BLEU2.jpg", "images/mc10/BLEU3.jpg", "images/mc10/BLEU4.jpg", "images/mc10/BLEU5.jpg", "images/mc10/COFFRET1.jpg"] }
       ],
-      photosCommunes: ["images/mc10/MARRON1.jpg", "images/mc10/NOIR1.jpg", "images/mc10/BLEU1.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON2.jpg", "images/mc10/MARRON3.jpg"]
+      photosCommunes: ["images/mc10/MARRON1.jpg", "images/mc10/NOIR1.jpg", "images/mc10/BLEU1.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON2.jpg", "images/mc10/MARRON3.jpg", "images/mc10/COFFRET1.jpg"]
     },
 
     /* PORTEFEUILLES ET COFFRET
