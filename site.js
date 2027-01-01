@@ -2122,7 +2122,7 @@
   function initCatalogue() {
     document.querySelectorAll("[data-produits]").forEach((zone) => {
       const max = Number(zone.getAttribute("data-max")) || Infinity;
-      /* accueil (data-avec-packs) : la meilleure vente, les portefeuilles,
+      /* accueil (data-avec-packs) : la meilleure vente, la montre de rang 2, les portefeuilles,
          les packs, puis les autres montres (demande de Sabah). 10 cartes
          remplissent la grille à deux colonnes ; à trois, le style retire
          la dixième. Sans packs, 6 cartes.                               */
@@ -2131,7 +2131,7 @@
       zone.classList.toggle("avec-packs", suite.length >= 3);
       const montres = parRang(zone.getAttribute("data-produits")).slice(0, accueil ? (suite.length >= 3 ? max + 4 : max) - suite.length : max);
       montres.forEach((p, i) => {
-        if (i === 1) suite.forEach((x) => zone.appendChild(x));
+        if (i === 2) suite.forEach((x) => zone.appendChild(x));
         const carte = creerCarte(p);
         carte.dataset.forme = p.forme || "";
         carte.dataset.bracelet = p.bracelet || "";
