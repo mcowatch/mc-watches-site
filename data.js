@@ -397,13 +397,13 @@ window.MC = {
       couleurs: [
         // Couleur vendue : ajoutez epuise: true juste après son code.
         { nom: "Marron", code: "#7A4B2B", sansCommunes: true,
-          photos: ["images/mc10/MARRON4.jpg", "images/mc10/MARRON1.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON2.jpg", "images/mc10/STUDIO5.jpg", "images/mc10/MARRON3.jpg", "images/mc10/STUDIO2.jpg", "images/mc10/STUDIO3.jpg", "images/mc10/MARRON6.jpg", "images/mc10/STUDIO4.jpg", "images/mc10/MARRON7.jpg", "images/mc10/MARRON5.jpg", "images/mc10/MARRON8.jpg", "images/mc10/MARRON9.jpg", "images/mc10/MARRON10.jpg", "images/mc10/MARRON11.jpg", "images/mc10/MARRON12.jpg", "images/mc10/COFFRET1.jpg"] },
+          photos: ["images/mc10/MARRON13.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON4.jpg", "images/mc10/STUDIO5.jpg", "images/mc10/MARRON8.jpg", "images/mc10/STUDIO2.jpg", "images/mc10/MARRON2.jpg", "images/mc10/STUDIO3.jpg", "images/mc10/MARRON5.jpg", "images/mc10/STUDIO4.jpg", "images/mc10/MARRON9.jpg", "images/mc10/COFFRET1.jpg", "images/mc10/MARRON11.jpg", "images/mc10/MARRON1.jpg", "images/mc10/MARRON6.jpg", "images/mc10/MARRON14.jpg", "images/mc10/MARRON15.jpg"] },
         { nom: "Noir", code: "#171717", sansCommunes: true,
           photos: ["images/mc10/NOIR1.jpg", "images/mc10/NOIR2.jpg", "images/mc10/NOIR3.jpg", "images/mc10/NOIR4.jpg", "images/mc10/NOIR5.jpg", "images/mc10/NOIR6.jpg", "images/mc10/NOIR7.jpg", "images/mc10/COFFRET1.jpg"] },
         { nom: "Bleu", code: "#243D68", sansCommunes: true,
           photos: ["images/mc10/BLEU1.jpg", "images/mc10/BLEU2.jpg", "images/mc10/BLEU3.jpg", "images/mc10/BLEU4.jpg", "images/mc10/BLEU5.jpg", "images/mc10/COFFRET1.jpg"] }
       ],
-      photosCommunes: ["images/mc10/MARRON4.jpg", "images/mc10/MARRON1.jpg", "images/mc10/NOIR1.jpg", "images/mc10/BLEU1.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON2.jpg", "images/mc10/MARRON3.jpg", "images/mc10/COFFRET1.jpg"]
+      photosCommunes: ["images/mc10/MARRON13.jpg", "images/mc10/MARRON4.jpg", "images/mc10/STUDIO1.jpg", "images/mc10/MARRON8.jpg", "images/mc10/STUDIO5.jpg", "images/mc10/MARRON2.jpg", "images/mc10/STUDIO2.jpg", "images/mc10/MARRON5.jpg", "images/mc10/STUDIO3.jpg", "images/mc10/MARRON9.jpg", "images/mc10/COFFRET1.jpg"]
     },
 
     /* PORTEFEUILLES ET COFFRET
