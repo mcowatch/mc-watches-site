@@ -266,6 +266,8 @@ window.MC = {
       motcle: "Montre classique homme",
       description: "Un boîtier rond, des chiffres romains, des aiguilles bleues et une couronne protégée par un arceau sur le côté. Sur un bracelet effet croco, en gris, en marron, en noir, en bleu ou en vert, avec un cadran clair, ou tout en noir avec un cadran noir.",
       prix: 249,
+      // Nouvelle couleur : rien à écrire ici. Ajoutez ses photos dans
+      // _photos/MC-08/, nommées d'après la couleur (ROUGE1.jpg, ROUGE2.jpg).
       couleurs: [
         {
           nom: "Marron", ensemble: "brown", vignette: "images/mc08/ACCUEIL-MARRON.jpg",
@@ -281,7 +283,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Noir cadran blanc", ensemble: "black", vignette: "images/mc08/ACCUEIL-NOIR.jpg",
+          nom: "Noir cadran blanc", nomPhoto: "noir", ensemble: "black", vignette: "images/mc08/ACCUEIL-NOIR.jpg",
           code: "#171717",
           code2: "#F4F1E8",
           photos: [
@@ -327,7 +329,7 @@ window.MC = {
           ]
         },
         {
-          nom: "Noir cadran noir", vignette: "images/mc08/ACCUEIL-NOIRNOIR.jpg",
+          nom: "Noir cadran noir", nomPhoto: "noirnoir", vignette: "images/mc08/ACCUEIL-NOIRNOIR.jpg",
           code: "#171717",
           code2: "#3A3D42",
           photos: [

@@ -126,7 +126,8 @@
     ["Bleu marine", "#1F2A44", "bleu marine|bleu nuit|navy|navy blue|dark blue"], ["Gris", "#7D8085", "gris grey gray"], ["Blanc", "#F4F1EA", "blanc white"],
     ["Beige", "#D8C3A0", "beige"], ["Vert", "#3F5B45", "vert green"], ["Rouge", "#A9262B", "rouge red"], ["Bordeaux", "#5E1F2B", "bordeaux burgundy"],
     ["Orange", "#C96A2B", "orange"], ["Jaune", "#D9B23C", "jaune yellow"], ["Rose", "#D49AA5", "rose pink"], ["Violet", "#5D4470", "violet purple"],
-    ["Doré", "#C2A15A", "doré dore gold"], ["Argenté", "#B9BCC0", "argenté argente silver"]
+    ["Doré", "#C2A15A", "doré dore gold"], ["Argenté", "#B9BCC0", "argenté argente silver"],
+    ["Turquoise", "#3FA7A3", "turquoise"], ["Kaki", "#6B6A45", "kaki khaki"]
   ];
   const teinteDe = (dossier) => {
     const i = TEINTES.findIndex((t) => t[2].split(t[2].indexOf("|") < 0 ? " " : "|").indexOf(dossier) >= 0);
@@ -162,6 +163,17 @@
     const toutes = photosDossier("wallets/all colours");
     p.photosToutes = toutes.length ? toutes : melange(p.couleurs.map((c) => c.photos));
     if (!extrasActifs && niveau !== "page" || !p.couleurs.length) p.cache = true;
+  });
+  /* _photos/MC-08/ROUGE1.jpg : le nom de la photo donne la couleur.
+     Nouvelle couleur = ajoutée à la montre ; couleur déjà là (même nom,
+     ou nomPhoto dans data.js) = ses photos passent après les autres.  */
+  MC.produits.forEach((p) => {
+    if (p.type !== "montre" || !p.couleurs) return;
+    sousDossiers(String(p.reference).toLowerCase()).forEach((d) => {
+      const deja = p.couleurs.find((c) => c.nomPhoto && (c.nomPhoto === d.cle || c.nomPhoto === d.nom.toLowerCase())) || p.couleurs.find((c) => c.nom === d.nom);
+      if (deja) deja.photos = deja.photos.concat(d.photos);
+      else p.couleurs.push({ nom: d.nom, code: d.code, photos: d.photos });
+    });
   });
   /* Le coffret de data.js donne le prix ; chaque dossier en fait un article. */
   MC.produits = MC.produits.reduce((liste, p) => {
@@ -2784,7 +2796,7 @@
     ordre.forEach((i) => {
       const c = p.couleurs[i];
       const b = html(
-        `<button type="button" class="tuile${dispo(c) ? "" : " est-epuisee"}${c.vignette ? " tuile-carree" : ""}" data-nom="${esc(c.nom)}" aria-pressed="false"><img ${attrsPhoto(c.vignette || c.photos[0], "120px")} width="160" height="160" decoding="async" alt=""><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<small>épuisé</small>"}</button>`
+        `<button type="button" class="tuile${dispo(c) ? "" : " est-epuisee"}${p.couleurs.some((x) => x.vignette) ? " tuile-carree" : ""}" data-nom="${esc(c.nom)}" aria-pressed="false"><img ${attrsPhoto(c.vignette || c.photos[0], "120px")} width="160" height="160" decoding="async" alt=""><span>${esc(c.nom)}</span>${dispo(c) ? "" : "<small>épuisé</small>"}</button>`
       );
       b.addEventListener("click", () => { ci = i; couleurChoisie = true; majCouleur(); });
       zone.appendChild(b);

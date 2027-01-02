@@ -8,6 +8,7 @@ Le site suit ces dossiers tout seul.
 | `wallets/ALL COLOURS` | facultatif : les premières photos, avant le choix d'une couleur |
 | `box/ROUGE`, `box/NOIR`, ... | un coffret par dossier, avec le nom du dossier |
 | `box + watch`, `wallets + watch`, `wallet + box + watch` | les photos des trois packs, page « Packs cadeaux ». Un dossier par couleur (`BLACK`, `BROWN`, ...) = un bouton de couleur |
+| `MC-08` | une couleur de la montre MC-08 par nom de photo : `ROUGE1.jpg`, `ROUGE2.jpg` |
 | `wallets/VIDEOS`, `box/VIDEOS` | les vidéos, sous les produits |
 
 **Ajouter** : ouvrez `wallets` ou `box`, **Add file**, **Upload files**, puis glissez vos photos, ou un dossier entier pour une nouvelle couleur ou un nouveau coffret. Bouton vert **Commit changes**.

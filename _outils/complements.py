@@ -11,6 +11,7 @@ Pour chaque dossier de _photos/, le script cree des copies legeres dans
 images/complements/ et ecrit la liste dans photos-complements.js.
 Le site affiche ce que contient cette liste : un dossier dans wallets/ =
 une couleur, un dossier dans box/ = un coffret. Dossier vide = rien.
+Dans MC-08/, c'est le nom de la photo qui donne la couleur : ROUGE1.jpg.
 Les photos d'origine ne sont jamais modifiees, et ne sont pas publiees
 (GitHub Pages ignore les dossiers qui commencent par « _ »).
 Le nom des copies change avec la photo : un telephone ne garde jamais
@@ -44,6 +45,10 @@ LISTE = os.path.join(RACINE, "photos-complements.js")
 # Les dossiers « ... + watch » sont les photos des packs (packs.html).
 # Tout autre dossier n'est pas montre sur le site.
 PACKS = ("box + watch", "wallets + watch", "wallet + box + watch")
+# Montres dont les couleurs viennent du nom des photos (_photos/MC-08/ROUGE1.jpg).
+MONTRES = ("mc-08",)
+# Noms donnes par un telephone : ce ne sont pas des couleurs.
+PAS_COULEUR = re.compile(r"(img|image|dsc|dscn|dscf|pxl|photo|vid|wa|whatsapp|screenshot|capture|sans titre|untitled|download)\b")
 VIDEOS = [".mp4", ".mov", ".m4v", ".webm"]
 Image.MAX_IMAGE_PIXELS = 210_000_000  # photos 200 Mpx des telephones
 
@@ -58,6 +63,8 @@ def cle_de(dossier):
     parts = [re.sub(r"\s+", " ", p).strip() for p in unicodedata.normalize("NFC", dossier).lower().split("/")]
     if parts[0] in PACKS:  # un sous-dossier = une couleur, comme pour les portefeuilles
         return parts[0] if len(parts) == 1 or parts[1].startswith("all") else "/".join(parts[:2])
+    if parts[0] in MONTRES:  # la couleur vient de chaque photo, voir couleur_de
+        return parts[0]
     if parts[0] not in ("wallets", "box"):
         return None
     if re.match(r"vid[eé]os?$", parts[-1]):
@@ -65,6 +72,16 @@ def cle_de(dossier):
     if parts[0] == "wallets" and (len(parts) == 1 or parts[1].startswith("all")):
         return "wallets/all colours"
     return "/".join(parts[:2])
+
+
+def couleur_de(fichier):
+    """« ROUGE1.jpg », « rouge (2).heic », « Bleu_marine-3.png » -> « rouge », « rouge », « bleu marine »."""
+    nom = unicodedata.normalize("NFC", os.path.splitext(fichier)[0]).lower()
+    nom = re.sub(r"[\s_.-]+", " ", nom).strip()
+    nom = re.sub(r"[\s(]*\d+[\s)]*$", "", nom).strip()
+    if not re.fullmatch(r"[^\W\d_]+( [^\W\d_]+)*", nom) or PAS_COULEUR.match(nom):
+        raise ValueError("le nom doit etre une couleur et un numero, par exemple ROUGE1.jpg")
+    return nom
 
 
 def preparer(chemin, dossier):
@@ -121,8 +138,8 @@ def main():
             try:
                 if not cle:
                     raise ValueError("dossier non montre sur le site")
-                if ext in VIDEOS and cle in PACKS:
-                    raise ValueError("pas de video pour les packs")
+                if ext in VIDEOS and (cle in PACKS or cle in MONTRES):
+                    raise ValueError("pas de video dans ce dossier")
                 if ext in VIDEOS:  # aussi acceptees dans le dossier d'une couleur
                     rayon = cle.split("/")[0]
                     v = preparer_video(os.path.join(racine, fichier), rayon)
@@ -133,6 +150,13 @@ def main():
                     raise ValueError("ce dossier est pour les videos")
                 if ext not in FORMATS:
                     raise ValueError("format non accepte")
+                if cle in MONTRES:
+                    couleur = couleur_de(fichier)
+                    nom = preparer(os.path.join(racine, fichier), prefixe + "-" + re.sub(r"[^a-z0-9]+", "-", couleur).strip("-"))
+                    photos = liste.setdefault(f"{cle}/{couleur}", [])
+                    if nom not in photos:
+                        photos.append(nom)
+                    continue
                 nom = preparer(os.path.join(racine, fichier), prefixe)
                 if nom not in noms:
                     noms.append(nom)

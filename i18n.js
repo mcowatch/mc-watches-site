@@ -38,6 +38,7 @@
     "Portefeuille": "محفظة",
     "En vidéo": "بالفيديو",
     "Marron foncé": "بني داكن", "Marron clair": "بني فاتح", "Camel": "جملي", "Bleu marine": "أزرق داكن",
+    "Turquoise": "فيروزي", "Kaki": "كاكي",
     "Beige": "بيج", "Rouge": "أحمر", "Bordeaux": "عنابي", "Orange": "برتقالي", "Jaune": "أصفر",
     "Rose": "وردي", "Violet": "بنفسجي", "Doré": "ذهبي", "Argenté": "فضي",
     "Noir arrondi": "أسود دائري الحواف", "Rouge motif croco": "أحمر بنقشة التمساح",
