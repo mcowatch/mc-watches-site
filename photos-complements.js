@@ -20,6 +20,14 @@ window.MC_PHOTOS = {
     "box-giftbox-2-e385a84b6c.jpg",
     "box-giftbox-2-34b310a30b.jpg"
   ],
+  "mc-08/tout noir": [
+    "mc-08-tout-noir-24eae91156.jpg",
+    "mc-08-tout-noir-c3e81d93a5.jpg",
+    "mc-08-tout-noir-f9d83f0307.jpg",
+    "mc-08-tout-noir-9d990c317d.jpg",
+    "mc-08-tout-noir-8290a31399.jpg",
+    "mc-08-tout-noir-3a735eedb7.jpg"
+  ],
   "wallet + box + watch/black": [
     "wallet-box-watch-black-aa89912836.jpg",
     "wallet-box-watch-black-cd5d09490a.jpg",
