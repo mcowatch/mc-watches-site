@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Hpu/HtjY2fu97KZ2ca7jOOEZV72hbF7bf0o/izeJoi0='; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F4F0E7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MC Gestion">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MC Watches</title>
+<style>
+:root{--paper:#F4F0E7;--card:#FFFDF8;--ink:#1E1F20;--muted:#58554D;--line:#D6CEBD;--bone:#EAE4D6;--vert:#1F6B45;--vert2:#E2EFE6;--ambre:#7A5200;--ambre2:#FBEBC8;--rouge:#A3261D;--rouge2:#F8E1DD}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:46px;padding:0 14px;font-weight:500}
+button:active{transform:scale(.98)}button:disabled{opacity:.55}
+:focus-visible{outline:3px solid #2B6CB0;outline-offset:2px}
+.ok{background:var(--vert);border-color:var(--vert);color:#fff}.non{color:var(--rouge)}
+header{position:sticky;top:0;z-index:2;background:var(--paper);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:24px 0 8px;display:flex;gap:8px;align-items:center}h2 b{background:var(--bone);border-radius:20px;padding:1px 10px;font-size:14px}
+main{padding:0 16px 24px;max-width:620px;margin:auto}
+#sync{min-height:40px;font-size:14px;color:var(--muted)}
+#test{background:var(--ambre2);color:var(--ambre);padding:9px 16px;text-align:center;font-size:14px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.c .t{display:flex;justify-content:space-between;gap:12px;font-weight:600;font-size:17px;background:none;border:0;width:100%;padding:0;min-height:30px;text-align:left}
+.c p{margin:2px 0;color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.a{display:flex;gap:8px;margin-top:12px}.a>*{flex:1}.a .p{flex:0 0 auto}
+.n{display:block;border-radius:8px;padding:7px 10px;margin-top:8px;font-size:14px;overflow-wrap:anywhere}
+.n.v{background:var(--vert2);color:var(--vert)}.n.o{background:var(--ambre2);color:var(--ambre)}.n.r{background:var(--rouge2);color:var(--rouge)}.n.g{background:var(--bone);color:var(--muted)}
+.l{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 0;font-weight:400}
+.l span:first-child{min-width:0;overflow-wrap:anywhere}.l small{display:block;color:var(--muted);font-size:14px}.l .n{margin:0;white-space:nowrap;padding:4px 9px}
+.vide{color:var(--muted);padding:28px 0;text-align:center}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:3;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;border-radius:0;min-height:62px;font-size:12px;padding:6px 2px;color:var(--muted);position:relative}
+nav button[aria-current=page]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px 0 var(--ink)}
+nav svg{display:block;margin:0 auto 3px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+label{display:block;margin-top:12px;font-size:14px;color:var(--muted)}
+input,select,textarea{width:100%;min-height:46px;border:1px solid #9C9484;border-radius:10px;background:#fff;padding:10px 12px;margin-top:4px;color:var(--ink);font-size:16px}
+textarea{min-height:130px;resize:vertical}
+dialog{border:0;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:620px;margin:auto auto 0;max-height:90vh;overflow:auto;background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(18,18,18,.5)}dialog h2{margin:0 0 12px;font-size:20px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}dt{color:var(--muted)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.ch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f{display:flex;gap:6px;overflow-x:auto;padding:12px 16px;margin:0 -16px;scrollbar-width:none}.f::-webkit-scrollbar{display:none}.f button{min-height:40px;white-space:nowrap;font-size:14px;border-radius:20px}.f [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.c .big{font-size:34px;line-height:1.15;font-weight:700;margin:4px 0;letter-spacing:-.02em}.c .big.r{color:var(--rouge)}.c .big.v{color:var(--vert)}
+#toast{position:fixed;left:16px;right:16px;bottom:88px;z-index:9;max-width:588px;margin:auto;background:var(--ink);color:#fff;border-radius:12px;padding:13px 16px;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+::selection{background:#C9A24B55}input,textarea{caret-color:var(--vert)}.c,dd,td,.l{font-variant-numeric:tabular-nums}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button .i{vertical-align:-4px}.a button:not(.p) .i,.pt .i{margin-right:8px}
+div.n{display:flex;gap:8px;align-items:flex-start}div.n .i{margin-top:1px;width:18px;height:18px}div.n>div>div+div{margin-top:3px}
+.h{display:flex;gap:8px}.ico{min-height:40px;width:44px;padding:0;color:var(--muted)}
+.c p b{font-weight:500;color:var(--ink)}.tard{color:var(--rouge);font-weight:600}
+.a .p{width:52px;padding:0}.q{display:flex;gap:4px;margin:4px 0 -6px}.q button{flex:auto;padding:0 4px;white-space:nowrap;background:none;border:0;font-size:15px;font-weight:500;color:var(--muted)}.q .non{color:var(--rouge)}
+.jour{margin:16px 0 0;font-size:17px}.aide{color:var(--muted);font-size:14px;margin:6px 0 8px}h3{font-size:15px;margin:18px 0 2px}
+.nu{flex:1;min-width:0;text-align:left;background:none;border:0;border-radius:0;padding:0;font-weight:400;overflow-wrap:anywhere}.nu small{display:block;color:var(--muted);font-size:14px}.pt{font-size:14px;min-height:44px;white-space:nowrap}.pt.fait{background:var(--vert2);color:var(--vert);border-color:transparent}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-size:15px}summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-left:10px;flex:none}details[open]>summary::after{transform:rotate(-135deg)}summary::-webkit-details-marker{display:none}
+.per{border-bottom:1px solid var(--line)}.per summary{padding:9px 0;color:var(--ink);font-size:16px}.per summary span{flex:1}.per small{display:block;color:var(--muted);font-size:14px}.neg{color:var(--rouge)}.pos{color:var(--vert)}
+.calc{padding:4px 0 10px;font-size:15px}.calc>:nth-last-child(-n+2){font-weight:700;color:var(--ink);border-top:1px solid var(--line);padding-top:6px}
+.calc{gap:6px 0}table{width:100%;border-collapse:collapse;font-size:15px}th{font-weight:500;color:var(--muted);font-size:13px;text-align:right;padding:6px 0 6px 10px}td{text-align:right;padding:10px 0 10px 10px;border-top:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left;padding-left:0;white-space:normal}
+label small{display:block;font-size:13px}section>h2{margin-top:28px}
+@media(hover:hover){button:hover{border-color:#9C9484}.l:hover{background:#00000006}.ok:hover{background:#185437}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#acces{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;padding:24px;background:var(--paper);color:var(--ink);overflow:auto}
+#acces form{max-width:340px;margin:12vh auto 0;display:grid;gap:12px}#acces img{border-radius:18px}#acces h1{margin:4px 0 12px}#acces input:not([type=checkbox]){width:100%;font-size:17px}
+#acces .voir{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:400}#acces .voir input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--vert)}#acces-e{color:var(--rouge);margin:0;min-height:24px}
+</style>
+</head>
+<body>
+<div id="test" hidden>Mode test : aucun vrai colis n'est créé</div>
+<header><h1 id="titre">Aujourd'hui</h1><div class="h"><button id="sync" type="button">Actualiser</button><button type="button" data-a="nav" data-i="reglages" aria-label="Réglages" class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div></header>
+<main id="m"><p class="vide">Chargement…</p></main>
+<nav aria-label="Écrans"></nav>
+<dialog id="d"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* Remplace google.script.run : l'application parle au script Google avec le jeton de ce téléphone. */
+if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('cadre'); }
+var ACCES = (function () {
+  var URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbwAARJhb0-rL8_NkxxJe2aQrUzykeDvUUlEboR-nf_PjoDefEGj22sDQcG6T0703OGZ8A/exec', CLE = 'mc-gestion-jeton', jeton = null, attente = [];
+  try { jeton = localStorage.getItem(CLE); } catch (x) { }
+  function garder(j) { jeton = j; try { if (j) localStorage.setItem(CLE, j); else localStorage.removeItem(CLE); } catch (x) { } }
+  // text/plain : sinon le navigateur envoie d'abord une demande OPTIONS que Google refuse. Sans cookies : le compte Google du téléphone ne compte plus.
+  function poster(q) {
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 90000);
+    return fetch(URL_SCRIPT, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(q), signal: c.signal })
+      .then(function (r) { return r.json(); })
+      .catch(function () { throw new Error(navigator.onLine === false ? 'Pas de connexion internet.' : 'Pas de réponse de Google. Touchez Actualiser avant de recommencer.'); })
+      .finally(function () { clearTimeout(t); });
+  }
+  function appeler(f, a, ok, ko) {
+    if (!jeton) { attente.push([f, a, ok, ko]); return demander(''); }
+    var avec = jeton;
+    poster({ jeton: avec, f: f, a: a }).then(function (r) {
+      if (r.acces) { if (jeton === avec) garder(null); attente.push([f, a, ok, ko]); return demander(jeton ? '' : 'Entrez votre code secret pour continuer.'); }
+      if (r.e) ko(new Error(r.e)); else ok(r.v);
+    }, ko);
+  }
+  function demander(dit) {
+    if (jeton) return reprendre();
+    if (document.getElementById('acces')) return;
+    var d = document.createElement('dialog'); d.id = 'acces'; d.setAttribute('aria-labelledby', 'acces-t');
+    d.innerHTML = '<form><img src="icone-192.png" width="72" height="72" alt=""><h1 id="acces-t">MC Watches</h1><label for="acces-c">Code secret</label>' +
+      '<input id="acces-c" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-describedby="acces-e">' +
+      '<label class="voir"><input type="checkbox" id="acces-v"> Afficher le code</label><p id="acces-e" role="alert"></p><button class="ok">Entrer</button></form>';
+    document.body.appendChild(d);
+    var c = d.querySelector('#acces-c'), e = d.querySelector('#acces-e'), b = d.querySelector('button');
+    e.textContent = dit;
+    d.addEventListener('cancel', function (x) { x.preventDefault(); });
+    d.addEventListener('close', function () { if (d.isConnected) d.showModal(); });
+    d.querySelector('#acces-v').onchange = function () { c.type = this.checked ? 'text' : 'password'; };
+    d.querySelector('form').onsubmit = function (x) {
+      x.preventDefault(); if (b.disabled) return; if (!c.value.trim()) { e.textContent = 'Écrivez votre code.'; return c.focus(); }
+      b.disabled = true; b.textContent = 'Vérification…'; e.textContent = '';
+      poster({ code: c.value }).then(function (r) { if (r.e) throw new Error(r.e); garder(r.v.jeton); d.remove(); reprendre(); })
+        .catch(function (y) { b.disabled = false; b.textContent = 'Entrer'; e.textContent = y.message; c.select(); });
+    };
+    d.showModal(); c.focus();
+  }
+  function reprendre() { attente.splice(0).forEach(function (x) { appeler.apply(null, x); }); }
+  return { appeler: appeler, sortir: function () { var j = jeton; garder(null); var fin = function () { location.reload(); }; if (j) poster({ jeton: j, f: 'deconnecter' }).then(fin, fin); else fin(); } };
+})();
+var google = { script: { get run() {
+  var ok = function () { }, ko = function () { };
+  var p = new Proxy({}, { get: function (_, n) {
+    if (n === 'withSuccessHandler') return function (f) { ok = f; return p; };
+    if (n === 'withFailureHandler') return function (f) { ko = f; return p; };
+    return function () { ACCES.appeler(n, [].slice.call(arguments), ok, ko); };
+  } });
+  return p;
+} } };
+
+var D = null, ecran = 'jour', filtre = 'tout', cherche = '', occupe = false;
+var $ = function (i) { return document.getElementById(i); };
+var E = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+var dh = function (n) { return (Math.round(n) || 0).toLocaleString('fr-FR') + '\u00a0DH'; };
+var pl = function (n, m) { return n + ' ' + m + (n > 1 ? 's' : ''); };
+var ECRANS = { jour: ["Aujourd'hui", '<path d="M4 11l8-7 8 7v9H4z"/>'], commandes: ['Commandes', '<path d="M5 6h14M5 12h14M5 18h14"/>'], ajouter: ['Ajouter', '<path d="M12 5v14M5 12h14"/>'],
+  stock: ['Stock', '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>'], argent: ['Argent', '<path d="M5 20V10M12 20V4M19 20v-7"/>'] };
+var ETATS = { a_confirmer: ['À confirmer', 'o'], a_preparer: ['À préparer', 'v'], a_livrer: ['Je livre', 'v'], en_route: ['En route', 'g'], livree: ['Livrée', 'v'], refusee: ['Refusée', 'r'], annulee: ['Annulée', 'r'], sans_colis: ['Sans colis', 'g'], bloquee: ['À vérifier', 'r'] };
+
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { $('toast').classList.remove('on'); }, 4500); }
+function appel(f, args, ok, rate) {
+  if (occupe) return; occupe = true; $('sync').textContent = 'En cours…';
+  document.querySelectorAll('dialog button').forEach(function (b) { b.disabled = true; });
+  var fin = function () { occupe = false; document.querySelectorAll('dialog button').forEach(function (b) { b.disabled = false; }); heure(); };
+  var r = google.script.run.withSuccessHandler(function (x) { fin(); ok(x); }).withFailureHandler(function (e) {
+    fin(); var t = String(e.message || e).replace(/^(Error|Exception): /, ''); if (!rate || !rate(t)) toast(t); });
+  r[f].apply(r, args || []);
+}
+function agir(f, args, dit, rate) { appel(f, args, function (x) { D = x; fermer(); dessiner(); if (dit) toast(dit); }, rate); }
+function heure() { $('sync').textContent = D && D.synchro ? 'Mis à jour ' + new Date(D.synchro).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'Actualiser'; $('sync').setAttribute('aria-label', 'Actualiser. ' + $('sync').textContent); }
+function ouvrir(h) { $('d').innerHTML = h; if (!$('d').open) $('d').showModal(); $('d').scrollTop = 0; }
+function fermer() { if ($('d').open) $('d').close(); }
+function C(id) { return D.commandes.filter(function (c) { return c.id === id; })[0]; }
+function quand(t) { var h = (Date.now() - t) / 36e5; return h < 1 ? "il y a moins d'1 h" : h < 24 ? 'il y a ' + Math.floor(h) + ' h' : new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
+function wa(tel, texte) { var n = tel.replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '212'); window.open('https://wa.me/' + n + (texte ? '?text=' + encodeURIComponent(texte) : ''), '_blank', 'noopener'); }
+function texteConfirmation(c) {
+  return 'معاك MC Watches ⌚\n\nكنتواصلو معاك باش نأكدو الطلب ديالك.\nممكن تأكد لينا واش هاد المعلومات صحيحة؟\n\n* الاسم: ' + c.nom + '\n* رقم الهاتف: ' + c.tel + '\n* الثمن: ' + c.montant + '\n* الطلب: ' + c.produit +
+    '\n* العنوان: ' + c.adresse + ', ' + c.ville + (/portefeuille|coffret/i.test(c.produit) ? '\n\n📸 غادي نصيفطو ليك دابا تصويرة ديال المنتج بالضبط، عافاك أكد لينا واش هو هذا اللي بغيتي.' : '') + '\n\nواش كلشي صحيح؟ 😊';
+}
+function B(act, id, t, cl, x) { return '<button type="button" data-a="' + act + '" data-i="' + E(id) + '" class="' + (cl || '') + '"' + (x || '') + '>' + t + '</button>'; }
+function note(t, k) { return t ? '<div class="n ' + k + '"><div>' + E(t) + '</div></div>' : ''; }
+
+var I = { wa: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.8z"/>', tel: '<path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>', alerte: '<path d="M12 4l9 16H3zM12 10v4M12 17v.1"/>', bon: '<path d="M5 12l5 5 9-10"/>', roue: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>' };
+function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + I[n] + '</svg>'; }
+
+/** Tous les avertissements d'une commande dans un seul encadré, le plus grave d'abord. */
+function notes(c) {
+  var r = [], o = [], v = [];
+  if (c.danger) r.push(c.danger);
+  if (c.problemes.length) o.push('À corriger : ' + c.problemes.join(', '));
+  if (c.etat === 'a_confirmer') {
+    if (c.doublon) o.push('Ce client a une autre commande en cours. Doublon ?');
+    if (c.adresseCourte) o.push('Adresse très courte, demandez plus de détails');
+    if (c.rates) o.push(pl(c.rates, 'colis raté') + ' avec ce client' + (c.livres ? ', ' + pl(c.livres, 'livré') : ''));
+    else if (c.livres) v.push('Bon client, déjà livré ' + c.livres + ' fois');
+    if (/^⚠/.test(c.avert)) o.push('Sendit : ' + c.avert.replace(/^⚠ (warning : )?/, '').replace(/ ?\(vérifié.*\)/, ''));
+    if (c.essais) (c.essais >= 3 ? o : v).push(pl(c.essais, 'essai') + ' sans réponse' + (c.essais >= 3 ? '. Vous pouvez annuler.' : ''));
+  }
+  var l = r.concat(o, v); if (!l.length) return '';
+  return '<div class="n ' + (r.length ? 'r' : o.length ? 'o' : 'g') + '">' + (r.length || o.length ? ic('alerte') : '') + '<div>' + l.map(function (x) { return '<div>' + E(x) + '</div>'; }).join('') + '</div></div>';
+}
+function carte(c, boutons) {
+  return '<article class="c"><button type="button" class="t" data-a="voir" data-i="' + E(c.id) + '"><span>' + E(c.nom || 'Sans nom') + '</span><span>' + dh(c.montant) + '</span></button><p><b>' + E(c.produit) + '</b></p><p>' + E(c.ville) + ' · <span class="' + (c.retard ? 'tard' : '') + '">' + quand(c.date) + '</span></p>' + notes(c) + (boutons || '') + '</article>';
+}
+function bloc(t, l, f, avant) { return l.length ? '<section><h2>' + t + ' <b>' + l.length + '</b></h2>' + (avant || '') + l.map(f).join('') + '</section>' : ''; }
+function ou(e) { return D.commandes.filter(function (c) { return c.etat === e; }); }
+function rang(a, i, titre, sous, droite, cl) { return '<button type="button" class="l" data-a="' + a + '" data-i="' + E(i) + '"><span>' + E(titre) + (sous ? '<small>' + E(sous) + '</small>' : '') + '</span>' + (droite ? '<span class="n ' + (cl || 'g') + '">' + E(droite) + '</span>' : '') + '</button>'; }
+function somme(l, k) { return l.reduce(function (s, x) { return s + x[k]; }, 0); }
+function enRetour() { return D.commandes.filter(function (c) { return c.retour; }); }
+var volet = 'resume';
+
+var vues = {
+  jour: function () {
+    var now = Date.now(), ac = ou('a_confirmer').reverse(), plusTard = ac.filter(function (c) { return c.rappel > now; });
+    ac = ac.filter(function (c) { return c.rappel <= now; });
+    var prep = ou('a_preparer').filter(function (c) { return !c.danger; }), reste = prep.filter(function (c) { return !c.prepare; });
+    var neuves = D.commandes.filter(function (c) { return c.date >= D.aujourdhui && c.source !== 'Sendit'; }).length, liv = D.commandes.filter(function (c) { return c.etat === 'livree' && c.fini >= D.aujourdhui; });
+    var liste = {}; reste.forEach(function (c) { c.produit.split('|').forEach(function (p) { p = p.trim(); var m = p.match(/^(.*) x(\d+)$/), n = m ? Number(m[2]) : 1, k = (m ? m[1] : p).replace(' - ', ' '); liste[k] = (liste[k] || 0) + n; }); });
+    var h = bloc('À confirmer', ac, function (c) {
+      return carte(c, '<div class="a">' + (c.problemes.length ? B('corriger', c.id, 'Corriger', 'ok') : B('confirmer', c.id, 'Confirmer', 'ok')) + B('waConf', c.id, ic('wa'), 'p', ' aria-label="WhatsApp"') + B('tel', c.id, ic('tel'), 'p', ' aria-label="Appeler"') + '</div><div class="q">' + B('pasDeReponse', c.id, 'Pas de réponse') + B('moi', c.id, 'Je livre') + B('annuler', c.id, 'Annuler', 'non') + '</div>'); }) +
+    bloc('Colis en danger', D.commandes.filter(function (c) { return c.danger; }), function (c) {
+      return carte(c, (c.tel || c.etat === 'bloquee' ? '<div class="a">' + (c.tel ? B('tel', c.id, ic('tel') + 'Appeler') + B('waVide', c.id, ic('wa') + 'WhatsApp') : '') + '</div>' : '') + (c.etat === 'bloquee' ? '<div class="q">' + B('debloquer', c.id, 'Le colis n\'existe pas') + '</div>' : '')); }) +
+    bloc('À livrer moi-même', ou('a_livrer'), function (c) { return carte(c, '<p>' + E(c.adresse) + '</p><div class="a">' + B('main', c.id, 'Livrée et payée', 'ok') + B('waVide', c.id, ic('wa'), 'p', ' aria-label="WhatsApp"') + B('tel', c.id, ic('tel'), 'p', ' aria-label="Appeler"') + '</div>'); }) + bloc('Colis à préparer', prep, function (c) { return '<div class="l"><button type="button" class="nu" data-a="voir" data-i="' + E(c.id) + '">' + E(c.nom) + '<small>' + E(c.produit) + ', ' + E(c.ville) + '</small></button>' + B('preparer', c.id, c.prepare ? ic('bon') + 'Prêt' : 'Prêt ?', 'pt' + (c.prepare ? ' fait' : ''), ' aria-pressed="' + c.prepare + '"') + '</div>'; },
+      Object.keys(liste).length ? '<p class="aide">À sortir du stock : ' + Object.keys(liste).map(function (k) { return liste[k] + ' × ' + E(k); }).join(', ') + '</p>' : '') +
+    bloc('Messages à envoyer', D.commandes.filter(function (c) { return c.message; }), function (c) { return rang('message', c.id, c.nom, c.message.nom, 'Envoyer', 'v'); }) +
+    bloc('À rappeler plus tard', plusTard, function (c) { return rang('voir', c.id, c.nom, pl(c.essais, 'essai') + ' sans réponse', 'Dès ' + new Date(c.rappel).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })); }) +
+    bloc('Pourquoi ces colis ont raté ?', D.commandes.filter(function (c) { return c.sansRaison; }), function (c) { return rang('raison', c.id, c.nom, c.produit + ', ' + c.ville, 'Choisir', 'o'); }) +
+    bloc('À racheter', D.stock.filter(function (s) { return s.racheter; }), ligneStock);
+    return '<p class="jour">' + (neuves || liv.length ? pl(neuves, 'nouvelle commande').replace('nouvelle commandes', 'nouvelles commandes') + (liv.length ? ', ' + pl(liv.length, 'livrée') + ' pour ' + dh(somme(liv, 'montant')) : '') + '.' : 'Pas encore de commande aujourd\'hui.') + '</p>' + (h || '<p class="vide">Tout est fait pour le moment.</p>');
+  },
+  commandes: function () {
+    var F = [['tout', 'Toutes'], ['a_confirmer', 'À confirmer'], ['en_route', 'En route'], ['livree', 'Livrées'], ['rate', 'Ratées'], ['retour', 'À récupérer']], q = cherche.toLowerCase().trim();
+    var l = D.commandes.filter(function (c) {
+      var bon = filtre === 'tout' || c.etat === filtre || (filtre === 'rate' && /^(refusee|annulee)$/.test(c.etat)) || (filtre === 'en_route' && /^a_(preparer|livrer)$/.test(c.etat)) || (filtre === 'retour' && c.retour);
+      return bon && (!q || (c.nom + ' ' + c.tel + ' ' + c.ville + ' ' + c.code + ' ' + c.id + ' ' + c.produit).toLowerCase().indexOf(q) >= 0); });
+    return '<label for="q">Chercher un nom, un téléphone ou une ville</label><input id="q" type="search" value="' + E(cherche) + '"><div class="f">' + F.map(function (f) { return '<button type="button" data-a="filtre" data-i="' + f[0] + '" aria-pressed="' + (filtre === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div><div id="l"><p class="aide">' + pl(l.length, 'commande') + ', ' + dh(somme(l, 'montant')) + '</p>' +
+      (l.slice(0, 80).map(function (c) { var e = ETATS[c.etat]; return rang('voir', c.id, c.nom || c.tel, c.produit + ' · ' + quand(c.date), filtre === 'retour' ? c.retour : c.etat === 'en_route' && c.suivi ? c.suivi : e[0], filtre === 'retour' ? 'o' : e[1]); }).join('') || '<p class="vide">Aucune commande trouvée.</p>') +
+      (l.length > 80 ? '<p class="vide">80 affichées sur ' + l.length + '. Cherchez un nom pour voir les autres.</p>' : '') + '</div>';
+  },
+  ajouter: function () { return '<label for="msg">Collez le message WhatsApp du client</label><textarea id="msg"></textarea><div class="a">' + B('lire', '', 'Lire le message', 'ok') + B('vide', '', 'Remplir moi-même') + '</div><p class="aide">L\'application trouve le nom, le téléphone, la ville, l\'adresse et la montre, en français, darija ou arabe. Vous vérifiez avant d\'enregistrer.</p>'; },
+  stock: function () {
+    var ord = { epuise: 0, racheter: 1, ok: 2, dormant: 3, compter: 4 }, l = D.stock.slice().sort(function (a, b) { return ord[a.signal] - ord[b.signal] || b.vendus30 - a.vendus30; }), ret = enRetour();
+    var compte = l.filter(function (s) { return s.dispo != null; }), non = l.filter(function (s) { return s.dispo == null; });
+    var valeur = compte.reduce(function (t, s) { return t + Math.max(0, s.dispo) * (s.cout || 0); }, 0);
+    return '<p class="jour">' + pl(compte.reduce(function (t, s) { return t + Math.max(0, s.dispo); }, 0), 'pièce') + ' en stock, achetées ' + dh(valeur) + '.</p>' +
+      (ret.length ? bloc('Montres à récupérer chez Sendit', ret, function (c) { return rang('voir', c.id, c.produit, c.nom + ', ' + c.ville, c.retour, 'o'); }) : '') +
+      bloc('Montres et produits', compte, ligneStock) + bloc('Emballage', D.emballages, function (e) { return rang('emballage', e.nom, e.nom, '', e.reste == null ? 'À compter' : e.reste <= 0 ? 'À recompter' : e.reste + ' restants', e.reste == null ? 'g' : e.reste <= 0 ? 'r' : e.reste < 10 ? 'o' : 'v'); }) + bloc('Jamais comptés', non, ligneStock);
+  },
+  argent: function () {
+    var A = D.argent, V = [['resume', 'Résumé'], ['periodes', 'Périodes'], ['analyse', 'Analyse'], ['sendit', 'Sendit']];
+    var tete = '<div class="f">' + V.map(function (v) { return '<button type="button" data-a="volet" data-i="' + v[0] + '" aria-pressed="' + (volet === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div>';
+    var nomJ = function (x) { return new Date(x.debut).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); }, nomM = function (x) { return new Date(x.debut).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); };
+    if (volet === 'resume') {
+      var a = A.tout, fin = a.livres + a.rates, j = Math.max(1, (Date.now() - D.depuis) / 864e5), ob = function (t, x, but, ok) { return '<div class="l"><span>' + t + '<small>Objectif : ' + but + '</small></span><span class="n ' + (ok ? 'v' : 'r') + '">' + x + '</span></div>'; };
+      return tete + compte('Cette semaine', A.semaine, true) + compte('Semaine dernière', A.avant) + compte('Ce mois', A.mois) + compte('Depuis le ' + new Date(D.depuis).toLocaleDateString('fr-FR'), a) + (D.duMeta ? '<div class="n o">' + ic('alerte') + '<div>Vous devez ' + D.duMeta + ' $ à Meta. C\'est déjà compté dans la pub.</div></div>' : '') +
+        '<section><h2>Objectifs</h2>' + (fin ? ob('Colis livrés', Math.round(100 * a.livres / fin) + ' %', D.objLivraison + ' %', 100 * a.livres / fin >= D.objLivraison) + ob('Colis annulés', Math.round(100 * (a.rates - a.refus) / fin) + ' %', D.maxAnnul + ' % maximum', 100 * (a.rates - a.refus) / fin <= D.maxAnnul) : '') + (a.livres + a.refus ? ob('Refus à la porte', Math.round(100 * a.refus / (a.livres + a.refus)) + ' %', D.maxRefus + ' % maximum', 100 * a.refus / (a.livres + a.refus) <= D.maxRefus) : '') + (a.livres ? ob('Profit par livraison', dh(a.profit / a.livres), 'au moins ' + dh(D.objProfit), a.profit / a.livres >= D.objProfit) : '') + ob('Commandes par jour', nb(a.commandes / j), nb(D.objJour), a.commandes / j >= D.objJour) + (a.commandes ? ob('Pub par commande', nb(a.pubUsd / a.commandes) + ' $', nb(D.pubLimite) + ' $ maximum', a.pubUsd / a.commandes <= D.pubLimite) : '') + '</section><div class="a">' + B('pub', '', 'Noter la pub d\'un jour') + '</div>';
+    }
+    if (volet === 'periodes') {
+      var t = function (titre, l, nom) { return l.length ? '<section><h2>' + titre + '</h2>' + l.map(function (x) { return '<details class="per"><summary><span>' + nom(x) + '<small>' + pl(x.commandes, 'commande') + ', ' + pl(x.livres, 'livrée') + (x.enRoute ? ', ' + x.enRoute + ' en route' : '') + '</small></span><b class="' + (x.profit < 0 ? 'neg' : 'pos') + '">' + dh(x.profit) + '</b></summary>' + calcul(x) + '</details>'; }).join('') + '</section>' : ''; };
+      return tete + t('Par semaine', A.semaines, function (x) { return 'Semaine du ' + new Date(x.debut).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }) + t('Par jour', A.jours, nomJ) + t('Avant le ' + new Date(D.depuis).toLocaleDateString('fr-FR'), A.historique, nomM);
+    }
+    if (volet === 'analyse') {
+      var Z = D.analyse, tb = function (titre, l, aide, marge) { return l.length ? '<section><h2>' + titre + '</h2><p class="aide">' + aide + '</p><div class="tw"><table><thead><tr><th>Nom</th><th>Livrés</th><th>Ratés</th><th>' + (marge ? 'Marge' : 'Réussite') + '</th></tr></thead><tbody>' + l.slice(0, 20).map(function (x) { var f = x.livres + x.rates; return '<tr><td>' + E(x.nom) + '</td><td>' + x.livres + '</td><td>' + x.rates + '</td><td>' + (marge ? (x.marge == null ? '?' : dh(x.marge)) : f ? Math.round(100 * x.livres / f) + ' %' : '-') + '</td></tr>'; }).join('') + '</tbody></table></div></section>' : ''; };
+      return tete + tb('Produits', Z.produits, 'Marge = ce qui reste par montre livrée, avant la pub.', true) + tb('Villes', Z.villes, 'Villes avec au moins 3 colis terminés, depuis le début.') + tb('D\'où viennent les commandes', Z.sources, 'Depuis le ' + new Date(D.depuis).toLocaleDateString('fr-FR') + '.') +
+        '<section><h2>Pourquoi ça rate</h2>' + (Z.raisons.map(function (r) { return '<div class="l"><span>' + E(r.nom) + '</span><span class="n g">' + r.n + '</span></div>'; }).join('') || '<p class="aide">Aucune raison notée. Choisissez-les dans l\'écran Aujourd\'hui.</p>') + '</section>';
+    }
+    return tete + '<section class="c"><p>Sendit doit encore vous verser environ</p><p class="big">' + dh(D.sendit.reste) + '</p><p>Colis livrés, moins les frais, moins les virements déjà reçus. En plus, ' + dh(somme(ou('en_route').concat(ou('a_preparer')).filter(function (c) { return !/^TEST-/.test(c.code); }), 'montant')) + ' de colis ne sont pas encore livrés.</p></section>' +
+      '<section><h2>Virements reçus</h2><p class="aide">' + dh(D.sendit.recu) + ' depuis le début. Les 30 derniers :</p>' + D.sendit.virements.map(function (v) { return '<div class="l"><span>' + new Date(v.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + '<small>' + E(v.code) + '</small></span><span class="n ' + (v.paye ? 'v' : 'o') + '">' + dh(v.montant) + (v.paye ? '' : ', en attente') + '</span></div>'; }).join('') + '</section>';
+  },
+  reglages: function () {
+    var M = {}; D.stock.forEach(function (s) { M[s.modele] = s; });
+    return '<section><h2>Prix des produits</h2>' + Object.keys(M).map(function (k) { var s = M[k]; return rang('prix', k, nomModele(k), 'Vente ' + (s.prix ? dh(s.prix) : '?') + ', achat ' + (s.cout == null ? '?' : dh(s.cout)), s.cout == null || !s.prix ? 'À remplir' : '', 'o'); }).join('') + '</section><section><h2>Réglages</h2><form id="fr">' +
+      D.reglages.map(function (r, i) { var id = 'r' + i, oui = /^(Oui|Non)$/.test(r.valeur); return '<label for="' + id + '">' + E(r.nom) + (r.aide ? '<small>' + E(r.aide) + '</small>' : '') + '</label>' + (oui ? '<select id="' + id + '" name="' + E(r.nom) + '"><option' + (r.valeur === 'Oui' ? ' selected' : '') + '>Oui</option><option' + (r.valeur === 'Non' ? ' selected' : '') + '>Non</option></select>' : '<input id="' + id + '" name="' + E(r.nom) + '" value="' + E(r.valeur) + '" ' + (/^\d{4}-/.test(r.valeur) ? 'type="date"' : 'inputmode="decimal"') + '>'); }).join('') + '</form><div class="a">' + B('reglagesOui', '', 'Enregistrer', 'ok') + '</div></section>';
+  }
+};
+function nb(n) { return (Math.round(n * 100) / 100).toLocaleString('fr-FR'); }
+function nomModele(m) { return m === 'MC-10' ? 'MC-10 Benyar' : m; }
+function calcul(a) {
+  var L = [['Ventes livrées', a.ventes], ['Achat des montres', -a.montres], ['Livraison Sendit', -a.livraison], ['Emballage', -a.emballage], ['Publicité', -a.pub], ['Virements Sendit', -a.virement]];
+  if (a.autres) L.push(['Autres frais', -a.autres]); L.push(['Profit', a.profit]);
+  return '<dl class="calc">' + L.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + dh(x[1]) + '</dd>'; }).join('') + '</dl>';
+}
+function compte(t, a, ouvert) {
+  var fin = a.livres + a.rates, p = a.commandes ? a.pubUsd / a.commandes : 0, cl = p <= D.pubBonne ? 'v' : p <= D.pubLimite ? 'o' : 'r';
+  return '<section class="c"><p>' + t + '</p><p class="big ' + (a.profit < 0 ? 'r' : 'v') + '">' + dh(a.profit) + '</p><p>' + pl(a.commandes, 'commande') + ', ' + pl(a.livres, 'livrée') + ', ' + pl(a.rates, 'ratée') + (fin ? ' (' + Math.round(100 * a.livres / fin) + ' % de réussite)' : '') + '</p>' +
+    (a.enRoute ? '<p>' + a.enRoute + ' colis pas encore livrés, pour ' + dh(a.attente) + '. Le profit va changer.</p>' : '') + (a.pubUsd ? '<div class="n ' + (a.commandes ? cl : 'r') + '"><div>' + (a.commandes ? 'Pub : ' + nb(p) + ' $ par commande. ' + { v: 'C\'est bon.', o: 'Limite.', r: 'Trop cher.' }[cl] : 'Pub de ' + nb(a.pubUsd) + ' $ sans commande.') + '</div></div>' : '') + (a.sansCout ? '<div class="n o">' + ic('alerte') + '<div>' + pl(a.sansCout, 'pièce') + ' sans prix d\'achat. Le vrai profit est plus bas.</div></div>' : '') +
+    '<details' + (ouvert ? ' open' : '') + '><summary>Voir le calcul</summary>' + calcul(a) + '</details></section>';
+}
+function ligneStock(s) {
+  var t = { compter: ['À compter', 'g'], epuise: [s.dispo < 0 ? 'À recompter' : 'Épuisé', 'r'], racheter: [pl(s.dispo, 'restante'), 'o'], dormant: [pl(s.dispo, 'pièce'), 'g'], ok: [pl(s.dispo, 'pièce'), 'v'] }[s.signal];
+  return rang('stock', s.modele + '|' + s.couleur, nomModele(s.modele) + (s.couleur === '-' ? '' : ' ' + s.couleur), s.racheter ? 'Rachetez environ ' + pl(s.racheter, 'pièce') + (s.retour ? ' (' + s.retour + ' en retour)' : '') : s.signal === 'dormant' ? 'Aucune vente en 30 jours' : pl(s.vendus30, 'vendue') + ' en 30 jours' + (s.retour ? ', ' + s.retour + ' en retour' : ''), t[0], t[1]);
+}
+function formulaire(v, id) {
+  var I = function (k, l, x) { return '<label for="f' + k + '">' + l + '</label><input id="f' + k + '" name="' + k + '" value="' + E(v[k]) + '" ' + (x || '') + '>'; };
+  ouvrir('<h2>' + (id ? 'Corriger la commande' : 'Nouvelle commande') + '</h2>' + (v.notes && v.notes.length ? note('À vérifier : ' + v.notes.join(', '), 'o') : '') + '<form id="f">' + I('Nom', 'Nom') + I('Téléphone', 'Téléphone', 'inputmode="tel"') + I('Ville', 'Ville', 'list="villes"') + I('Adresse', 'Adresse') + I('Produit', 'Produit (ex. MC-08 Marron)') + I('Montant', 'Prix total (DH)', 'inputmode="decimal"') + I('Note', 'Note pour vous') +
+    (id ? '' : '<label for="fs">Vient de</label><select id="fs" name="Source"><option>WhatsApp</option><option>Instagram</option></select>') + '<datalist id="villes">' + D.villes.map(function (x) { return '<option value="' + E(x) + '">'; }).join('') + '</datalist></form><div class="a">' + B('enregistrer', id || '', 'Enregistrer', 'ok') + B('fermer', '', 'Fermer') + '</div>');
+}
+function resume(c) {
+  var l = [['Téléphone', c.tel], ['Ville', c.villeSendit || c.ville], ['Adresse', c.adresse], ['Produit', c.produit], ['Prix', dh(c.montant)]];
+  return '<dl>' + l.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + E(x[1]) + '</dd>'; }).join('') + '</dl>';
+}
+function choixRaison(id, titre, act) { ouvrir('<h2>' + titre + '</h2><div class="ch">' + D.raisons.map(function (r) { return '<button type="button" data-a="' + act + '" data-i="' + E(id) + '" data-r="' + E(r) + '">' + E(r) + '</button>'; }).join('') + '</div><div class="a">' + B('fermer', '', 'Retour') + '</div>'); }
+
+function historique(c) {
+  var l = c.tel ? D.commandes.filter(function (x) { return x.id !== c.id && x.tel === c.tel; }) : [];
+  return l.length ? '<h3>Autres commandes de ce client</h3>' + l.slice(0, 5).map(function (x) { return rang('voir', x.id, x.produit, quand(x.date), ETATS[x.etat][0], ETATS[x.etat][1]); }).join('') : '';
+}
+var actes = {
+  nav: function (i) { ecran = i; dessiner(); scrollTo(0, 0); }, filtre: function (i) { filtre = i; dessiner(); }, fermer: fermer, volet: function (i) { volet = i; dessiner(); scrollTo(0, 0); },
+  voir: function (i) {
+    var c = C(i), e = ETATS[c.etat], conf = c.etat === 'a_confirmer';
+    ouvrir('<h2>' + E(c.nom || 'Sans nom') + '</h2><span class="n ' + e[1] + '" style="margin:0 0 12px">' + e[0] + (c.suivi ? ' · ' + E(c.suivi) : '') + '</span>' + resume(c) + '<dl style="margin-top:6px"><dt>Reçue</dt><dd>' + new Date(c.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + ', ' + E(c.source) + '</dd>' + (c.code ? '<dt>Code Sendit</dt><dd>' + E(c.code) + '</dd>' : '') + (c.raison ? '<dt>Raison</dt><dd>' + E(c.raison) + '</dd>' : '') + (c.note ? '<dt>Note</dt><dd>' + E(c.note) + '</dd>' : '') + '</dl>' + notes(c) + historique(c) + (/^[A-Z]{2,4}[0-9A-F]{6,}$/.test(c.code) ? '<div class="a">' + B('suivre', i, 'Suivre le colis dans Sendit') + '</div>' : '') +
+      (conf ? '<div class="a">' + B('confirmer', i, 'Confirmer', 'ok') + B('corriger', i, 'Corriger') + '</div><div class="a">' + B('moi', i, 'Je livre moi-même') + B('annuler', i, 'Annuler', 'non') + '</div>' : '') + (c.etat === 'a_livrer' ? '<div class="a">' + B('main', i, 'Livrée et payée', 'ok') + B('corriger', i, 'Corriger') + '</div><div class="a">' + B('moiNon', i, 'Plutôt par Sendit') + B('annuler', i, 'Annuler', 'non') + '</div>' : '') +
+      (c.tel ? '<div class="a">' + B('tel', i, ic('tel') + 'Appeler') + B(conf ? 'waConf' : 'waVide', i, ic('wa') + 'WhatsApp') + '</div>' : '') + (/^(a_preparer|en_route|sans_colis)$/.test(c.etat) ? '<div class="a">' + B('annuler', i, 'Annuler la commande', 'non') + '</div>' : '') + (c.statut === 'Annulée' && !/^[A-Z]{2,4}[0-9A-F]{6,}$/.test(c.code) ? '<div class="a">' + B('retablir', i, 'Rétablir la commande') + '</div>' : '') + (conf ? '' : '<div class="a">' + B('note', i, 'Écrire une note') + '</div>') + '<div class="a">' + B('fermer', '', 'Fermer') + '</div>');
+  },
+  confirmer: function (i) {
+    var c = C(i); if (c.problemes.length) return actes.corriger(i);
+    ouvrir('<h2>' + (D.mode === 'REEL' ? 'Créer le colis Sendit ?' : 'Confirmer (test) ?') + '</h2><p><b>' + E(c.nom) + '</b></p>' + resume(c) + notes(c) + '<div class="a">' + B('oui', i, D.mode === 'REEL' ? 'Oui, créer le colis' : 'Oui, confirmer', 'ok') + B('fermer', '', 'Retour') + '</div>');
+  },
+  oui: function (i, b) {
+    agir('confirmer', [i, b.dataset.r === '1'], D.mode === 'REEL' ? 'Commande confirmée' : 'Confirmée en test, aucun colis créé', function (t) {
+      if (!/^STOCK : /.test(t)) return false;
+      ouvrir('<h2>Plus de stock</h2>' + note(t.slice(8), 'r') + '<p>Confirmez seulement si vous avez la montre.</p><div class="a">' + B('oui', i, 'J\'ai la montre, confirmer', '', ' data-r="1"') + B('fermer', '', 'Retour', 'ok') + '</div>'); return true; });
+  },
+  corriger: function (i) { var c = C(i); formulaire({ Nom: c.nom, 'Téléphone': c.tel, Ville: c.ville, Adresse: c.adresse, Produit: c.produit, Montant: c.montant, Note: c.note }, i); },
+  enregistrer: function (i) { var f = {}; new FormData($('f')).forEach(function (v, k) { f[k] = v; }); if (i) agir('corriger', [i, f], 'Enregistré'); else { ecran = 'jour'; agir('creerCommande', [f], 'Commande ajoutée'); } },
+  annuler: function (i) { choixRaison(i, 'Pourquoi annuler ?', 'annulerOui'); }, annulerOui: function (i, b) { agir('annuler', [i, b.dataset.r], 'Commande annulée'); },
+  raison: function (i) { choixRaison(i, 'Pourquoi ce colis a raté ?', 'raisonOui'); }, raisonOui: function (i, b) { agir('noterRaison', [i, b.dataset.r], 'Merci, c\'est noté'); },
+  moi: function (i) { ouvrir('<h2>Livrer moi-même ?</h2>' + resume(C(i)) + '<p>Aucun colis Sendit ne sera créé. La montre est réservée dans le stock.</p><div class="a">' + B('moiOui', i, 'Oui, je vais livrer', 'ok') + B('main', i, 'Déjà livrée') + '</div><div class="a">' + B('fermer', '', 'Retour') + '</div>'); }, moiOui: function (i) { agir('livrerMoi', [i, true], 'Ajoutée à vos livraisons'); }, moiNon: function (i) { agir('livrerMoi', [i, false], 'Remise à confirmer'); }, main: function (i) { ouvrir('<h2>Livrée, et ' + dh(C(i).montant) + ' reçus ?</h2><p>La commande sera comptée comme payée, sans colis Sendit.</p><div class="a">' + B('mainOui', i, 'Oui, livrée', 'ok') + B('fermer', '', 'Retour') + '</div>'); }, mainOui: function (i) { agir('livrerMain', [i], 'Notée comme livrée'); },
+  debloquer: function (i) { ouvrir('<h2>Le colis n\'existe pas ?</h2><p>Cherchez d\'abord le client dans Sendit. S\'il a déjà un colis, ne continuez pas.</p><div class="a">' + B('debloquerOui', i, 'J\'ai vérifié, il n\'existe pas') + B('fermer', '', 'Retour', 'ok') + '</div>'); }, debloquerOui: function (i) { agir('debloquer', [i], 'Vous pouvez confirmer à nouveau'); },
+  tel: function (i) { window.open('tel:' + C(i).tel.replace(/[^\d+]/g, ''), '_top'); }, waVide: function (i) { wa(C(i).tel); }, waConf: function (i) { var c = C(i); wa(c.tel, texteConfirmation(c)); },
+  message: function (i) { var c = C(i); wa(c.tel, c.message.texte); ouvrir('<h2>Message envoyé à ' + E(c.nom) + ' ?</h2><div class="a">' + B('messageOui', i, 'Oui, envoyé', 'ok') + B('fermer', '', 'Pas encore') + '</div>'); }, messageOui: function (i) { agir('messageEnvoye', [i, C(i).message.etape]); },
+  vide: function () { formulaire({}); }, lire: function () { var t = $('msg').value.trim(); if (!t) return toast('Collez d\'abord un message.'); appel('lireMessage', [t], function (r) { formulaire(r); }); },
+  stock: function (i) { var p = i.split('|'); ouvrir('<h2>' + E(nomModele(p[0]) + (p[1] === '-' ? '' : ' ' + p[1])) + '</h2><label for="qn">Nombre de pièces</label><input id="qn" inputmode="numeric"><div class="a">' + B('ajout', i, 'Pièces reçues : ajouter', 'ok') + B('compte', i, 'Total compté') + '</div><p class="aide">« Total compté » remplace le stock par ce nombre. Montre épuisée ? Marquez-la aussi sur le site.</p><div class="a">' + B('fermer', '', 'Fermer') + '</div>'); },
+  pasDeReponse: function (i) { agir('pasDeReponse', [i], 'Noté. La commande reviendra dans environ 3 heures.'); }, preparer: function (i) { agir('preparer', [i, !C(i).prepare]); }, retablir: function (i) { agir('retablir', [i], 'Commande rétablie'); },
+  suivre: function (i) { window.open('https://app.sendit.ma/deliveries/' + C(i).code, '_blank', 'noopener'); },
+  note: function (i) { ouvrir('<h2>Note</h2><label for="nt">Seulement pour vous</label><textarea id="nt">' + E(C(i).note) + '</textarea><div class="a">' + B('noteOui', i, 'Enregistrer', 'ok') + B('fermer', '', 'Retour') + '</div>'); }, noteOui: function (i) { agir('noter', [i, $('nt').value], 'Note enregistrée'); },
+  prix: function (i) { var s = D.stock.filter(function (x) { return x.modele === i; })[0]; ouvrir('<h2>' + E(nomModele(i)) + '</h2><label for="pv">Prix de vente (DH)</label><input id="pv" inputmode="decimal" value="' + (s.prix || '') + '"><label for="pa">Prix d\'achat par pièce (DH)</label><input id="pa" inputmode="decimal" value="' + (s.cout == null ? '' : s.cout) + '"><p class="aide">Change le calcul du profit, aussi pour les anciennes ventes. Le prix sur le site ne change pas.</p><div class="a">' + B('prixOui', i, 'Enregistrer', 'ok') + B('fermer', '', 'Retour') + '</div>'); },
+  prixOui: function (i) { agir('changerProduit', [i, $('pv').value, $('pa').value], 'Prix enregistré'); },
+  pub: function () { ouvrir('<h2>Pub d\'un jour</h2><label for="pj">Jour</label><input id="pj" type="date" value="' + new Date(D.aujourdhui).toLocaleDateString('sv-SE') + '"><label for="pm">Dépense Meta ($)</label><input id="pm" inputmode="decimal"><p class="aide">Remplace le montant de ce jour dans l\'application.</p><div class="a">' + B('pubOui', '', 'Enregistrer', 'ok') + B('fermer', '', 'Retour') + '</div>'); },
+  pubOui: function () { agir('noterPub', [$('pj').value, $('pm').value], 'Pub enregistrée'); },
+  reglagesOui: function () { var f = {}; new FormData($('fr')).forEach(function (v, k) { f[k] = v; }); agir('changerReglages', [f], 'Réglages enregistrés'); },
+  emballage: function (i) { ouvrir('<h2>' + E(i) + '</h2><label for="qn">Nombre de pièces</label><input id="qn" inputmode="numeric"><div class="a">' + B('embAjout', i, 'Ajouter', 'ok') + B('embCompte', i, 'Total compté') + '</div><p class="aide">« Total compté » remplace le stock par ce nombre.</p><div class="a">' + B('fermer', '', 'Fermer') + '</div>'); },
+  embAjout: function (i) { bougeEmb(i, 'ajout'); }, embCompte: function (i) { bougeEmb(i, 'compte'); },
+  ajout: function (i) { bouge(i, 'ajout'); }, compte: function (i) { bouge(i, 'compte'); }
+};
+function bougeEmb(i, t) { var n = $('qn').value.trim(); if (!/^\d{1,4}$/.test(n)) return toast('Écrivez un nombre de pièces.'); agir('changerEmballage', [i, t, Number(n)], 'Emballage mis à jour'); }
+function bouge(i, t) { var p = i.split('|'), n = $('qn').value.trim(); if (!/^\d{1,4}$/.test(n)) return toast('Écrivez un nombre de pièces.'); agir('changerStock', [p[0], p[1], t, Number(n)], 'Stock mis à jour'); }
+function dessiner() {
+  if (!D) return;
+  $('test').hidden = D.mode === 'REEL'; $('titre').textContent = ecran === 'reglages' ? 'Réglages' : ECRANS[ecran][0]; $('m').innerHTML = vues[ecran](); heure();
+  document.querySelector('nav').innerHTML = Object.keys(ECRANS).map(function (k) { return '<button type="button" data-a="nav" data-i="' + k + '"' + (k === ecran ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ECRANS[k][1] + '</svg>' + ECRANS[k][0] + '</button>'; }).join('');
+}
+document.addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (b && !occupe) actes[b.dataset.a](b.dataset.i, b); });
+document.addEventListener('input', function (e) { if (e.target.id !== 'q') return; cherche = e.target.value; var t = document.createElement('div'); t.innerHTML = vues.commandes(); $('l').innerHTML = t.querySelector('#l').innerHTML; });
+document.addEventListener('submit', function (e) { e.preventDefault(); });
+$('sync').onclick = function () { agir('actualiser', [], 'À jour'); };
+function charger() { appel('donnees', [], function (x) { D = x; dessiner(); }, function (t) { $('m').innerHTML = '<p class="vide">' + E(t) + '</p>' + B('recharger', '', 'Réessayer'); return true; }); }
+actes.recharger = charger; charger();
+setInterval(function () { if (!document.hidden && !occupe && !$('d').open && !/^(ajouter|reglages)$/.test(ecran) && !(ecran === 'commandes' && cherche)) appel('donnees', [], function (x) { D = x; if (!$('d').open) dessiner(); }, function () { return true; }); }, 180000);
+/* Réglages : installer, déconnecter. */
+var invite = null, installee = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+var reglagesAvant = vues.reglages;
+vues.reglages = function () {
+  return reglagesAvant() + '<h2>Ce téléphone</h2>' + (installee ? '' : invite ? '<div class="a">' + B('installer', '', 'Installer l\'application', 'ok') + '</div>'
+    : '<p class="aide">Pour installer l\'application : sur iPhone, ouvrez cette page dans Safari, touchez Partager, puis « Sur l\'écran d\'accueil ». Sur Android, menu ⋮ de Chrome, puis « Installer l\'application ».</p>') +
+    '<div class="a">' + B('sortir', '', 'Déconnecter ce téléphone', 'non') + '</div>';
+};
+actes.installer = function () { if (!invite) return; var i = invite; invite = null; i.prompt(); i.userChoice.then(function () { if (ecran === 'reglages') dessiner(); }); };
+actes.sortir = function () { ouvrir('<h2>Déconnecter ce téléphone ?</h2><p>Il faudra entrer le code secret pour revenir. Vos commandes restent dans la feuille.</p><div class="a">' + B('sortirOui', '', 'Déconnecter', 'non') + B('fermer', '', 'Retour') + '</div>'); };
+actes.sortirOui = function () { ACCES.sortir(); };
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); invite = e; });
+window.addEventListener('appinstalled', function () { invite = null; installee = true; });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
+</script>
+</body>
+</html>
